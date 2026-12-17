@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PROJECT TITLE · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>/* project-specific tweaks only */</style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ CATEGORY / PROJECT TITLE</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/SLUG">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">CATEGORY · <span class="badge real">Real data</span></div>
+      <h1>Punchy question as the title?</h1>
+      <p class="lede">One or two sentences: what this explores and the headline finding.</p>
+    </section>
+
+    <div class="controls">
+      <div class="control"><label for="start">Start year</label><input type="range" id="start" min="1900" max="2000" value="1950"><span class="val" id="start-val"></span></div>
+    </div>
+
+    <div class="grid cols-4">
+      <div class="kpi"><div class="label">Metric</div><div class="value" id="kpi1">–</div><div class="note">context</div></div>
+    </div>
+
+    <div class="grid cols-2" style="margin-top:16px">
+      <div class="card span-2">
+        <h2>Chart title states the takeaway</h2>
+        <div class="sub">What the axes are, units.</div>
+        <div id="chart1" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
+      </div>
+    </div>
+
+    <section class="card method" style="margin-top:16px">
+      <h2>Method & data</h2>
+      <p>Data source with link, what the model does, caveats.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+  </main>
+  <script>
+    // DS.onRender(() => { Plotly.react("chart1", traces, DS.layout({...}), DS.config); });
+  </script>
+</body>
+</html>

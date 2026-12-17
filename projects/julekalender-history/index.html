@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Danish TV julekalendere through the decades · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>.controls .control select{width:100%} .note-box{background:var(--surface-2);border-radius:10px;padding:10px 14px;margin:0 0 16px;font-size:.88rem;color:var(--text-secondary)}</style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Danish Christmas / Julekalender history</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/julekalender-history">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Danish Christmas · <span class="badge">Curated</span></div>
+      <h1>What are Danish TV julekalendere about, and how has that changed?</h1>
+      <p class="lede">In this hand-curated set of 35 DR and TV 2 calendars (1963–2025), "family" and "magic" are the most common themes, nisser were a staple until 2003 and never returned, and time travel is a 21st-century idea.</p>
+    </section>
+    <div class="note-box"><b>Curated, and possibly wrong.</b> Years, titles and channels follow the list on <a href="https://lex.dk/tv-julekalender">lex.dk</a> (original premieres only, many entries left out). Theme tags, settings and descriptions are my own summaries. Spot an error or a missing calendar? Please tell me and I will fix it.</div>
+
+    <div class="controls">
+      <div class="control"><label for="ch">Channel</label><select id="ch"><option value="all">DR and TV 2</option><option value="DR">DR</option><option value="TV 2">TV 2</option></select></div>
+      <div class="control"><label for="d0">From decade</label><select id="d0"></select></div>
+      <div class="control"><label for="d1">To decade</label><select id="d1"></select></div>
+      <div class="control"><label for="th">Theme</label><select id="th"></select></div>
+    </div>
+
+    <div class="grid cols-4">
+      <div class="kpi"><div class="label">Calendars</div><div class="value" id="k1">–</div><div class="note" id="k1n"></div></div>
+      <div class="kpi"><div class="label">Most common theme</div><div class="value" id="k2">–</div><div class="note" id="k2n"></div></div>
+      <div class="kpi"><div class="label">Featuring nisser</div><div class="value" id="k3">–</div><div class="note" id="k3n"></div></div>
+      <div class="kpi"><div class="label">Average per decade</div><div class="value" id="k4">–</div><div class="note">calendars in this curated set</div></div>
+    </div>
+
+    <div class="grid cols-2" style="margin-top:16px">
+      <div class="card span-2">
+        <h2>Nisser fade out while magic and family take over</h2>
+        <div class="sub">One dot per calendar and theme tag (calendars with several tags appear in several rows). Hover for the title.</div>
+        <div id="scatter" class="chart"></div>
+      </div>
+      <div class="card">
+        <h2>Themes by decade</h2>
+        <div class="sub">Number of calendars carrying each theme tag, per decade.</div>
+        <div id="heat" class="chart"></div>
+      </div>
+      <div class="card">
+        <h2 id="t4">Which themes go together</h2>
+        <div class="sub">Co-occurrence: calendars tagged with both themes (diagonal = theme total).</div>
+        <div id="co" class="chart"></div>
+      </div>
+      <div class="card span-2">
+        <h2>Ranking of themes</h2>
+        <div class="sub">Calendars per theme within the current filter.</div>
+        <div id="bars" class="chart short"></div>
+      </div>
+      <div class="card span-2">
+        <h2>All calendars</h2>
+        <div class="sub">Search by title, theme, setting or description. "Keyword cluster" comes from TF-IDF + KMeans on my own descriptions, so it mostly reflects my wording.</div>
+        <input type="text" id="q" placeholder="Search…" style="width:100%;max-width:360px;margin-bottom:8px">
+        <div id="tbl"></div>
+      </div>
+    </div>
+
+    <section class="card" style="margin-top:16px">
+      <div class="insight"><b>Nisser peaked in the 1980s–90s.</b> Four of the seven nisser calendars are from 1984–1995; the last one in this set is Nissernes Ø (2003).</div>
+      <div class="insight"><b>Magic overtakes comedy.</b> Magic tags jump from 0 before 1990 to 5 in each of the 1990s and 2010s, while comedy is concentrated in 1970–2009.</div>
+      <div class="insight"><b>Time travel is new.</b> All three time-travel calendars are from 2003 or later (Jesus &amp; Josefine, Tidsrejsen, Tidsrejsen 2).</div>
+    </section>
+
+    <section class="card method" style="margin-top:16px">
+      <h2>Method &amp; data</h2>
+      <p><b>Source and curation:</b> year, title and channel come from the <a href="https://lex.dk/tv-julekalender">Den Store Danske (lex.dk) list of TV julekalendere</a>, cross-checked with the <a href="https://www.kb.dk/en/inspiration/christmas/danish-tv-christmas-calendars-charts">Royal Library's overview</a> for a few early titles (Jesus &amp; Josefine is TV 2, not DR). Only original premieres on DR1 and TV 2 are included; reruns, DR2/adult late-night series, and any calendar whose content I was unsure about were dropped, so the set is a selection, not the complete history. Rerun counts are omitted since I have no reliable figures.</p>
+      <p><b>What is mine:</b> theme tags (nisser, time travel, magic, family, historical, comedy), settings and one-line descriptions are my own classification, based on titles and general knowledge, and for some entries rest mostly on the title. Treat them as approximate.</p>
+      <p><b>Analysis</b> (<code>analysis/build.py</code>): theme counts per decade, a symmetric co-occurrence matrix, and TF-IDF with KMeans (k=4) on titles plus descriptions. Since the text is self-written, the clusters mainly recover series names and my wording; they are a demonstration of the technique, not evidence. Small counts (35 items) mean the decade patterns are suggestive only. TV 2 and DR channel assignments are as listed on lex.dk.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+  </main>
+  <script>
+  (async () => {
+    const D = await DS.loadJSON("data/calendars.json"), T = D.themes, all = D.calendars;
+    const decs = []; for (let d = 1960; d <= 2020; d += 10) decs.push(d);
+    d0.innerHTML = decs.map(d => `<option value="${d}">${d}s</option>`).join(""); d1.innerHTML = decs.map(d => `<option value="${d}">${d}s</option>`).join(""); d1.value = 2020;
+    th.innerHTML = `<option value="all">All themes</option>` + T.map(t => `<option>${t}</option>`).join("");
+    const clLabel = (i) => D.clusters[i].top_terms.slice(0, 3).join(", ");
+    const rgba = (hex, a) => { const n = parseInt(hex.replace("#", ""), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+    const chCol = (c) => c === "DR" ? DS.series(0) : DS.series(1);
+    let search = "";
+    const cap = (s) => s[0].toUpperCase() + s.slice(1);
+    function filtered() {
+      const lo = +d0.value, hi = +d1.value;
+      return all.filter(c => (ch.value === "all" || c.channel === ch.value) && c.year >= lo && c.year < hi + 10 && (th.value === "all" || c.tags.includes(th.value)));
+    }
+    function render() {
+      const F = filtered(), col = DS.colors(), lo = +d0.value, hi = +d1.value;
+      const cnt = {}; T.forEach(t => cnt[t] = 0); F.forEach(c => c.tags.forEach(t => cnt[t]++));
+      const top = T.slice().sort((a, b) => cnt[b] - cnt[a]);
+      k1.textContent = F.length; k1n.textContent = `${hi < lo ? "invalid range" : `${lo}s–${hi}s`}, ${ch.value === "all" ? "DR + TV 2" : ch.value}`;
+      k2.textContent = F.length ? cap(top[0]) : "–"; k2n.textContent = F.length ? `${cnt[top[0]]} calendars (${DS.fmt.pct(cnt[top[0]] / F.length, 0)})` : "";
+      k3.textContent = F.length ? DS.fmt.pct(cnt["nisser"] / F.length, 0) : "–"; k3n.textContent = `${cnt["nisser"]} of ${F.length} calendars`;
+      const nd = Math.max(1, (hi - lo) / 10 + 1); k4.textContent = (F.length / nd).toFixed(1);
+
+      // scatter
+      const traces = ["DR", "TV 2"].map(chn => { const pts = []; F.filter(c => c.channel === chn).forEach(c => c.tags.forEach(t => pts.push([c.year, t, c.title]))); 
+        return { x: pts.map(p => p[0]), y: pts.map(p => p[1]), text: pts.map(p => p[2]), mode: "markers", name: chn, marker: { size: 11, color: chCol(chn), opacity: .85, line: { width: 1, color: col.surface } }, hovertemplate: "<b>%{text}</b><br>%{x}, %{y}<extra>" + chn + "</extra>" }; });
+      Plotly.react("scatter", traces, DS.layout({ margin: { l: 90, r: 20, t: 16, b: 44 }, xaxis: { title: "Premiere year", range: [1960, 2028] }, yaxis: { type: "category", categoryorder: "array", categoryarray: T.slice().reverse() } }), DS.config);
+
+      // decade heatmap
+      const z = T.map(t => decs.map(d => F.filter(c => Math.floor(c.year / 10) * 10 === d && c.tags.includes(t)).length));
+      const seq = col.seq;
+      Plotly.react("heat", [{ type: "heatmap", x: decs.map(d => d + "s"), y: T, z, xgap: 2, ygap: 2, colorscale: [[0, seq[0]], [0.5, seq[2]], [1, seq[4]]], zmin: 0, showscale: false, text: z, texttemplate: "%{text}", hovertemplate: "%{y}, %{x}: %{z} calendars<extra></extra>" }],
+        DS.layout({ margin: { l: 90, r: 10, t: 8, b: 40 }, yaxis: { autorange: "reversed" }, xaxis: { showgrid: false } }), DS.config);
+
+      // co-occurrence
+      const cz = T.map(a => T.map(b => F.filter(c => c.tags.includes(a) && c.tags.includes(b)).length));
+      Plotly.react("co", [{ type: "heatmap", x: T, y: T, z: cz, xgap: 2, ygap: 2, colorscale: [[0, seq[0]], [0.5, seq[2]], [1, seq[4]]], zmin: 0, showscale: false, text: cz, texttemplate: "%{text}", hovertemplate: "%{y} + %{x}: %{z} calendars<extra></extra>" }],
+        DS.layout({ margin: { l: 90, r: 10, t: 8, b: 70 }, yaxis: { autorange: "reversed" }, xaxis: { tickangle: -30, showgrid: false } }), DS.config);
+
+      // bars
+      Plotly.react("bars", [{ type: "bar", orientation: "h", y: top.slice().reverse(), x: top.slice().reverse().map(t => cnt[t]), marker: { color: DS.series(0) }, hovertemplate: "%{y}: %{x} calendars<extra></extra>" }],
+        DS.layout({ margin: { l: 100, r: 20, t: 8, b: 40 }, xaxis: { title: "Calendars", dtick: 5, rangemode: "tozero" }, yaxis: { type: "category" }, showlegend: false }), DS.config);
+
+      // table
+      const q = search.toLowerCase();
+      const rows = F.filter(c => !q || [c.title, c.channel, c.tags.join(" "), c.setting, c.desc, clLabel(c.cluster)].join(" ").toLowerCase().includes(q)).sort((a, b) => b.year - a.year)
+        .map(c => [c.year, c.title, c.channel, c.tags.join(", "), c.setting, c.desc, clLabel(c.cluster)]);
+      DS.table(tbl, ["Year", "Title", "Channel", "Themes", "Setting", "Description (own summary)", "Keyword cluster"], rows);
+    }
+    DS.onRender(render);
+    [ch, d0, d1, th].forEach(e => e.addEventListener("input", render));
+    q.addEventListener("input", () => { search = q.value; render(); });
+  })();
+  </script>
+</body>
+</html>

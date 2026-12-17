@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kyudo simulator: bias or spread? · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>
+    .controls input[type="number"] { width: 90px; }
+    .ctl-btn { align-self: end; }
+    .est td.num { font-family: var(--mono); }
+    .kanji { font-size: 1.05rem; letter-spacing: .15em; color: var(--text-secondary); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Free choice / Kyudo simulator</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/kyudo-simulator">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Free choice · <span class="badge sim">Simulated</span> <span class="kanji">弓道</span></div>
+      <h1>Bias or spread: what should a kyudoka fix first?</h1>
+      <p class="lede" id="lede">Shots at the 36 cm kasumi-mato from 28 m, modelled as a 2D Gaussian around an aim offset. In the default setting, halving your grouping (spread) is worth far more than halving your aim offset. Move the sliders and see when that flips. All data here is simulated, for fun and for the maths.</p>
+    </section>
+
+    <div class="controls">
+      <div class="control"><label for="sig">Spread σ (cm, per axis)</label><input type="range" id="sig" min="2" max="25" step="0.5" value="11"><span class="val" id="sig-val"></span></div>
+      <div class="control"><label for="bx">Bias x (cm, + = right)</label><input type="range" id="bx" min="-20" max="20" step="0.5" value="4"><span class="val" id="bx-val"></span></div>
+      <div class="control"><label for="by">Bias y (cm, + = high)</label><input type="range" id="by" min="-20" max="20" step="0.5" value="-3"><span class="val" id="by-val"></span></div>
+      <div class="control"><label for="n">Arrows per session</label><input type="range" id="n" min="4" max="100" step="4" value="20"><span class="val" id="n-val"></span></div>
+      <div class="control"><label for="fat">Fatigue drift (cm sag by last arrow)</label><input type="range" id="fat" min="0" max="15" step="0.5" value="3"><span class="val" id="fat-val"></span></div>
+      <div class="control"><label for="hay">Hayake (shot-to-shot inconsistency)</label><input type="range" id="hay" min="0" max="0.6" step="0.05" value="0.15"><span class="val" id="hay-val"></span></div>
+      <div class="control"><label for="seed">Seed</label><input type="number" id="seed" value="7" min="0" step="1"></div>
+      <button class="ctl-btn" id="reshoot" title="New random session">Shoot again</button>
+    </div>
+
+    <div class="grid cols-4">
+      <div class="kpi"><div class="label">Hit probability per arrow</div><div class="value" id="k1">–</div><div class="note">analytic (Rice), no fatigue / hayake</div></div>
+      <div class="kpi"><div class="label">This session</div><div class="value" id="k2">–</div><div class="note" id="k2n"></div></div>
+      <div class="kpi"><div class="label">Expected hits per 20 arrows</div><div class="value" id="k3">–</div><div class="note" id="k3n"></div></div>
+      <div class="kpi"><div class="label">Hit rate with zero bias</div><div class="value" id="k4">–</div><div class="note" id="k4n"></div></div>
+    </div>
+
+    <div class="grid cols-2" style="margin-top:16px">
+      <div class="card">
+        <h2 id="h-target">The target</h2>
+        <div class="sub">Kasumi-mato, 36 cm diameter (cm from centre). Dots: this session's arrows; an arrow inside the outer ring is a tekichu.</div>
+        <div id="c-target" class="chart tall"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="t-shots"></div></details>
+      </div>
+      <div class="card">
+        <h2>Hit rate is a landscape: spread dominates</h2>
+        <div class="sub">Analytic hit probability by |bias| and σ (computed in Python with scipy's Rice distribution). The diamond is your current setting.</div>
+        <div id="c-heat" class="chart tall"></div>
+      </div>
+      <div class="card">
+        <h2 id="h-hist">Hits per session</h2>
+        <div class="sub">Share of 4,000 simulated sessions by number of hits (bars) vs the plain binomial with your static hit probability (markers).</div>
+        <div id="c-hist" class="chart"></div>
+      </div>
+      <div class="card">
+        <h2 id="h-imp">Which improvement matters more?</h2>
+        <div class="sub">Analytic hit probability as you cut bias or spread by 0–60 % from your current setting.</div>
+        <div id="c-imp" class="chart"></div>
+      </div>
+      <div class="card span-2">
+        <h2>Can you recover bias and spread from the shots? <span class="badge sim">Simulated</span></h2>
+        <div class="sub">Maximum-likelihood fit to this session's arrow coordinates (the same estimator as <code>analysis/build.py</code>), with 95 % intervals. Few arrows means wide intervals.</div>
+        <div id="t-est"></div>
+      </div>
+    </div>
+
+    <div class="insight"><strong>Spread beats bias, mostly.</strong> A shift of the whole group is partly absorbed by the size of the target; a wider group leaks arrows in every direction. Only when σ is small and the offset is large does fixing the aim win.</div>
+    <div class="insight"><strong>Fatigue and hayake do not change the average much, they change the luck.</strong> Fatigue sag lowers late-session hit rates; hayake (rushed, inconsistent release) fattens the miss tail. Both pull the simulated histogram away from the binomial.</div>
+    <div class="insight"><strong>Twenty arrows tell you less than it feels.</strong> With 20 shots the 95 % interval on σ is roughly -20 % to +30 %, so a "good day" is often just noise.</div>
+
+    <section class="card method" style="margin-top:16px">
+      <h2>Method &amp; data</h2>
+      <p><strong>All simulated.</strong> No real shooting data. Target: kasumi-mato, 36 cm diameter at 28 m (radius 18 cm); a hit is any arrow inside it. The ring pattern is stylised (equal-width black/white rings): only inside versus outside counts.</p>
+      <p><strong>Model.</strong> Each arrow lands at <code>(bx, by) + σ·(z₁, z₂)</code> with independent standard normal z. The distance from the centre then follows a Rice distribution with ν = |bias| and scale σ, so <code>P(hit) = rice.cdf(18, b = ν/σ, scale = σ)</code>. The heatmap is computed in Python (<code>analysis/build.py</code>) and checked against a 400k-shot Monte Carlo; the dashboard evaluates the same integral in JS for the current setting. <em>Fatigue</em>: the aim sags linearly downwards over the session by the chosen amount. <em>Hayake</em>: each arrow's σ is multiplied by a log-normal factor with the chosen sd (mean-preserving), i.e. some arrows are rushed and wild.</p>
+      <p><strong>Estimator.</strong> Bias = sample mean of the coordinates; σ² = SSE / (2(n−1)); intervals from a t distribution (bias) and χ²(2(n−1)) (σ, here a Wilson-Hilferty approximation). In Python a 3,000-session check with 40 shots gives 94.7–95.0 % coverage for the 95 % intervals. Fatigue and hayake violate the model's assumptions, which is part of the point: the fit then absorbs them into bias and σ.</p>
+      <p><strong>Caveats.</strong> Real arrows have correlated errors (a bad day, a bad round), different vertical and horizontal spreads, and wind. Isotropic independent Gaussians are a first approximation. Nod to the tradition: seisha hitchu, correct shooting hits by itself; the numbers are only a toy.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+  </main>
+  <script>
+  (async function () {
+    const G = await DS.loadJSON("data/rice_grid.json");
+    const R = G.radius;
+    const $ = (id) => document.getElementById(id);
+
+    // ---- Rice CDF by numerical integration (Simpson), matches scipy.stats.rice.cdf ----
+    function i0e(z) { // exp(-z) * I0(z), Abramowitz & Stegun 9.8.1 / 9.8.2
+      z = Math.abs(z);
+      if (z < 3.75) { const t = (z / 3.75) ** 2; return Math.exp(-z) * (1 + t * (3.5156229 + t * (3.0899424 + t * (1.2067492 + t * (0.2659732 + t * (0.0360768 + t * 0.0045813)))))); }
+      const t = 3.75 / z;
+      return (0.39894228 + t * (0.01328592 + t * (0.00225319 + t * (-0.00157565 + t * (0.00916281 + t * (-0.02057706 + t * (0.02635537 + t * (-0.01647633 + t * 0.00392377)))))))) / Math.sqrt(z);
+    }
+    function hitProb(nu, s) {
+      nu = Math.abs(nu);
+      if (nu < 1e-9) return 1 - Math.exp(-R * R / (2 * s * s));
+      const n = 240, h = R / n; let sum = 0;
+      for (let k = 0; k <= n; k++) {
+        const r = k * h, f = (r / (s * s)) * Math.exp(-((r - nu) ** 2) / (2 * s * s)) * i0e(r * nu / (s * s));
+        sum += f * (k === 0 || k === n ? 1 : k % 2 ? 4 : 2);
+      }
+      return Math.min(1, sum * h / 3);
+    }
+    function binom(n, p) { const out = new Array(n + 1); let lc = 0; for (let k = 0; k <= n; k++) { if (k > 0) lc += Math.log((n - k + 1) / k); out[k] = p <= 0 ? (k === 0 ? 1 : 0) : p >= 1 ? (k === n ? 1 : 0) : Math.exp(lc + k * Math.log(p) + (n - k) * Math.log(1 - p)); } return out; }
+
+    const read = () => ({ s: +$("sig").value, bx: +$("bx").value, by: +$("by").value, n: +$("n").value, fat: +$("fat").value, hay: +$("hay").value, seed: +$("seed").value | 0 });
+
+    function shootSession(p, rnd, withSeq = true) {
+      const pts = [];
+      for (let i = 0; i < p.n; i++) {
+        const sg = p.s * Math.exp(p.hay * DS.randn(rnd) - p.hay * p.hay / 2);
+        const sag = p.n > 1 ? p.fat * i / (p.n - 1) : 0;
+        const x = p.bx + sg * DS.randn(rnd), y = p.by - sag + sg * DS.randn(rnd);
+        pts.push([x, y]);
+      }
+      return pts;
+    }
+    const isHit = (q) => Math.hypot(q[0], q[1]) < R;
+    function zq(p) { // normal quantile (Acklam-lite via erfinv approx) only for p=0.975/0.025 needs: use fixed
+      return p > .5 ? 1.959964 : -1.959964;
+    }
+    const chi2q = (k, z) => { const a = 2 / (9 * k); return k * Math.pow(1 - a + z * Math.sqrt(a), 3); };
+
+    let st = null, pending = false;
+    function run() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; compute(); DS.rerender(); }); }
+
+    function compute() {
+      const p = read();
+      const pts = shootSession(p, DS.rng(p.seed));
+      const hits = pts.filter(isHit).length;
+      const pStat = hitProb(Math.hypot(p.bx, p.by), p.s), p0 = hitProb(0, p.s);
+      // sessions
+      const rnd = DS.rng(p.seed * 7919 + 13), S = 4000, counts = new Array(p.n + 1).fill(0);
+      for (let k = 0; k < S; k++) counts[shootSession(p, rnd).filter(isHit).length]++;
+      // improvement
+      const xs = [], ib = [], is = [], nu = Math.hypot(p.bx, p.by);
+      for (let x = 0; x <= 60; x += 3) { xs.push(x); ib.push(hitProb(nu * (1 - x / 100), p.s)); is.push(hitProb(nu, p.s * (1 - x / 100))); }
+      // estimator
+      const n = pts.length, mx = pts.reduce((a, q) => a + q[0], 0) / n, my = pts.reduce((a, q) => a + q[1], 0) / n;
+      const sse = pts.reduce((a, q) => a + (q[0] - mx) ** 2 + (q[1] - my) ** 2, 0), dof = 2 * (n - 1), sh = Math.sqrt(sse / dof);
+      const tq = 1.96 + (1.96 ** 3 + 1.96) / (4 * dof), se = sh / Math.sqrt(n);
+      const est = { mx, my, sh, se, tq, sLo: Math.sqrt(sse / chi2q(dof, 1.959964)), sHi: Math.sqrt(sse / chi2q(dof, -1.959964)) };
+      st = { p, pts, hits, pStat, p0, counts, S, xs, ib, is, est, bin: binom(p.n, pStat) };
+
+      $("k1").textContent = DS.fmt.pct(pStat, 1);
+      $("k2").textContent = `${hits} / ${p.n}`;
+      $("k2n").textContent = `${DS.fmt.pct(hits / p.n, 0)} hit rate (${Math.floor(p.n / 4)} rounds of 4)`;
+      $("k3").textContent = DS.fmt.num(20 * pStat, 1);
+      $("k3n").textContent = "static model, binomial sd " + DS.fmt.num(Math.sqrt(20 * pStat * (1 - pStat)), 1);
+      $("k4").textContent = DS.fmt.pct(p0, 1);
+      $("k4n").textContent = nu > 0 ? `centring the group is worth ${((p0 - pStat) * 100).toFixed(1)} points` : "you are already centred";
+      const gS = hitProb(nu, p.s * 0.7) - pStat, gB = hitProb(nu * 0.7, p.s) - pStat;
+      $("h-imp").textContent = gS > gB ? `Cutting spread by 30 % adds ${(gS * 100).toFixed(1)} points; cutting bias by 30 % only ${(gB * 100).toFixed(1)}` : `Here bias matters more: -30 % bias adds ${(gB * 100).toFixed(1)} points vs ${(gS * 100).toFixed(1)} for spread`;
+      const m = counts.reduce((a, c, k) => a + c * k, 0) / S, v = counts.reduce((a, c, k) => a + c * (k - m) ** 2, 0) / S;
+      $("h-hist").textContent = `Simulated sessions average ${m.toFixed(1)} hits (sd ${Math.sqrt(v).toFixed(1)}); the binomial says ${(p.n * pStat).toFixed(1)} (sd ${Math.sqrt(p.n * pStat * (1 - pStat)).toFixed(1)})`;
+      $("h-target").textContent = `${hits} hits in ${p.n} arrows` + (hits / p.n > pStat + 0.1 ? ": a lucky day" : hits / p.n < pStat - 0.1 ? ": an unlucky day" : ": about what the model predicts");
+      DS.table($("t-shots"), ["Arrow", "Round", "x (cm)", "y (cm)", "Distance (cm)", "Result"], pts.map((q, i) => [i + 1, Math.floor(i / 4) + 1, q[0].toFixed(1), q[1].toFixed(1), Math.hypot(q[0], q[1]).toFixed(1), isHit(q) ? "hit" : "miss"]));
+      const f = (v, d = 1) => v.toFixed(d);
+      $("t-est").innerHTML = `<div class="table-scroll"><table class="est"><thead><tr><th>Parameter</th><th>True (set by you)</th><th>Estimated from ${n} arrows</th><th>95 % interval</th><th>Covers truth?</th></tr></thead><tbody>
+        <tr><td>Bias x (cm)</td><td class="num">${f(p.bx)}</td><td class="num">${f(est.mx)}</td><td class="num">${f(est.mx - est.tq * est.se)} to ${f(est.mx + est.tq * est.se)}</td><td>${Math.abs(est.mx - p.bx) <= est.tq * est.se ? "yes" : "no"}</td></tr>
+        <tr><td>Bias y (cm), incl. average fatigue sag</td><td class="num">${f(p.by)} (average ${f(p.by - p.fat / 2)})</td><td class="num">${f(est.my)}</td><td class="num">${f(est.my - est.tq * est.se)} to ${f(est.my + est.tq * est.se)}</td><td>${Math.abs(est.my - (p.by - p.fat / 2)) <= est.tq * est.se ? "yes (vs average)" : "no (vs average)"}</td></tr>
+        <tr><td>Spread σ (cm)</td><td class="num">${f(p.s)}</td><td class="num">${f(est.sh)}</td><td class="num">${f(est.sLo)} to ${f(est.sHi)}</td><td>${p.s >= est.sLo && p.s <= est.sHi ? "yes" : "no (fatigue/hayake inflate it)"}</td></tr>
+        <tr><td>Hit probability</td><td class="num">${f(pStat * 100)} %</td><td class="num">${f(hitProb(Math.hypot(est.mx, est.my), est.sh) * 100)} %</td><td class="num">plug-in; Python demo gives a bootstrap CI</td><td></td></tr></tbody></table></div>`;
+    }
+
+    DS.onRender(() => {
+      if (!st) return;
+      const c = DS.colors(), { p, pts } = st, L = 32;
+      // target
+      const rings = [[1, "#111111"], [.8, "#f5f5f5"], [.6, "#111111"], [.4, "#f5f5f5"], [.2, "#111111"]];
+      const shapes = rings.map(([f, col]) => ({ type: "circle", xref: "x", yref: "y", x0: -R * f, x1: R * f, y0: -R * f, y1: R * f, fillcolor: col, line: { color: c.text2, width: 1 }, layer: "below" }));
+      const hitsP = pts.map((q, i) => [q, i]).filter(([q]) => isHit(q)), missP = pts.map((q, i) => [q, i]).filter(([q]) => !isHit(q));
+      const mk = (arr, name, color, sym) => ({ x: arr.map(([q]) => q[0]), y: arr.map(([q]) => q[1]), mode: "markers", name, marker: { size: 10, color, symbol: sym, line: { color: "#ffffff", width: 1.5 } },
+        customdata: arr.map(([q, i]) => [i + 1, Math.floor(i / 4) + 1, Math.hypot(q[0], q[1])]), hovertemplate: "Arrow %{customdata[0]} (round %{customdata[1]})<br>x %{x:.1f}, y %{y:.1f} cm<br>%{customdata[2]:.1f} cm from centre<extra>" + name + "</extra>" });
+      Plotly.react("c-target", [
+        mk(hitsP, "Hit (tekichu)", DS.series(0), "circle"), mk(missP, "Miss", DS.series(1), "diamond"),
+        { x: [p.bx], y: [p.by], mode: "markers", name: "Aim offset (bias)", marker: { size: 12, symbol: "x", color: c.text, line: { width: 2, color: c.text } }, hovertemplate: "Bias (" + p.bx + ", " + p.by + ") cm<extra></extra>" },
+      ], DS.layout({ xaxis: { range: [-L, L], title: "cm", zeroline: false, showgrid: false, constrain: "domain" }, yaxis: { range: [-L, L], title: "cm", scaleanchor: "x", scaleratio: 1, zeroline: false, showgrid: false, constrain: "domain" }, shapes, legend: { y: 1.08 }, hovermode: "closest" }), DS.config);
+
+      // heatmap
+      const cs = c.seq.map((col, i) => [i / 4, col]);
+      Plotly.react("c-heat", [
+        { x: G.sigma, y: G.bias, z: G.hit, type: "heatmap", colorscale: cs, zmin: 0, zmax: 1, colorbar: { title: { text: "Hit rate" }, tickformat: ".0%", thickness: 12, tickfont: { color: c.text2 } },
+          hovertemplate: "σ %{x} cm<br>|bias| %{y} cm<br>hit rate %{z:.1%}<extra></extra>" },
+        { x: [p.s], y: [Math.min(Math.hypot(p.bx, p.by), 25)], mode: "markers+text", text: ["you"], textposition: "top right", textfont: { color: c.text },
+          marker: { size: 14, symbol: "diamond", color: DS.series(1), line: { color: "#fff", width: 2 } }, name: "Current setting", hovertemplate: "You: σ " + p.s + " cm, |bias| " + Math.hypot(p.bx, p.by).toFixed(1) + " cm<br>hit rate " + (st.pStat * 100).toFixed(1) + " %<extra></extra>" },
+      ], DS.layout({ xaxis: { title: "Spread σ (cm)" }, yaxis: { title: "|Bias| (cm)" }, showlegend: false }), DS.config);
+
+      // hits histogram
+      const ks = st.counts.map((_, k) => k);
+      Plotly.react("c-hist", [
+        { x: ks, y: st.counts.map((x) => x / st.S), type: "bar", name: "Simulated sessions", marker: { color: DS.series(0) }, hovertemplate: "%{x} hits<br>%{y:.1%} of sessions<extra>Simulated</extra>" },
+        { x: ks, y: st.bin, mode: "markers", name: "Binomial (static p)", marker: { size: 9, color: DS.series(1), symbol: "diamond", line: { color: c.surface, width: 1 } }, hovertemplate: "%{x} hits<br>binomial %{y:.1%}<extra></extra>" },
+      ], DS.layout({ xaxis: { title: `Hits out of ${p.n} arrows`, dtick: p.n > 40 ? 10 : p.n > 20 ? 4 : 2 }, yaxis: { title: "Share of sessions", tickformat: ".0%" } }), DS.config);
+
+      // improvement
+      Plotly.react("c-imp", [
+        { x: st.xs, y: st.is, mode: "lines+markers", name: "Reduce spread σ", line: { color: DS.series(0), width: 2 }, marker: { size: 8 }, hovertemplate: "σ -%{x}%<br>hit rate %{y:.1%}<extra>Reduce spread</extra>" },
+        { x: st.xs, y: st.ib, mode: "lines+markers", name: "Reduce bias", line: { color: DS.series(1), width: 2 }, marker: { size: 8, symbol: "diamond" }, hovertemplate: "bias -%{x}%<br>hit rate %{y:.1%}<extra>Reduce bias</extra>" },
+      ], DS.layout({ xaxis: { title: "Improvement (% reduction)", ticksuffix: "%" }, yaxis: { title: "Hit probability", tickformat: ".0%", range: [Math.max(0, Math.min(...st.ib, ...st.is) - .05), 1.02] } }), DS.config);
+    });
+
+    [["sig", (v) => (+v).toFixed(1) + " cm"], ["bx", (v) => (+v).toFixed(1) + " cm"], ["by", (v) => (+v).toFixed(1) + " cm"], ["n", (v) => v + " arrows"], ["fat", (v) => (+v).toFixed(1) + " cm"], ["hay", (v) => (+v).toFixed(2)]]
+      .forEach(([id, f]) => DS.bind(id, run, f));
+    $("seed").addEventListener("input", run);
+    $("reshoot").addEventListener("click", () => { $("seed").value = Math.floor(Math.random() * 100000); run(); });
+    run();
+  })();
+  </script>
+</body>
+</html>

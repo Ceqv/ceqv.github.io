@@ -1,0 +1,1 @@
+{"slug":"boardgame-recommender","title":"Board game recommender","category":"Free choice","tagline":"Content-based recommendations over 4,600 BoardGameGeek games, plus what actually drives a game's rating.","tags":["recommender","TF-IDF","cosine similarity","gradient boosting","ridge","interactive"],"data":"real","order":13}

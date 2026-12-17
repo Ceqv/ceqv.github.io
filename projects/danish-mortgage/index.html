@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fixed or adjustable? Danish mortgage simulator · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>
+    .controls.adv { margin-top: -6px; }
+    .controls .group { width: 100%; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); }
+    .control { min-width: 150px; }
+    .parity { font-family: var(--mono); font-size: .8rem; color: var(--text-secondary); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Finance / Danish mortgage simulator</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/danish-mortgage">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Finance · <span class="badge sim">Simulated / assumptions</span></div>
+      <h1>Fixed or adjustable?</h1>
+      <p class="lede" id="lede">A Danish realkredit loan simulator. Rates are assumptions you set, not market quotes. With the defaults (fixed 4 %, F-kort starting at 2.5 %), the adjustable loan has a much lower ydelse in year 1 and wins in most simulated rate futures, but the fixed loan is the one that cannot blow up.</p>
+    </section>
+
+    <div class="controls">
+      <div class="group">Loan and rates (assumptions, not quotes)</div>
+      <div class="control"><label for="P">Loan (DKK)</label><input type="range" id="P" min="500000" max="6000000" step="50000" value="2000000"><span class="val" id="P-val"></span></div>
+      <div class="control"><label for="rf">Fixed rate (30 y)</label><input type="range" id="rf" min="1" max="7" step="0.05" value="4"><span class="val" id="rf-val"></span></div>
+      <div class="control"><label for="r0">Short rate today / F-kort start</label><input type="range" id="r0" min="0" max="6" step="0.05" value="2.5"><span class="val" id="r0-val"></span></div>
+      <div class="control"><label for="prod">Adjustable loan</label><select id="prod"><option value="1">F-kort (refix 1 y)</option><option value="3">F3 (refix 3 y)</option><option value="5">F5 (refix 5 y)</option></select></div>
+      <div class="control"><label for="io">Afdragsfri (interest-only)</label><select id="io"><option value="0">None</option><option value="10">First 10 years</option></select></div>
+      <div class="control"><label for="scen">Rate path scenario</label><select id="scen"><option value="stoch">Stochastic (Vasicek)</option><option value="flat">Flat</option><option value="rising">Rising</option><option value="falling">Falling</option></select></div>
+    </div>
+    <div class="controls adv">
+      <div class="group">Margins and rate model</div>
+      <div class="control"><label for="bf">Bidrag, fixed (% p.a.)</label><input type="range" id="bf" min="0" max="1.5" step="0.05" value="0.5"><span class="val" id="bf-val"></span></div>
+      <div class="control"><label for="ba">Bidrag, adjustable (% p.a.)</label><input type="range" id="ba" min="0" max="1.5" step="0.05" value="0.5"><span class="val" id="ba-val"></span></div>
+      <div class="control"><label for="shift">Rising/falling pace (pp per year)</label><input type="range" id="shift" min="0.1" max="1" step="0.05" value="0.5"><span class="val" id="shift-val"></span></div>
+      <div class="control"><label for="sig">Rate volatility σ (pp)</label><input type="range" id="sig" min="0.2" max="2.5" step="0.1" value="1.2"><span class="val" id="sig-val"></span></div>
+      <div class="control"><label for="th">Long-run short rate θ (%)</label><input type="range" id="th" min="0" max="6" step="0.1" value="3.5"><span class="val" id="th-val"></span></div>
+      <div class="control"><label for="ka">Mean reversion speed</label><input type="range" id="ka" min="0.05" max="1" step="0.05" value="0.25"><span class="val" id="ka-val"></span></div>
+      <div class="control"><label for="ts">Term premium (pp per extra fixing year)</label><input type="range" id="ts" min="0" max="0.5" step="0.05" value="0.15"><span class="val" id="ts-val"></span></div>
+      <div class="control"><label for="be">Long-rate pass-through</label><input type="range" id="be" min="0" max="1" step="0.05" value="0.5"><span class="val" id="be-val"></span></div>
+    </div>
+
+    <div class="grid cols-4">
+      <div class="kpi"><div class="label">Ydelse, year 1 (fixed)</div><div class="value" id="k1">–</div><div class="note" id="k1n"></div></div>
+      <div class="kpi"><div class="label">Total interest + bidrag (fixed)</div><div class="value" id="k2">–</div><div class="note" id="k2n"></div></div>
+      <div class="kpi"><div class="label">Probability adjustable beats fixed</div><div class="value" id="k3">–</div><div class="note" id="k3n"></div></div>
+      <div class="kpi"><div class="label">Remaining debt, year 10 (fixed)</div><div class="value" id="k4">–</div><div class="note" id="k4n"></div></div>
+    </div>
+
+    <div class="grid cols-2" style="margin-top:16px">
+      <div class="card span-2">
+        <h2 id="h-pay">Monthly payment</h2>
+        <div class="sub" id="s-pay"></div>
+        <div id="c-pay" class="chart tall"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="t-pay"></div></details>
+      </div>
+      <div class="card">
+        <h2>When rates rise, the fixed loan can be bought back below its face value <span class="badge sim">Simulated</span></h2>
+        <div class="sub">Remaining debt at the start of each year (DKK). Dotted = what it costs to buy the fixed loan's bonds back at market price.</div>
+        <div id="c-debt" class="chart"></div>
+      </div>
+      <div class="card">
+        <h2>The rate path fan <span class="badge sim">Simulated</span></h2>
+        <div class="sub">Short rate (% p.a.): Vasicek 5–95 % and 25–75 % bands, median line; the selected scenario is overlaid when not stochastic.</div>
+        <div id="c-fan" class="chart"></div>
+      </div>
+      <div class="card span-2">
+        <h2 id="h-dist">Cost difference</h2>
+        <div class="sub">Total interest + bidrag over the loan life, adjustable minus fixed (DKK m, nominal). Left of zero: adjustable was cheaper. Vasicek Monte Carlo, 5,000 paths.</div>
+        <div id="c-dist" class="chart"></div>
+      </div>
+    </div>
+
+    <div class="insight"><strong>The discount is the price of risk.</strong> The adjustable loan starts far cheaper, but its payment can rise many thousand kroner a month. Raise the volatility or the pass-through and watch the left tail of the distribution fatten.</div>
+    <div class="insight"><strong>Kursgevinst is an option, not a promise.</strong> If market rates rise, the fixed loan's bonds fall below par and you can convert (buy back) at a discount, locking in a gain. If rates fall, the call option caps the price at par: no loss for you, but you can refinance at the lower rate only by paying for it with fees (not modelled).</div>
+    <div class="insight"><strong>Afdragsfri defers pain.</strong> Interest-only lowers ydelse for 10 years but leaves the debt untouched, so you pay more interest in total and a higher ydelse later.</div>
+
+    <section class="card method" style="margin-top:16px">
+      <h2>Method &amp; data</h2>
+      <p><strong>Everything on this page is simulated or an assumption.</strong> No real quotes are used. The defaults (fixed 4 %, F-kort 2.5 %, bidrag 0.5 %) are round, plausible numbers; real rates and bidragssatser depend on the lender, loan-to-value and the day. Check your own tilbud.</p>
+      <p><strong>Loans.</strong> Monthly annuity over 30 years. Ydelse = interest on the bond coupon + bidrag (admin margin charged on the debt) + afdrag. Fixed loan: constant coupon. F-kort/F3/F5: every 1/3/5 years the coupon is reset to the short rate then in force plus a term premium per extra fixing year and the debt is refinanced at par; the ydelse is recomputed. Optional afdragsfri: no afdrag for the first 120 months, then annuity over the remaining 240.</p>
+      <p><strong>Rates.</strong> Scenarios: flat; rising/falling at the chosen pace for 6 years then flat (floored at 0); stochastic = Vasicek <code>dr = κ(θ − r)dt + σ dW</code> with exact monthly discretisation, 5,000 paths, seeded <code>DS.rng</code>. The long (fixed) rate is assumed to move with the short rate: <code>L = fixed + pass-through × (r − r₀)</code>.</p>
+      <p><strong>Buy-back.</strong> Market price of the fixed loan = present value of its remaining bond cash flows (interest + afdrag, no bidrag) at the current long rate, capped at par because the bonds are callable. Kursgevinst = debt − price.</p>
+      <p><strong>Not modelled.</strong> Rentefradrag and other taxes, kurtage and stiftelsesprovision, refinancing-auction spreads, inflation, prepayment behaviour, rate caps (F-kort with loft), the real credit-bureau rules on afdragsfri. Nominal DKK, undiscounted costs. Educational, not advice.</p>
+      <p><strong>Code.</strong> <code>analysis/mortgage.py</code> is the tested Python reference (<code>pytest</code>); this page mirrors it in JS. <span class="parity" id="parity"></span></p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+  </main>
+  <script>
+  (async function () {
+    const REF = await DS.loadJSON("data/default_scenario.json");
+    const $ = (id) => document.getElementById(id);
+    const NM = 360, N = 5000, SEED = 11;
+
+    // ---- loan engine (mirrors analysis/mortgage.py) ----
+    function annuity(B, j, n) { if (n <= 0) return B; if (Math.abs(j) < 1e-12) return B / n; return B * j / (1 - Math.pow(1 + j, -n)); }
+    // store=true returns full arrays; otherwise only cost and (optionally) writes ydelse into `yd`
+    function sched(P, couponAt, bidrag, ioYears, refixYears, store, yd) {
+      const io = ioYears * 12, rm = refixYears ? refixYears * 12 : 0;
+      let B = P, c = 0, pmt = -1, cost = 0;
+      const A = store ? { bal: new Float64Array(NM + 1), int: new Float64Array(NM), prin: new Float64Array(NM), yd: new Float64Array(NM), coupon: new Float64Array(NM) } : null;
+      for (let m = 0; m < NM; m++) {
+        const reset = m === 0 || (rm && m % rm === 0);
+        if (reset) c = Math.max(0, couponAt(m));
+        if (reset || m === io) pmt = -1;
+        const i = B * c / 12, b = B * bidrag / 12;
+        let p = 0;
+        if (m >= io) { if (pmt < 0) pmt = annuity(B, (c + bidrag) / 12, NM - m); p = Math.min(B, pmt - i - b); }
+        cost += i + b;
+        if (yd) yd[m] = i + b + p;
+        if (store) { A.bal[m] = B; A.int[m] = i; A.prin[m] = p; A.yd[m] = i + b + p; A.coupon[m] = c; }
+        B -= p;
+      }
+      if (store) { A.bal[NM] = B; A.cost = cost; return A; }
+      return cost;
+    }
+    function bondPrice(F, m, y) { // fixed loan cash flows at month m onward, discounted monthly at y, capped at par
+      let pv = 0; const q = 1 + y / 12; let d = 1;
+      for (let k = m; k < NM; k++) { d /= q; pv += (F.int[k] + F.prin[k]) * d; }
+      return Math.min(pv, F.bal[m]);
+    }
+    function detPath(kind, r0, shiftPP) {
+      const out = new Float64Array(NM + 1), s = kind === "rising" ? 1 : kind === "falling" ? -1 : 0;
+      for (let m = 0; m <= NM; m++) out[m] = Math.max(0, r0 + s * Math.min(m / 12, 6) * shiftPP / 100);
+      return out;
+    }
+    const pctl = (sorted, q) => sorted[Math.min(sorted.length - 1, Math.floor(q * (sorted.length - 1)))];
+    const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+    const mkr = (x) => (x / 1e6).toFixed(2).replace(".", ",") + " m kr.";
+
+    function readParams() {
+      const v = (id) => +$(id).value;
+      return { P: v("P"), rf: v("rf") / 100, r0: v("r0") / 100, refix: v("prod"), io: v("io"), scen: $("scen").value, bf: v("bf") / 100, ba: v("ba") / 100,
+        shift: v("shift"), sigma: v("sig") / 100, theta: v("th") / 100, kappa: v("ka"), slope: v("ts") / 100, beta: v("be") };
+    }
+    function vasicek(p) {
+      const rnd = DS.rng(SEED), dt = 1 / 12, ea = Math.exp(-p.kappa * dt), sd = p.sigma * Math.sqrt((1 - Math.exp(-2 * p.kappa * dt)) / (2 * p.kappa));
+      const R = new Float32Array(N * (NM + 1));
+      for (let k = 0; k < N; k++) {
+        let r = p.r0; R[k * (NM + 1)] = r;
+        for (let m = 0; m < NM; m++) { r = p.theta + (r - p.theta) * ea + sd * DS.randn(rnd); R[k * (NM + 1) + m + 1] = r; }
+      }
+      return R;
+    }
+
+    function compute(p) {
+      const fixedCoupon = () => p.rf;
+      const F = sched(p.P, fixedCoupon, p.bf, p.io, 0, true);
+      const adjCoupon = (path) => (m) => path[m] + p.slope * (p.refix - 1);
+      // stochastic
+      const R = vasicek(p), diffs = new Float64Array(N), ydAll = new Float32Array(N * NM), tmp = new Float64Array(NM);
+      for (let k = 0; k < N; k++) {
+        const path = R.subarray(k * (NM + 1), (k + 1) * (NM + 1));
+        diffs[k] = sched(p.P, adjCoupon(path), p.ba, p.io, p.refix, false, tmp) - F.cost;
+        ydAll.set(tmp, k * NM);
+      }
+      const order = Array.from(diffs.keys()).sort((a, b) => diffs[a] - diffs[b]);
+      const medK = order[Math.floor(N / 2)];
+      // path used for the detailed charts
+      let path, ydBand = null;
+      if (p.scen === "stoch") path = Float64Array.from(R.subarray(medK * (NM + 1), (medK + 1) * (NM + 1)));
+      else path = detPath(p.scen, p.r0, p.shift);
+      const Aj = sched(p.P, adjCoupon(path), p.ba, p.io, p.refix, true);
+      // ydelse band for stochastic: percentiles every 3 months
+      if (p.scen === "stoch") {
+        ydBand = { x: [], lo: [], hi: [] };
+        const col = new Float64Array(N);
+        for (let m = 0; m < NM; m += 3) { for (let k = 0; k < N; k++) col[k] = ydAll[k * NM + m]; const s = Array.from(col).sort((a, b) => a - b); ydBand.x.push(m / 12); ydBand.lo.push(pctl(s, .1)); ydBand.hi.push(pctl(s, .9)); }
+      }
+      // short-rate bands every 6 months
+      const fan = { x: [], q: [[], [], [], [], []] }, col = new Float64Array(N);
+      for (let m = 0; m <= NM; m += 6) { for (let k = 0; k < N; k++) col[k] = R[k * (NM + 1) + m]; const s = Array.from(col).sort((a, b) => a - b); fan.x.push(m / 12); [.05, .25, .5, .75, .95].forEach((q, i) => fan.q[i].push(pctl(s, q) * 100)); }
+      // buy-back price by year along the chosen path
+      const buy = [], debtF = [], debtA = [], gain = [];
+      for (let y = 0; y <= 30; y++) {
+        const m = Math.min(y * 12, NM - 1);
+        const L = Math.max(0, p.rf + p.beta * (path[m] - p.r0));
+        const price = y === 30 ? 0 : bondPrice(F, m, L);
+        buy.push(price); debtF.push(y === 30 ? 0 : F.bal[m]); debtA.push(y === 30 ? 0 : Aj.bal[m]); gain.push(debtF[y] - price);
+      }
+      const dSorted = Array.from(diffs).sort((a, b) => a - b);
+      let detDiff = null;
+      if (p.scen !== "stoch") detDiff = Aj.cost - F.cost;
+      return { F, Aj, path, diffs, dSorted, pBeat: dSorted.filter((x) => x < 0).length / N, medDiff: pctl(dSorted, .5), ydBand, fan, buy, debtF, debtA, gain };
+    }
+
+    let last = null, pending = false;
+    function run() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; const p = readParams(); last = { p, r: compute(p) }; update(); DS.rerender(); }); }
+
+    function update() {
+      const { p, r } = last, name = { 1: "F-kort", 3: "F3", 5: "F5" }[p.refix], scenName = { stoch: "median Vasicek path", flat: "flat rates", rising: "rising rates", falling: "falling rates" }[p.scen];
+      $("k1").textContent = DS.fmt.kr(r.F.yd[0]);
+      $("k1n").textContent = `${name}: ${DS.fmt.kr(r.Aj.yd[0])} per month`;
+      $("k2").textContent = mkr(r.F.cost);
+      $("k2n").textContent = `${name} (${scenName}): ${mkr(r.Aj.cost)}`;
+      $("k3").textContent = DS.fmt.pct(r.pBeat, 0);
+      $("k3n").textContent = `Vasicek, ${N.toLocaleString("en-US")} paths; median saving ${mkr(-r.medDiff)}`;
+      $("k4").textContent = DS.fmt.kr(r.debtF[10]);
+      $("k4n").textContent = `${name}: ${DS.fmt.kr(r.debtA[10])}; fixed buy-back price: ${DS.fmt.kr(r.buy[10])} (kursgevinst ${DS.fmt.kr(r.gain[10])})`;
+      $("h-pay").textContent = r.Aj.yd[0] < r.F.yd[0] ? `${name} starts ${DS.fmt.kr(r.F.yd[0] - r.Aj.yd[0])} a month cheaper, then the rate path decides` : `${name} starts more expensive than the fixed loan`;
+      $("s-pay").textContent = `Ydelse per month (DKK) incl. bidrag, ${scenName}.` + (p.scen === "stoch" ? " Shaded = 10–90 % of simulated adjustable payments." : "");
+      const d = r.dSorted, win = r.pBeat;
+      $("h-dist").textContent = win >= .5 ? `The adjustable loan wins in ${DS.fmt.pct(win, 0)} of simulated futures, but the losing tail is long` : `The fixed loan wins in ${DS.fmt.pct(1 - win, 0)} of simulated futures`;
+      const tb = [["Year", "Fixed ydelse", name + " ydelse", "Fixed debt", name + " debt", "Fixed buy-back price", "Kursgevinst"]];
+      const rows = []; for (let y = 0; y < 30; y += 2) rows.push([y, DS.fmt.kr(r.F.yd[y * 12]), DS.fmt.kr(r.Aj.yd[y * 12]), DS.fmt.kr(r.debtF[y]), DS.fmt.kr(r.debtA[y]), DS.fmt.kr(r.buy[y]), DS.fmt.kr(r.gain[y])]);
+      DS.table($("t-pay"), tb[0], rows);
+    }
+
+    DS.onRender(() => {
+      if (!last) return;
+      const { p, r } = last, c = DS.colors(), name = { 1: "F-kort", 3: "F3", 5: "F5" }[p.refix];
+      const xm = Array.from({ length: NM }, (_, m) => m / 12);
+      const traces = [];
+      if (r.ydBand) {
+        traces.push({ x: r.ydBand.x, y: r.ydBand.lo, line: { width: 0 }, hoverinfo: "skip", showlegend: false });
+        traces.push({ x: r.ydBand.x, y: r.ydBand.hi, line: { width: 0 }, fill: "tonexty", fillcolor: hexA(DS.series(1), .2), name: name + " 10–90 %", hoverinfo: "skip" });
+      }
+      traces.push({ x: xm, y: Array.from(r.F.yd), mode: "lines", name: "Fixed 30 y", line: { color: DS.series(0), width: 2 }, hovertemplate: "Year %{x:.1f}<br>Fixed %{y:,.0f} kr./month<extra></extra>" });
+      traces.push({ x: xm, y: Array.from(r.Aj.yd), mode: "lines", name: name + (p.scen === "stoch" ? " (median path)" : ""), line: { color: DS.series(1), width: 2 }, hovertemplate: "Year %{x:.1f}<br>" + name + " %{y:,.0f} kr./month<extra></extra>" });
+      Plotly.react("c-pay", traces, DS.layout({ xaxis: { title: "Years" }, yaxis: { title: "Ydelse (DKK per month)", rangemode: "tozero", tickformat: ",.0f" }, hovermode: "x unified" }), DS.config);
+
+      const ys = Array.from({ length: 31 }, (_, i) => i);
+      Plotly.react("c-debt", [
+        { x: ys, y: r.debtF, mode: "lines", name: "Fixed: debt", line: { color: DS.series(0), width: 2 }, hovertemplate: "Year %{x}<br>Fixed debt %{y:,.0f} kr.<extra></extra>" },
+        { x: ys, y: r.buy, mode: "lines", name: "Fixed: buy-back price", line: { color: DS.series(0), width: 2, dash: "dot" }, customdata: r.gain, hovertemplate: "Year %{x}<br>Buy-back %{y:,.0f} kr.<br>Kursgevinst %{customdata:,.0f} kr.<extra></extra>" },
+        { x: ys, y: r.debtA, mode: "lines", name: name + ": debt", line: { color: DS.series(1), width: 2 }, hovertemplate: "Year %{x}<br>" + name + " debt %{y:,.0f} kr.<extra></extra>" },
+      ], DS.layout({ xaxis: { title: "Years" }, yaxis: { title: "DKK", rangemode: "tozero", tickformat: ",.0f" } }), DS.config);
+
+      const f = r.fan, fx = f.x, fl = { width: 0 };
+      const ft = [
+        { x: fx, y: f.q[0], line: fl, hoverinfo: "skip", showlegend: false },
+        { x: fx, y: f.q[4], line: fl, fill: "tonexty", fillcolor: c.seq[0], name: "5–95 %", hoverinfo: "skip" },
+        { x: fx, y: f.q[1], line: fl, hoverinfo: "skip", showlegend: false },
+        { x: fx, y: f.q[3], line: fl, fill: "tonexty", fillcolor: c.seq[1], name: "25–75 %", hoverinfo: "skip" },
+        { x: fx, y: f.q[2], mode: "lines", line: { color: c.seq[3], width: 2 }, name: "Median", hovertemplate: "Year %{x}<br>Median short rate %{y:.2f}%<extra></extra>" },
+        { x: [0, 30], y: [p.rf * 100, p.rf * 100], mode: "lines", line: { color: DS.series(0), width: 2, dash: "dash" }, name: "Fixed coupon", hovertemplate: "Fixed %{y:.2f}%<extra></extra>" },
+      ];
+      if (p.scen !== "stoch") ft.push({ x: xm, y: Array.from(r.path.slice(0, NM), (v) => v * 100), mode: "lines", line: { color: DS.series(1), width: 2 }, name: "Scenario path", hovertemplate: "Year %{x:.1f}<br>Short rate %{y:.2f}%<extra></extra>" });
+      Plotly.react("c-fan", ft, DS.layout({ xaxis: { title: "Years" }, yaxis: { title: "Short rate (%)", ticksuffix: "%" } }), DS.config);
+
+      // distribution of cost difference
+      const d = r.dSorted, lo = d[0], hi = d[d.length - 1], nb = 40, w = (hi - lo) / nb, cnt = new Array(nb).fill(0);
+      d.forEach((x) => cnt[Math.min(nb - 1, Math.floor((x - lo) / w))]++);
+      const cx = cnt.map((_, i) => (lo + (i + .5) * w) / 1e6);
+      const neg = cnt.map((n, i) => (cx[i] < 0 ? n / N : 0)), pos = cnt.map((n, i) => (cx[i] >= 0 ? n / N : 0));
+      const shapes = [{ type: "line", x0: 0, x1: 0, yref: "paper", y0: 0, y1: 1, line: { color: c.text, width: 1 } }];
+      const ann = [];
+      if (p.scen !== "stoch") {
+        const dd = (r.Aj.cost - r.F.cost) / 1e6;
+        shapes.push({ type: "line", x0: dd, x1: dd, yref: "paper", y0: 0, y1: 1, line: { color: c.text2, width: 2, dash: "dash" } });
+        ann.push({ x: dd, yref: "paper", y: 1, text: "selected scenario", showarrow: false, yanchor: "bottom", font: { color: c.text2, size: 11 } });
+      }
+      Plotly.react("c-dist", [
+        { x: cx, y: neg, type: "bar", name: name + " cheaper", marker: { color: DS.series(1) }, hovertemplate: "Difference %{x:.2f} m kr.<br>%{y:.1%} of paths<extra>" + name + " cheaper</extra>" },
+        { x: cx, y: pos, type: "bar", name: "Fixed cheaper", marker: { color: DS.series(0) }, hovertemplate: "Difference %{x:.2f} m kr.<br>%{y:.1%} of paths<extra>Fixed cheaper</extra>" },
+      ], DS.layout({ barmode: "stack", bargap: .1, xaxis: { title: "Total cost, adjustable minus fixed (DKK m)" }, yaxis: { title: "Share of paths", tickformat: ".0%" }, shapes, annotations: ann }), DS.config);
+    });
+
+    // ---- parity check against the Python reference ----
+    (function parity() {
+      const D = REF.params, sr = detPath("rising", D.r0, D.slope_pp);
+      const F = sched(D.P, () => D.rf, D.bf, D.io, 0, true);
+      const A = sched(D.P, (m) => sr[m] + D.slope * (D.refix - 1), D.ba, D.io, D.refix, true);
+      const L = Math.max(0, D.rf + D.beta * (sr[120] - D.r0));
+      const kg = F.bal[120] - bondPrice(F, 120, L);
+      const R = REF.scenarios.rising;
+      const dev = Math.max(Math.abs(F.yd[0] - REF.fixed.ydelse_y1), Math.abs(F.cost - REF.fixed.total_cost), Math.abs(A.cost - R.total_cost), Math.abs(kg - R.kursgevinst_y10));
+      $("parity").textContent = `JS vs Python reference on the default scenario: max deviation ${dev.toFixed(4)} kr. ${dev < 0.01 ? "(match)" : "(MISMATCH)"}. Python's own Monte Carlo (3,000 paths) gives P(F-kort cheaper) = ${DS.fmt.pct(REF.stochastic_python.p_adj_beats_fixed, 0)}.`;
+    })();
+
+    ["P", "rf", "r0", "bf", "ba", "shift", "sig", "th", "ka", "ts", "be"].forEach((id) => {
+      const f = { P: (v) => DS.fmt.kr(+v), rf: (v) => (+v).toFixed(2) + " %", r0: (v) => (+v).toFixed(2) + " %", bf: (v) => (+v).toFixed(2) + " %", ba: (v) => (+v).toFixed(2) + " %",
+        shift: (v) => (+v).toFixed(2) + " pp", sig: (v) => (+v).toFixed(1) + " pp", th: (v) => (+v).toFixed(1) + " %", ka: (v) => (+v).toFixed(2), ts: (v) => (+v).toFixed(2) + " pp", be: (v) => (+v).toFixed(2) }[id];
+      DS.bind(id, run, f);
+    });
+    ["prod", "io", "scen"].forEach((id) => $(id).addEventListener("input", run));
+    run();
+  })();
+  </script>
+</body>
+</html>

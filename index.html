@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Infinite Data Science · Cédric's project portfolio</title>
+  <meta name="description" content="15 interactive data science projects: finance, Danish Christmas and more.">
+  <link rel="stylesheet" href="assets/theme.css">
+  <script src="assets/common.js"></script>
+  <style>
+    .home-hero { padding: 48px 0 28px; }
+    .home-hero h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); letter-spacing: -0.03em; margin-bottom: 12px; }
+    .home-hero h1 span { color: var(--accent); }
+    .home-hero .lede { font-size: 1.15rem; max-width: 720px; color: var(--text-secondary); }
+    .stats { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 22px; }
+    .stats div { font-size: .85rem; color: var(--text-secondary); }
+    .stats b { display: block; font-size: 1.6rem; color: var(--text-primary); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 20px; }
+    .chip { border-radius: 99px; padding: 6px 14px; font-size: .88rem; }
+    .chip[aria-pressed="true"] { background: var(--text-primary); color: var(--bg); border-color: var(--text-primary); }
+    .filters input { margin-left: auto; min-width: 220px; border-radius: 99px; padding: 6px 14px; }
+    .section-title { margin: 34px 0 12px; display: flex; align-items: baseline; gap: 10px; }
+    .section-title .count { color: var(--text-secondary); font-size: .9rem; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
+    .pcard { display: flex; flex-direction: column; background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden; color: inherit; box-shadow: var(--shadow); transition: transform .15s ease, border-color .15s ease; }
+    .pcard:hover { transform: translateY(-3px); border-color: var(--accent); text-decoration: none; }
+    .pcard img { width: 100%; aspect-ratio: 16/10; object-fit: cover; object-position: top; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+    .pcard .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .pcard h3 { font-size: 1.05rem; margin: 0; }
+    .pcard p { font-size: .88rem; color: var(--text-secondary); margin: 0; flex: 1; }
+    .pcard .meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .num { font-family: var(--mono); font-size: .75rem; color: var(--text-secondary); }
+    .about { margin-top: 48px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./">Infinite Data Science</a>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io">GitHub</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="home-hero">
+      <div class="hero"><div class="kicker">Cédric · data science portfolio</div></div>
+      <h1>Fifteen questions, <span>answered with data.</span></h1>
+      <p class="lede">Market history since 1871, Danish mortgages, white Christmases measured by DMI, the risalamande almond, candy, Spotify, board games and kyudo. Every project is an interactive dashboard with the full analysis code next to it.</p>
+      <div class="stats" id="stats"></div>
+    </section>
+
+    <div class="filters" id="filters" role="toolbar" aria-label="Filter projects">
+      <input type="text" id="search" placeholder="Search projects…" aria-label="Search projects">
+    </div>
+    <div id="sections"></div>
+
+    <section class="card method about">
+      <h2>How this was built</h2>
+      <p>Each project lives in <code>projects/&lt;name&gt;/</code>: a Python analysis (<code>analysis/build.py</code>, using pandas, statsmodels, scikit-learn and scipy) produces small JSON files, and a static dashboard (Plotly) loads them. Light simulations run live in your browser. Everything is static, so the whole site runs on GitHub Pages.</p>
+      <p>Data sources: Robert Shiller's S&amp;P 500 dataset, NASA GISTEMP / NOAA, DMI open data, Statistics Denmark (StatBank), FiveThirtyEight, TidyTuesday (Spotify, BoardGameGeek). Each project's badge says whether it uses real, simulated or curated data.</p>
+    </section>
+    <footer class="foot">© Cédric · Built with Python and Plotly · <a href="https://github.com/Ceqv/Ceqv.github.io">Source on GitHub</a></footer>
+  </main>
+  <script>
+    const CATS = ["Finance", "Danish Christmas", "Free choice"];
+    const CAT_BLURB = {
+      "Finance": "Markets, retirement and Danish mortgages",
+      "Danish Christmas": "Hygge, but make it statistical",
+      "Free choice": "Machine learning, climate and archery",
+    };
+    const DATA_BADGE = { real: ["real", "Real data"], simulated: ["sim", "Simulated"], curated: ["", "Curated"], mixed: ["real", "Real + simulated"] };
+    let projects = [], active = "All";
+
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+    function card(p) {
+      const [cls, label] = DATA_BADGE[p.data] || ["", p.data];
+      return `<a class="pcard" href="projects/${p.slug}/">
+        <img src="${p.thumb}" alt="Screenshot of the ${esc(p.title)} dashboard" loading="lazy">
+        <div class="body">
+          <span class="num">#${String(p.order).padStart(2, "0")}</span>
+          <h3>${esc(p.title)}</h3>
+          <p>${esc(p.tagline)}</p>
+          <div class="meta"><span class="badge ${cls}">${label}</span>${(p.tags || []).slice(0, 3).map((t) => `<span class="badge">${esc(t)}</span>`).join("")}</div>
+        </div></a>`;
+    }
+
+    function render() {
+      const q = document.getElementById("search").value.trim().toLowerCase();
+      const match = (p) => !q || [p.title, p.tagline, ...(p.tags || [])].join(" ").toLowerCase().includes(q);
+      document.getElementById("sections").innerHTML = CATS.filter((c) => active === "All" || active === c).map((c) => {
+        const list = projects.filter((p) => p.category === c && match(p));
+        if (!list.length) return "";
+        return `<h2 class="section-title">${c} <span class="count">${CAT_BLURB[c]} · ${list.length}</span></h2><div class="cards">${list.map(card).join("")}</div>`;
+      }).join("") || `<p class="muted">No projects match “${esc(q)}”.</p>`;
+    }
+
+    function chips() {
+      const box = document.getElementById("filters");
+      ["All", ...CATS].reverse().forEach((c) => {
+        const b = document.createElement("button");
+        b.className = "chip"; b.textContent = c; b.setAttribute("aria-pressed", c === active);
+        b.onclick = () => { active = c; box.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", x.textContent === c)); render(); };
+        box.prepend(b);
+      });
+    }
+
+    DS.loadJSON("projects.json").then((d) => {
+      projects = d;
+      const real = d.filter((p) => p.data === "real" || p.data === "mixed").length;
+      document.getElementById("stats").innerHTML =
+        `<div><b>${d.length}</b>projects</div><div><b>${real}</b>use real data</div><div><b>${CATS.length}</b>themes</div><div><b>1871–2026</b>years of data covered</div>`;
+      chips(); render();
+      document.getElementById("search").addEventListener("input", render);
+    });
+  </script>
+</body>
+</html>

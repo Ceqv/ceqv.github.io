@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Build a song, guess the genre · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>
+    .sliders { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px 22px; flex: 1 1 100%; }
+    .sliders input { width: 100%; }
+    .row-ctl { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin-bottom: 8px; }
+    @media (max-width: 800px) { .grid.cols-4, .grid.cols-2 { grid-template-columns: 1fr; } .span-2 { grid-column: auto; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Free choice / Build a song</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/spotify-genre">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Free choice · <span class="badge real">Real data</span></div>
+      <h1>Can you hear a genre in 11 numbers?</h1>
+      <p class="lede" id="lede">Loading…</p>
+    </section>
+
+    <div class="controls">
+      <div class="control"><label for="proto">Start from a genre's average song</label><select id="proto"></select></div>
+      <div class="control"><label for="mode">Mode</label><select id="mode"><option value="1">Major</option><option value="0">Minor</option></select></div>
+      <div class="sliders" id="sliders"></div>
+    </div>
+
+    <div class="grid cols-4">
+      <div class="kpi"><div class="label">Predicted genre (logistic)</div><div class="value" id="k-genre">–</div><div class="note" id="k-prob">–</div></div>
+      <div class="kpi"><div class="label">Gradient boosting accuracy</div><div class="value" id="k-gb">–</div><div class="note" id="k-gbn">–</div></div>
+      <div class="kpi"><div class="label">Logistic accuracy</div><div class="value" id="k-lr">–</div><div class="note" id="k-lrn">–</div></div>
+      <div class="kpi"><div class="label">Songs analysed</div><div class="value" id="k-n">–</div><div class="note" id="k-nn">–</div></div>
+    </div>
+
+    <div class="grid cols-2" style="margin-top:16px">
+      <div class="card span-2">
+        <h2 id="t-prob">Your song</h2>
+        <div class="sub">Probability of each playlist genre from the multinomial logistic regression, evaluated live in your browser.</div>
+        <div id="c-prob" class="chart short"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table-prob"></div></details>
+      </div>
+      <div class="card">
+        <h2>Boosting finds structure that a linear model misses</h2>
+        <div class="sub">Confusion matrix on the held-out 25%: share of each true genre (rows) predicted as each genre (columns).</div>
+        <div class="control" style="margin-bottom:6px"><label for="cm-model">Model</label><select id="cm-model"><option value="gboost">Gradient boosting</option><option value="logreg">Logistic regression</option></select></div>
+        <div id="c-cm" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table-cm"></div></details>
+      </div>
+      <div class="card">
+        <h2>Rap is wordy, rock is undanceable, EDM is loud</h2>
+        <div class="sub">Mean z-score of each feature by genre (0 = average song; red negative, blue positive).</div>
+        <div id="c-prof" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table-prof"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t-dist">Feature distribution by genre</h2>
+        <div class="sub">Pick a feature. Violin shows a 250-song random sample per genre; box shows 5th/25th/50th/75th/95th percentiles of all songs.</div>
+        <div class="row-ctl">
+          <div class="control"><label for="d-feat">Feature</label><select id="d-feat"></select></div>
+          <div class="control"><label for="d-kind">Chart</label><select id="d-kind"><option value="violin">Violin</option><option value="box">Box</option></select></div>
+        </div>
+        <div id="c-dist" class="chart"></div>
+      </div>
+      <div class="card">
+        <h2 id="t-trend">Decade trend</h2>
+        <div class="sub">Mean of the feature by album release decade and genre (decades with at least 30 songs).</div>
+        <div class="row-ctl"><div class="control"><label for="t-feat">Feature</label><select id="t-feat"></select></div></div>
+        <div id="c-trend" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table-trend"></div></details>
+      </div>
+      <div class="card span-2">
+        <h2 id="t-imp">Which features carry the genre signal</h2>
+        <div class="sub">Permutation importance on the test set: drop in accuracy when one feature is shuffled.</div>
+        <div id="c-imp" class="chart"></div>
+      </div>
+    </div>
+
+    <div class="grid cols-3" style="margin-top:16px">
+      <div class="insight" id="ins1"></div><div class="insight" id="ins2"></div><div class="insight" id="ins3"></div>
+    </div>
+
+    <section class="card method" style="margin-top:16px">
+      <h2>Method & data</h2>
+      <p><b>Data.</b> <a href="https://github.com/rfordatascience/tidytuesday/tree/master/data/2020/2020-01-21">TidyTuesday 2020-01-21 spotify_songs.csv</a> (Spotify API audio features for songs sampled from playlists of six genres). Real data. The file has 32,833 rows; after de-duplicating by <code>track_id</code> there are <span id="m-n"></span>. A track on several genre playlists keeps its first label.</p>
+      <p><b>Models.</b> Stratified 75/25 split. Multinomial logistic regression on standardised features (its coefficients and scaler are what the "Build a song" panel uses) versus <code>HistGradientBoostingClassifier</code>. Reported on the 25% test set: accuracy, macro F1, confusion matrix, permutation importance. <code>key</code> is excluded because it is a pitch class, not a magnitude.</p>
+      <p><b>Caveats.</b> The label is the <i>playlist</i> genre, which is noisy (playlists mix styles, and the sampling is not representative of all music). Mean z-scores are relative to the whole de-duplicated dataset. Slider ranges span the 1st to 99th percentile. Decade trends depend on which songs these playlists happen to contain, so older decades are thin. The probabilities are not calibrated beyond what logistic regression provides.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+  </main>
+  <script>
+  const GCOL = (g) => DS.series(["edm","latin","pop","r&b","rap","rock"].indexOf(g));
+  const NICE = { danceability:"Danceability", energy:"Energy", loudness:"Loudness (dB)", mode:"Mode (major=1)", speechiness:"Speechiness", acousticness:"Acousticness", instrumentalness:"Instrumentalness", liveness:"Liveness", valence:"Valence (positivity)", tempo:"Tempo (BPM)", duration_ms:"Duration (s)" };
+  const GN = { edm:"EDM", latin:"Latin", pop:"Pop", "r&b":"R&B", rap:"Rap", rock:"Rock" };
+  const f2 = (x, d=2) => Number(x).toFixed(d);
+  const dv = (c, v) => c === "duration_ms" ? v / 1000 : v;
+  DS.loadJSON("data/spotify.json").then((D) => {
+    const G = D.genres, F = D.features, CONT = F.filter((f) => f !== "mode");
+    const gb = D.models.gboost, lr = D.models.logreg;
+    document.getElementById("lede").innerHTML = `Gradient boosting names the playlist genre of an unseen song correctly <b>${(gb.accuracy*100).toFixed(0)}%</b> of the time (macro F1 ${gb.macro_f1.toFixed(2)}), against 19% for guessing the biggest class; a logistic regression gets ${(lr.accuracy*100).toFixed(0)}%. Drag the sliders to build a song and watch the live genre probabilities.`;
+    document.getElementById("k-gb").textContent = (gb.accuracy*100).toFixed(1) + "%"; document.getElementById("k-gbn").textContent = "macro F1 " + gb.macro_f1.toFixed(3);
+    document.getElementById("k-lr").textContent = (lr.accuracy*100).toFixed(1) + "%"; document.getElementById("k-lrn").textContent = "macro F1 " + lr.macro_f1.toFixed(3);
+    document.getElementById("k-n").textContent = DS.fmt.num(D.n); document.getElementById("k-nn").textContent = `${DS.fmt.num(D.n_test)} held out for testing`;
+    document.getElementById("m-n").textContent = DS.fmt.num(D.n) + " songs";
+
+    // sliders
+    const sl = document.getElementById("sliders");
+    CONT.forEach((c) => { const [lo, med, hi] = D.feat_range[c]; const step = (hi - lo) / 200;
+      sl.insertAdjacentHTML("beforeend", `<div class="control"><label for="s-${c}">${NICE[c]}</label><input type="range" id="s-${c}" min="${lo}" max="${hi}" step="${step}" value="${med}"><span class="val" id="s-${c}-val"></span></div>`);
+      DS.bind("s-" + c, () => { document.getElementById("proto").value = ""; update(); }, (v) => c === "duration_ms" ? Math.round(v/1000) + " s" : f2(v, c==="tempo"||c==="loudness" ? 1 : 2)); });
+    document.getElementById("mode").addEventListener("change", () => { document.getElementById("proto").value = ""; update(); });
+    const proto = document.getElementById("proto");
+    proto.innerHTML = `<option value="">(custom)</option>` + G.map((g) => `<option value="${g}">${GN[g]}</option>`).join("");
+    proto.addEventListener("change", () => {
+      const gi = G.indexOf(proto.value); if (gi < 0) return;
+      CONT.forEach((c) => { const j = F.indexOf(c); const el = document.getElementById("s-" + c);
+        // z-profile is relative to the dataset mean/std ~ scaler mean/scale
+        el.value = D.lr.mean[j] + D.profile[gi][j] * D.lr.scale[j]; el.dispatchEvent(new Event("input")); });
+      document.getElementById("mode").value = D.profile[gi][F.indexOf("mode")] > 0 ? "1" : "0";
+      proto.value = G[gi]; update();
+    });
+
+    let probs = [];
+    function predict() {
+      const x = F.map((c) => c === "mode" ? +document.getElementById("mode").value : +document.getElementById("s-" + c).value);
+      const z = x.map((v, j) => (v - D.lr.mean[j]) / D.lr.scale[j]);
+      const lg = D.lr.coef.map((row, k) => row.reduce((a, w, j) => a + w * z[j], D.lr.intercept[k]));
+      const m = Math.max(...lg), e = lg.map((v) => Math.exp(v - m)), s = e.reduce((a, b) => a + b, 0);
+      return e.map((v) => v / s);
+    }
+    function update() {
+      probs = predict(); const k = probs.indexOf(Math.max(...probs));
+      document.getElementById("k-genre").textContent = GN[G[k]];
+      document.getElementById("k-prob").textContent = `${(probs[k]*100).toFixed(0)}% probability`;
+      document.getElementById("t-prob").textContent = `Your song sounds most like ${GN[G[k]]} (${(probs[k]*100).toFixed(0)}%)`;
+      drawProb();
+    }
+    function drawProb() {
+      const c = DS.colors();
+      Plotly.react("c-prob", [{ type: "bar", x: G.map((g) => GN[g]), y: probs.map((p) => p * 100), marker: { color: G.map(GCOL) }, text: probs.map((p) => (p*100).toFixed(0) + "%"), textposition: "outside", cliponaxis: false, hovertemplate: "<b>%{x}</b><br>%{y:.1f}%<extra></extra>" }],
+        DS.layout({ yaxis: { title: "Probability (%)", range: [0, 105] }, showlegend: false, margin: { t: 20 } }), DS.config);
+      DS.table(document.getElementById("table-prob"), ["Genre", "Probability"], G.map((g, i) => [GN[g], (probs[i]*100).toFixed(1) + "%"]));
+    }
+
+    // selects
+    ["d-feat", "t-feat"].forEach((id) => { const el = document.getElementById(id); el.innerHTML = F.filter((f) => f !== "mode").map((f) => `<option value="${f}">${NICE[f]}</option>`).join(""); });
+    document.getElementById("d-feat").value = "danceability"; document.getElementById("t-feat").value = "energy";
+    ["d-feat", "d-kind", "t-feat", "cm-model"].forEach((id) => document.getElementById(id).addEventListener("change", () => DS.rerender()));
+
+    DS.onRender(() => {
+      const c = DS.colors(), dark = DS.isDark();
+      drawProb();
+      // confusion
+      const cmk = document.getElementById("cm-model").value, M = D.models[cmk].confusion;
+      const R = M.map((r) => { const s = r.reduce((a, b) => a + b, 0); return r.map((v) => v / s); });
+      const scale = c.seq.map((col, i) => [i / 4, col]);
+      Plotly.react("c-cm", [{ type: "heatmap", z: R, x: G.map((g) => GN[g]), y: G.map((g) => GN[g]), colorscale: scale, zmin: 0, zmax: 1, xgap: 2, ygap: 2, showscale: false,
+        hovertemplate: "True %{y}<br>Predicted %{x}<br>%{z:.0%}<extra></extra>" }],
+        DS.layout({ xaxis: { title: "Predicted genre", side: "bottom", gridcolor: "rgba(0,0,0,0)" }, yaxis: { title: "True genre", autorange: "reversed", gridcolor: "rgba(0,0,0,0)" }, margin: { l: 70 },
+          annotations: R.flatMap((r, i) => r.map((v, j) => ({ x: GN[G[j]], y: GN[G[i]], text: (v*100).toFixed(0) + "%", showarrow: false, font: { size: 12, color: (v > .5) !== dark ? "#fff" : "#111" } }))) }), DS.config);
+      DS.table(document.getElementById("table-cm"), ["True \\ predicted", ...G.map((g) => GN[g])], M.map((r, i) => [GN[G[i]], ...r]));
+      // profile heatmap
+      const ft = CONT.concat(["mode"]);
+      const zmax = 1;
+      Plotly.react("c-prof", [{ type: "heatmap", z: F.map((f, j) => G.map((g, i) => D.profile[i][j])), x: G.map((g) => GN[g]), y: F.map((f) => NICE[f].replace(/ \(.*\)/, "")),
+        colorscale: [[0, c.div[0]], [0.5, c.div[1]], [1, c.div[2]]], zmin: -zmax, zmax, zmid: 0, xgap: 2, ygap: 2, colorbar: { title: "z", thickness: 10, len: .9 },
+        hovertemplate: "<b>%{x}</b> · %{y}<br>mean z = %{z:.2f}<extra></extra>" }],
+        DS.layout({ yaxis: { autorange: "reversed", gridcolor: "rgba(0,0,0,0)" }, xaxis: { gridcolor: "rgba(0,0,0,0)" }, margin: { l: 110 } }), DS.config);
+      DS.table(document.getElementById("table-prof"), ["Feature", ...G.map((g) => GN[g])], F.map((f, j) => [NICE[f], ...G.map((g, i) => f2(D.profile[i][j]))]));
+      // distribution
+      const df = document.getElementById("d-feat").value, kind = document.getElementById("d-kind").value;
+      document.getElementById("t-dist").textContent = `${NICE[df]} by genre`;
+      let tr;
+      if (kind === "violin") tr = G.map((g) => ({ type: "violin", name: GN[g], y: D.samples[g][df].map((v) => dv(df, v)), line: { color: GCOL(g), width: 2 }, fillcolor: GCOL(g), opacity: .6, meanline: { visible: true }, points: false, spanmode: "hard", width: 0.9, scalemode: "width", hoverinfo: "y+name", showlegend: false }));
+      else tr = G.map((g) => { const b = D.box[df][g].map((v) => dv(df, v)); return { type: "box", name: GN[g], q1: [b[1]], median: [b[2]], q3: [b[3]], lowerfence: [b[0]], upperfence: [b[4]], marker: { color: GCOL(g) }, line: { color: GCOL(g), width: 2 }, showlegend: false, x: [GN[g]],
+        hovertemplate: `<b>${GN[g]}</b><br>5%: ${f2(b[0])}<br>25%: ${f2(b[1])}<br>median: ${f2(b[2])}<br>75%: ${f2(b[3])}<br>95%: ${f2(b[4])}<extra></extra>` }; });
+      Plotly.react("c-dist", tr, DS.layout({ yaxis: { title: NICE[df] }, xaxis: { type: "category" }, violinmode: "overlay" }), DS.config);
+      // trend
+      const tf = document.getElementById("t-feat").value;
+      document.getElementById("t-trend").textContent = `${NICE[tf]} by decade`;
+      Plotly.react("c-trend", G.map((g) => { const r = D.trend[tf][g]; return { type: "scatter", mode: "lines+markers", name: GN[g], x: r.map((d) => d[0]), y: r.map((d) => dv(tf, d[1])), customdata: r.map((d) => d[2]),
+        line: { color: GCOL(g), width: 2 }, marker: { size: 8, color: GCOL(g) }, hovertemplate: `<b>${GN[g]}</b> %{x}s<br>mean %{y:.2f} (n=%{customdata})<extra></extra>` }; }),
+        DS.layout({ xaxis: { title: "Release decade", dtick: 10 }, yaxis: { title: NICE[tf] }, legend: { y: 1.18 } }), DS.config);
+      const rows = []; G.forEach((g) => D.trend[tf][g].forEach((d) => rows.push([GN[g], d[0] + "s", f2(dv(tf, d[1])), d[2]])));
+      DS.table(document.getElementById("table-trend"), ["Genre", "Decade", "Mean", "Songs"], rows);
+      // importance
+      const im = [...D.importance].sort((a, b) => a.gb - b.gb);
+      Plotly.react("c-imp", [
+        { type: "bar", orientation: "h", name: "Gradient boosting", x: im.map((d) => d.gb), y: im.map((d) => NICE[d.name]), error_x: { type: "data", array: im.map((d) => d.gb_sd), color: c.text2, thickness: 1.5 }, marker: { color: c.seq[3] }, hovertemplate: "<b>%{y}</b><br>GB accuracy drop %{x:.3f}<extra></extra>" },
+        { type: "bar", orientation: "h", name: "Logistic regression", x: im.map((d) => d.lr), y: im.map((d) => NICE[d.name]), marker: { color: c.seq[1] }, hovertemplate: "<b>%{y}</b><br>LR accuracy drop %{x:.3f}<extra></extra>" },
+      ], DS.layout({ barmode: "group", xaxis: { title: "Accuracy drop when shuffled" }, margin: { l: 150 }, legend: { y: 1.12 }, bargap: .25 }), DS.config);
+    });
+
+    // insights
+    const top = [...D.importance].sort((a, b) => b.gb - a.gb);
+    const cmv = gb.confusion.map((r) => r[0] ? r : r); const rec = cmv.map((r, i) => r[i] / r.reduce((a, b) => a + b, 0));
+    const best = rec.indexOf(Math.max(...rec)), worst = rec.indexOf(Math.min(...rec));
+    document.getElementById("ins1").innerHTML = `<b>${GN[G[best]]} is easiest, ${GN[G[worst]]} hardest.</b> Boosting recalls ${(rec[best]*100).toFixed(0)}% of ${GN[G[best]]} songs but only ${(rec[worst]*100).toFixed(0)}% of ${GN[G[worst]]} songs.`;
+    document.getElementById("ins2").innerHTML = `<b>Top features: ${NICE[top[0].name].replace(/ \(.*\)/,"")}, ${NICE[top[1].name].replace(/ \(.*\)/,"")}, ${NICE[top[2].name].replace(/ \(.*\)/,"")}.</b> Shuffling ${NICE[top[0].name].replace(/ \(.*\)/,"").toLowerCase()} costs ${(top[0].gb*100).toFixed(1)} accuracy points.`;
+    document.getElementById("ins3").innerHTML = `<b>Non-linearity pays +${((gb.accuracy-lr.accuracy)*100).toFixed(0)} points.</b> Genre depends on feature interactions (e.g. loud <i>and</i> instrumental means EDM) that a linear boundary cannot draw.`;
+    document.getElementById("t-imp").textContent = `${NICE[top[0].name].replace(/ \(.*\)/,"")}, ${NICE[top[1].name].replace(/ \(.*\)/,"").toLowerCase()} and ${NICE[top[2].name].replace(/ \(.*\)/,"").toLowerCase()} carry the most genre signal`;
+    proto.value = "pop"; proto.dispatchEvent(new Event("change"));
+  }).catch((e) => { document.getElementById("lede").textContent = "Failed to load data: " + e.message; console.error(e); });
+  </script>
+</body>
+</html>

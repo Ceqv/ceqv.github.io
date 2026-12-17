@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stocks vs bonds through 150 years · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>
+    .controls input[type=range] { width: 100%; }
+    .controls select { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
+    .grid.k5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    @media (max-width: 860px) { .grid.k5 { grid-template-columns: 1fr; } }
+    .kpi .value { font-size: 1.6rem; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Finance / Stocks vs bonds through 150 years</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/stocks-vs-bonds">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Finance · <span class="badge real">Real data</span> <span class="badge">Bond series modelled</span></div>
+      <h1>Stocks vs bonds through 150 years</h1>
+      <p class="lede">Since 1871, US stocks returned about 7.1% a year after inflation against about 2.3% for a 10-year government bond, but with a 77% worst drawdown. A mix of 30 to 50% stocks delivered the best return per unit of risk (Sharpe about 0.65) and the shallowest worst drawdown (about -43%). Bonds are not safe in real terms: they lost 64% from the 1940s to 1981.</p>
+    </section>
+
+    <div class="controls">
+      <div class="control"><label for="w">Stock weight</label><input type="range" id="w" min="0" max="100" step="5" value="60"><span class="val" id="w-val"></span></div>
+      <div class="control"><label for="start">Start year</label><input type="range" id="start" min="1871" max="2015" value="1871"><span class="val" id="start-val"></span></div>
+      <div class="control"><label for="end">End year</label><input type="range" id="end" min="1880" max="2026" value="2026"><span class="val" id="end-val"></span></div>
+      <div class="control"><label for="reb">Rebalancing</label><select id="reb"><option value="monthly">Monthly</option><option value="yearly">Yearly</option><option value="never">Never (buy and hold)</option></select></div>
+    </div>
+
+    <div class="grid cols-4 k5" style="margin-top:16px">
+      <div class="kpi"><div class="label">Real CAGR</div><div class="value" id="k-cagr">–</div><div class="note" id="n-cagr"></div></div>
+      <div class="kpi"><div class="label">Volatility</div><div class="value" id="k-vol">–</div><div class="note">annualized, monthly data</div></div>
+      <div class="kpi"><div class="label">Max drawdown</div><div class="value" id="k-dd">–</div><div class="note">real, peak to trough</div></div>
+      <div class="kpi"><div class="label">Sharpe vs CPI</div><div class="value" id="k-sh">–</div><div class="note">real return / volatility</div></div>
+      <div class="kpi"><div class="label">Worst 10 years</div><div class="value" id="k-w10">–</div><div class="note" id="n-w10">annualized real</div></div>
+    </div>
+
+    <div class="grid cols-2" style="margin-top:16px">
+      <div class="card span-2">
+        <h2 id="t1">Growth of 1</h2>
+        <div class="sub">Real value of 1 (log scale), dividends and coupons reinvested, after inflation. Chosen mix against all-stocks and all-bonds.</div>
+        <div id="c-growth" class="chart tall"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t2">Risk and return across stock weights</h2>
+        <div class="sub">Each dot is a mix from 0% to 100% stocks (labels: % stocks), selected period and rebalancing rule. x: volatility, y: real CAGR.</div>
+        <div id="c-risk" class="chart"></div>
+      </div>
+      <div class="card">
+        <h2 id="t3">Rolling 10-year real return of the chosen mix</h2>
+        <div class="sub">Annualized real return over every 10-year window, plotted at the window end.</div>
+        <div id="c-roll" class="chart"></div>
+      </div>
+      <div class="card span-2">
+        <h2>Bonds are not a safe haven when inflation bites</h2>
+        <div class="sub">Drawdown from the previous real peak, chosen mix vs all-stocks and all-bonds.</div>
+        <div id="c-dd" class="chart"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="insight"><strong>Insight 1.</strong> The curve of risk against return bends: the first 20 to 40% in stocks <em>reduces</em> risk versus all-bonds and raises return. Past ~50% you pay a lot of volatility for each extra bit of return.</div>
+      <div class="insight"><strong>Insight 2.</strong> In real terms the worst 10-year stretches were negative for every mix (about -4% to -7% a year), which hit bonds in the 1940s to 1981 and stocks in the 1930s and 1970s. Diversification helped but did not eliminate it.</div>
+      <div class="insight"><strong>Insight 3.</strong> Rebalancing barely changes outcomes over 150 years: compare monthly, yearly and never in the controls. The choice of stock weight matters far more.</div>
+    </div>
+
+    <section class="card method" style="margin-top:16px">
+      <h2>Method &amp; data</h2>
+      <p><strong>Data:</strong> Robert Shiller's monthly S&amp;P 500 price, dividend, CPI and 10-year long interest rate, from <a href="https://github.com/datasets/s-and-p-500">datasets/s-and-p-500</a>. Real data, 1871 to present.</p>
+      <p><strong>Stocks:</strong> monthly return = (price + dividend/12) / previous price - 1 (dividends reinvested). The latest months lack a dividend and carry the last one forward.</p>
+      <p><strong>Bonds (modelled, not an index):</strong> the data has yields, not bond prices. Monthly nominal return ≈ y<sub>t-1</sub>/12 − D·(y<sub>t</sub> − y<sub>t-1</sub>), i.e. a month of coupon income plus the price effect of the yield change, with constant modified duration D = 7.5 (a 10-year par bond is about 8.5 at 3% yields and 6.5 at 10%). It ignores convexity, credit risk and trading costs, and treats the "long rate" as the yield of a constant-maturity 10-year bond. Before the 1950s the series is a splice of historical long-rate data, so treat early bond results as approximate.</p>
+      <p><strong>Real terms:</strong> (1 + r) / (1 + CPI inflation) − 1, monthly. <strong>Portfolios:</strong> recomputed live in your browser from the monthly stock and bond arrays; monthly rebalancing holds weights fixed, yearly resets them each January, never starts at your weights and lets them drift. <strong>Metrics:</strong> volatility is the standard deviation of monthly real returns × √12. Sharpe vs CPI is the real return divided by volatility (excess return over inflation). Worst 10y is the lowest rolling 10-year annualized real return, shown as n/a when the period is shorter than 10 years.</p>
+      <p><strong>Caveats:</strong> US only, no taxes or fees, and bond yields started from very different levels (1940s, 1981, today), so the past does not repeat. Not investment advice.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+  </main>
+  <script>
+  (async function () {
+    const D = await DS.loadJSON("data/returns.json");
+    const S = D.stock, B = D.bond, M = S.length, y0 = +D.start.slice(0, 4), m0 = +D.start.slice(5, 7) - 1;
+    const $ = (id) => document.getElementById(id);
+    const pc = (x, d = 1) => (x < 0 ? "-" : "") + Math.abs(x * 100).toFixed(d) + "%";
+    const yearAt = (i) => y0 + (m0 + i) / 12;                  // decimal year of month i
+    const label = (i) => { const k = m0 + i; return (y0 + Math.floor(k / 12)) + "-" + String((k % 12) + 1).padStart(2, "0"); };
+    const monthOf = (i) => (m0 + i) % 12;                       // 0 = January
+    const MIXES = Array.from({ length: 11 }, (_, k) => k * 10);
+    let sim = {};
+
+    function range() {
+      const s = Math.max(0, (+$("start").value - y0) * 12 - m0), e = Math.min(M - 1, (+$("end").value - y0 + 1) * 12 - m0 - 1);
+      return [s, e];
+    }
+    // portfolio monthly returns for indices s..e under a rebalancing rule
+    function portfolio(w, mode, s, e) {
+      const out = new Array(e - s + 1); let a = w, b = 1 - w;
+      for (let i = s; i <= e; i++) {
+        const na = a * (1 + S[i]), nb = b * (1 + B[i]), tot = na + nb;
+        out[i - s] = tot - 1; // value before this month = 1 (weights normalised)
+        a = na / tot; b = nb / tot;
+        if (mode === "monthly" || (mode === "yearly" && monthOf(i) === 11)) { a = w; b = 1 - w; }
+      }
+      return out;
+    }
+    function stats(r) {
+      const n = r.length, idx = [1]; for (let i = 0; i < n; i++) idx.push(idx[i] * (1 + r[i]));
+      const yrs = n / 12, mean = r.reduce((x, y) => x + y, 0) / n, sd = Math.sqrt(r.reduce((x, y) => x + (y - mean) ** 2, 0) / (n - 1));
+      let pk = 1, dd = [], worst = 0; for (let i = 1; i <= n; i++) { pk = Math.max(pk, idx[i]); dd.push(idx[i] / pk - 1); worst = Math.min(worst, dd[i - 1]); }
+      const roll = []; for (let i = 120; i <= n; i++) roll.push(Math.pow(idx[i] / idx[i - 120], 0.1) - 1);
+      return { idx, dd, roll, cagr: Math.pow(idx[n], 1 / yrs) - 1, vol: sd * Math.sqrt(12), maxdd: worst, sharpe: (mean * 12) / (sd * Math.sqrt(12)), worst10: roll.length ? Math.min(...roll) : null };
+    }
+
+    function update() {
+      const w = +$("w").value / 100, mode = $("reb").value, [s, e] = range();
+      $("start-val").textContent = $("start").value; $("end-val").textContent = $("end").value;
+      $("w-val").textContent = `${Math.round(w * 100)}% stocks / ${Math.round((1 - w) * 100)}% bonds`;
+      if (e - s < 24) { return; }
+      const mine = stats(portfolio(w, mode, s, e)), st = stats(portfolio(1, mode, s, e)), bd = stats(portfolio(0, mode, s, e));
+      const mixes = MIXES.map((k) => ({ k, ...stats(portfolio(k / 100, mode, s, e)) }));
+      sim = { w, mode, s, e, mine, st, bd, mixes };
+      $("k-cagr").textContent = pc(mine.cagr); $("n-cagr").textContent = `stocks ${pc(st.cagr)}, bonds ${pc(bd.cagr)}`;
+      $("k-vol").textContent = pc(mine.vol); $("k-dd").textContent = pc(mine.maxdd, 0);
+      $("k-sh").textContent = mine.sharpe.toFixed(2);
+      $("k-w10").textContent = mine.worst10 === null ? "n/a" : pc(mine.worst10); $("n-w10").textContent = mine.worst10 === null ? "period under 10 years" : "annualized real";
+      const best = mixes.reduce((a, b) => (b.sharpe > a.sharpe ? b : a));
+      $("t1").textContent = `Real growth of 1: ${pc(w, 0)} stocks ends at ${mine.idx[mine.idx.length - 1].toFixed(mine.idx[mine.idx.length - 1] > 20 ? 0 : 1)}, all stocks ${st.idx[st.idx.length - 1].toFixed(0)}, all bonds ${bd.idx[bd.idx.length - 1].toFixed(1)}`;
+      $("t2").textContent = `Best risk-adjusted mix in this period: ${best.k}% stocks (Sharpe ${best.sharpe.toFixed(2)})`;
+      $("t3").textContent = mine.roll.length ? `Rolling 10-year real return of the ${Math.round(w * 100)}% stock mix: worst ${pc(mine.worst10)}, best ${pc(Math.max(...mine.roll))}` : "Rolling 10-year real return (needs 10+ years)";
+      const rows = []; for (let i = 0; i < mine.idx.length; i += 12) rows.push([label(s + i), mine.idx[i].toFixed(2), st.idx[i].toFixed(2), bd.idx[i].toFixed(2)]);
+      DS.table($("table1"), ["Month", `Chosen (${Math.round(w * 100)}% stocks)`, "100% stocks", "100% bonds"], rows);
+      draw();
+    }
+
+    function draw() {
+      if (!sim.mine) return;
+      const c = DS.colors(), { w, s, e, mine, st, bd, mixes } = sim, pcw = Math.round(w * 100);
+      const x = []; for (let i = s - 1; i <= e; i++) x.push(yearAt(i + 1));   // start-of-period point included
+      const lab = []; for (let i = 0; i <= e - s + 1; i++) lab.push(label(s + i - 1));
+      const line = (y, name, color, extra = {}) => ({ x, y, customdata: lab, type: "scatter", mode: "lines", name, line: { width: 2, color, ...(extra.line || {}) }, hovertemplate: "%{customdata}<br>" + name + ": %{y:.2f}<extra></extra>" });
+      Plotly.react("c-growth", [line(st.idx, "100% stocks", DS.series(0)), line(bd.idx, "100% bonds", DS.series(1)), line(mine.idx, `${pcw}% stocks`, DS.series(2), { line: { dash: "solid" } })],
+        DS.layout({ yaxis: { type: "log", title: "Real value of 1 (log)", tickformat: "~g" } }), DS.config);
+
+      // risk-return
+      const mark = mixes.find((m) => m.k === pcw);
+      const t = [{ x: mixes.map((m) => m.vol * 100), y: mixes.map((m) => m.cagr * 100), text: mixes.map((m) => m.k + ""), type: "scatter", mode: "lines+markers+text", textposition: "top left", textfont: { size: 10, color: c.text2 }, name: "Mixes (10% steps)",
+        line: { width: 2, color: c.text2 }, marker: { size: 8, color: c.text2 }, customdata: mixes.map((m) => [m.sharpe, m.maxdd]),
+        hovertemplate: "%{text}% stocks<br>Vol %{x:.1f}%, CAGR %{y:.2f}%<br>Sharpe %{customdata[0]:.2f}, max DD %{customdata[1]:.0%}<extra></extra>" },
+        { x: [mine.vol * 100], y: [mine.cagr * 100], type: "scatter", mode: "markers", name: `Selected: ${pcw}% stocks`, marker: { size: 16, color: DS.series(2), line: { width: 2.5, color: c.surface } },
+          hovertemplate: "Selected " + pcw + "% stocks<br>Vol %{x:.1f}%, CAGR %{y:.2f}%<extra></extra>" }];
+      Plotly.react("c-risk", t, DS.layout({ xaxis: { title: "Volatility (annualized)", ticksuffix: "%", rangemode: "tozero" }, yaxis: { title: "Real CAGR", ticksuffix: "%" }, margin: { r: 20 } }), DS.config);
+
+      // rolling 10y
+      const rx = []; for (let i = 120; i <= e - s + 1; i++) rx.push(yearAt(s + i - 1));
+      Plotly.react("c-roll", [{ x: rx, y: mine.roll.map((v) => v * 100), type: "scatter", mode: "lines", name: `${pcw}% stocks`, line: { width: 2, color: DS.series(2) }, hovertemplate: "10 years to %{x:.1f}: %{y:.1f}% a year<extra></extra>" }],
+        DS.layout({ showlegend: false, yaxis: { title: "Annualized real return", ticksuffix: "%", zeroline: true, zerolinewidth: 1.5 },
+          shapes: [{ type: "line", xref: "paper", yref: "y", x0: 0, x1: 1, y0: 0, y1: 0, line: { color: c.text2, width: 1, dash: "dot" } }] }), DS.config);
+
+      // drawdowns
+      const ddx = x.slice(1), dl = (y, name, color) => ({ x: ddx, y: y.map((v) => v * 100), customdata: lab.slice(1), type: "scatter", mode: "lines", name, line: { width: 2, color }, hovertemplate: "%{customdata}<br>" + name + ": %{y:.0f}%<extra></extra>" });
+      Plotly.react("c-dd", [dl(st.dd, "100% stocks", DS.series(0)), dl(bd.dd, "100% bonds", DS.series(1)), dl(mine.dd, `${pcw}% stocks`, DS.series(2))],
+        DS.layout({ yaxis: { title: "Below previous peak (real)", ticksuffix: "%" } }), DS.config);
+    }
+    DS.onRender(draw);
+    ["w", "start", "end"].forEach((id) => $(id).addEventListener("input", () => {
+      const a = $("start"), b = $("end");
+      if (+b.value - +a.value < 5) { if (id === "start") b.value = Math.min(2026, +a.value + 5); else a.value = Math.max(1871, +b.value - 5); }
+      update();
+    }));
+    $("reb").addEventListener("change", update);
+    update();
+  })();
+  </script>
+</body>
+</html>

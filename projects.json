@@ -1,0 +1,239 @@
+[
+ {
+  "slug": "time-in-the-market",
+  "title": "Time in the market vs timing the market",
+  "category": "Finance",
+  "tagline": "Over 150 years of S&P 500 history, the longer you hold, the less likely a loss: from about 3 in 10 one-year windows to practically none for 20-year windows (real, dividends reinvested).",
+  "tags": [
+   "S&P 500",
+   "drawdowns",
+   "rolling returns",
+   "long-term investing"
+  ],
+  "data": "real",
+  "order": 1,
+  "thumb": "assets/thumbs/time-in-the-market.webp"
+ },
+ {
+  "slug": "cape-valuation",
+  "title": "Is the market expensive? CAPE vs the next 10 years",
+  "category": "Finance",
+  "tagline": "CAPE explains about a quarter of the variation in the next decade's real S&P 500 return, but under 4% of next year's: valuations speak about decades, not years.",
+  "tags": [
+   "CAPE",
+   "Shiller",
+   "valuation",
+   "regression"
+  ],
+  "data": "real",
+  "order": 2,
+  "thumb": "assets/thumbs/cape-valuation.webp"
+ },
+ {
+  "slug": "stocks-vs-bonds",
+  "title": "Stocks vs bonds through 150 years",
+  "category": "Finance",
+  "tagline": "Since 1871 stocks returned about 7.1% a year after inflation vs about 2.3% for a synthetic 10y bond; a 30-50% stock mix had the best risk-adjusted return and the shallowest drawdowns.",
+  "tags": [
+   "asset allocation",
+   "bonds",
+   "Sharpe",
+   "rebalancing"
+  ],
+  "data": "real",
+  "order": 3,
+  "thumb": "assets/thumbs/stocks-vs-bonds.webp"
+ },
+ {
+  "slug": "fire-monte-carlo",
+  "title": "Will your money last? A retirement Monte Carlo",
+  "category": "Finance",
+  "tagline": "Historical bootstrap vs normal returns, and the 4% rule tested on 150 years of US data.",
+  "tags": [
+   "Monte Carlo",
+   "retirement",
+   "FIRE",
+   "bootstrap",
+   "safe withdrawal rate"
+  ],
+  "data": "real",
+  "order": 4,
+  "thumb": "assets/thumbs/fire-monte-carlo.webp"
+ },
+ {
+  "slug": "danish-mortgage",
+  "title": "Fixed or adjustable? Danish mortgage simulator",
+  "category": "Finance",
+  "tagline": "Fastforrentet vs F-kort/F3/F5 under flat, rising, falling and Vasicek-stochastic rates, with kursgevinst on buy-back.",
+  "tags": [
+   "mortgage",
+   "realkredit",
+   "Vasicek",
+   "Monte Carlo",
+   "amortization"
+  ],
+  "data": "simulated",
+  "order": 5,
+  "thumb": "assets/thumbs/danish-mortgage.webp"
+ },
+ {
+  "slug": "risalamande-almond",
+  "title": "Risalamande: Hunt the Almond",
+  "category": "Danish Christmas",
+  "tagline": "Where in the queue, how big a spoon, which scooping strategy: who really wins the mandelgave?",
+  "tags": [
+   "probability",
+   "Monte Carlo",
+   "game theory",
+   "Danish Christmas"
+  ],
+  "data": "mixed",
+  "order": 6,
+  "thumb": "assets/thumbs/risalamande-almond.webp"
+ },
+ {
+  "slug": "pakkeleg-simulator",
+  "title": "Pakkeleg Simulator",
+  "category": "Danish Christmas",
+  "tagline": "How long does the Danish gift dice game last, and who ends up empty-handed?",
+  "tags": [
+   "Monte Carlo",
+   "Markov chain",
+   "inequality",
+   "Danish Christmas"
+  ],
+  "data": "simulated",
+  "order": 7,
+  "thumb": "assets/thumbs/pakkeleg-simulator.webp"
+ },
+ {
+  "slug": "white-christmas-odds",
+  "title": "Will it be a white Christmas in Denmark?",
+  "category": "Danish Christmas",
+  "tagline": "Real DMI snow observations since 1971: station coverage on 24 Dec, Bayesian odds, waiting times and a station map, checked against the official list.",
+  "tags": [
+   "DMI open data",
+   "Bayesian",
+   "Beta-Binomial",
+   "logistic",
+   "climate",
+   "map"
+  ],
+  "data": "real",
+  "order": 8,
+  "thumb": "assets/thumbs/white-christmas-odds.webp"
+ },
+ {
+  "slug": "julefrokost-optimizer",
+  "title": "Julefrokost Plate Optimizer",
+  "category": "Danish Christmas",
+  "tagline": "An integer program that builds your Danish Christmas lunch plate within calorie and kroner budgets.",
+  "tags": [
+   "optimization",
+   "MILP",
+   "knapsack",
+   "nutrition",
+   "Danish Christmas"
+  ],
+  "data": "mixed",
+  "order": 9,
+  "thumb": "assets/thumbs/julefrokost-optimizer.webp"
+ },
+ {
+  "slug": "julekalender-history",
+  "title": "Danish TV julekalendere through the decades",
+  "category": "Danish Christmas",
+  "tagline": "35 hand-curated DR and TV 2 Christmas calendars, 1963-2025: which themes rise and fall, and which travel together.",
+  "tags": [
+   "curated",
+   "TF-IDF",
+   "co-occurrence",
+   "TV history"
+  ],
+  "data": "curated",
+  "order": 10,
+  "thumb": "assets/thumbs/julekalender-history.webp"
+ },
+ {
+  "slug": "candy-power-ranking",
+  "title": "Design your own candy",
+  "category": "Free choice",
+  "tagline": "Which ingredients win a head-to-head candy duel? OLS, random forest and a live candy designer on 85 candies.",
+  "tags": [
+   "regression",
+   "random forest",
+   "permutation importance",
+   "PCA",
+   "k-means",
+   "interactive"
+  ],
+  "data": "real",
+  "order": 11,
+  "thumb": "assets/thumbs/candy-power-ranking.webp"
+ },
+ {
+  "slug": "spotify-genre",
+  "title": "Build a song, guess the genre",
+  "category": "Free choice",
+  "tagline": "Logistic regression vs gradient boosting on 28k Spotify tracks: slide audio features and watch the genre probabilities move.",
+  "tags": [
+   "classification",
+   "logistic regression",
+   "gradient boosting",
+   "permutation importance",
+   "interactive"
+  ],
+  "data": "real",
+  "order": 12,
+  "thumb": "assets/thumbs/spotify-genre.webp"
+ },
+ {
+  "slug": "boardgame-recommender",
+  "title": "Board game recommender",
+  "category": "Free choice",
+  "tagline": "Content-based recommendations over 4,600 BoardGameGeek games, plus what actually drives a game's rating.",
+  "tags": [
+   "recommender",
+   "TF-IDF",
+   "cosine similarity",
+   "gradient boosting",
+   "ridge",
+   "interactive"
+  ],
+  "data": "real",
+  "order": 13,
+  "thumb": "assets/thumbs/boardgame-recommender.webp"
+ },
+ {
+  "slug": "global-temperature",
+  "title": "Global temperature: trend, breakpoint & forecast",
+  "category": "Free choice",
+  "tagline": "STL decomposition, piecewise trend and ARIMA forecast of NASA GISTEMP and NOAA GCAG anomalies, with warming stripes.",
+  "tags": [
+   "climate",
+   "time series",
+   "STL",
+   "ARIMA",
+   "forecast"
+  ],
+  "data": "real",
+  "order": 14,
+  "thumb": "assets/thumbs/global-temperature.webp"
+ },
+ {
+  "slug": "kyudo-simulator",
+  "title": "Kyudo simulator: bias or spread?",
+  "category": "Free choice",
+  "tagline": "A 2D Gaussian model of Japanese archery: analytic hit probability (Rice distribution), fatigue, hayake, and which fix matters more.",
+  "tags": [
+   "kyudo",
+   "Rice distribution",
+   "simulation",
+   "MLE",
+   "archery"
+  ],
+  "data": "simulated",
+  "order": 15,
+  "thumb": "assets/thumbs/kyudo-simulator.webp"
+ }
+]

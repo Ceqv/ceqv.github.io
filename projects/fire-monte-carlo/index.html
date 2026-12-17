@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Will your money last? A retirement Monte Carlo · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>
+    .tag { display:inline-block; font-size:.7rem; font-weight:700; padding:1px 7px; border-radius:99px; margin-left:6px; vertical-align:middle; }
+    .tag.real { background: color-mix(in srgb, var(--series-3) 22%, transparent); }
+    .tag.sim { background: color-mix(in srgb, var(--series-4) 22%, transparent); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Finance / Retirement Monte Carlo</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/fire-monte-carlo">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Finance · <span class="badge real">Real return history</span> <span class="badge sim">Simulated paths</span></div>
+      <h1>Will your money last?</h1>
+      <p class="lede">In 126 rolling 30-year retirements since 1871, a 60/40 portfolio survived a 4 % withdrawal rate 96 % of the time, and a 5 % rate only 75 % of the time. Set your own numbers and simulate thousands of futures: the returns come from real US history, the paths are simulated.</p>
+    </section>
+
+    <div class="controls">
+      <div class="control"><label for="pf">Starting portfolio</label><input type="range" id="pf" min="500000" max="20000000" step="250000" value="5000000"><span class="val" id="pf-val"></span></div>
+      <div class="control"><label for="sp">Annual spending (real)</label><input type="range" id="sp" min="50000" max="1000000" step="5000" value="200000"><span class="val" id="sp-val"></span></div>
+      <div class="control"><label for="yr">Years</label><input type="range" id="yr" min="10" max="60" step="1" value="30"><span class="val" id="yr-val"></span></div>
+      <div class="control"><label for="st">Stock share</label><input type="range" id="st" min="0" max="100" step="5" value="60"><span class="val" id="st-val"></span></div>
+      <div class="control"><label for="fee">Fees (% per year)</label><input type="range" id="fee" min="0" max="2" step="0.05" value="0.3"><span class="val" id="fee-val"></span></div>
+      <div class="control"><label for="meth">Return method</label>
+        <select id="meth"><option value="boot">Historical block bootstrap</option><option value="norm">Normal (fitted mean / sd)</option></select></div>
+    </div>
+
+    <div class="grid cols-4">
+      <div class="kpi"><div class="label">Success probability</div><div class="value" id="k1">–</div><div class="note" id="k1n">paths that never run out</div></div>
+      <div class="kpi"><div class="label">Median ending wealth</div><div class="value" id="k2">–</div><div class="note">today's money, after spending</div></div>
+      <div class="kpi"><div class="label">10th percentile ending wealth</div><div class="value" id="k3">–</div><div class="note">a bad-luck outcome</div></div>
+      <div class="kpi"><div class="label">Safe withdrawal rate (95 %)</div><div class="value" id="k4">–</div><div class="note" id="k4n">highest rate with ≥95 % success</div></div>
+    </div>
+
+    <div class="grid cols-2" style="margin-top:16px">
+      <div class="card span-2">
+        <h2>Wealth fans out: the middle path survives, the bottom 5 % may not <span class="tag sim">Simulated</span></h2>
+        <div class="sub">Real (inflation-adjusted) portfolio value in DKK by year; bands are the 5–95 % and 25–75 % ranges across 8,000 simulated paths, line is the median.</div>
+        <div id="c-fan" class="chart tall"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="t-fan"></div></details>
+      </div>
+      <div class="card">
+        <h2>Ending wealth is heavily skewed <span class="tag sim">Simulated</span></h2>
+        <div class="sub">Share of paths by real ending wealth (DKK m); red bar = ran out of money.</div>
+        <div id="c-hist" class="chart"></div>
+      </div>
+      <div class="card">
+        <h2>Ruin, when it comes, comes late <span class="tag sim">Simulated</span></h2>
+        <div class="sub">Year in which failing paths run out of money (count of paths).</div>
+        <div id="c-ruin" class="chart"></div>
+      </div>
+      <div class="card span-2">
+        <h2>The 4 % rule holds up historically; success falls off fast above 5 % <span class="tag real">Real history</span> <span class="tag sim">Simulated</span></h2>
+        <div class="sub">Share of retirements that never ran out of money by initial withdrawal rate (% of starting portfolio, held constant in real terms). Historical = every US start year 1871–1995, 30 years, 60/40 (computed in Python). Simulated = your current settings.</div>
+        <div id="c-swr" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="t-swr"></div></details>
+      </div>
+    </div>
+
+    <div class="insight"><strong>Sequence risk matters more than the average.</strong> The worst historical 4 % retirements started 1965–69: the average return was fine, but a bad decade early on forced withdrawals from a shrinking pot.</div>
+    <div class="insight"><strong>Bootstrap vs normal.</strong> The block bootstrap keeps real-world features (crashes, inflation shocks, serial dependence within 5-year blocks) that a normal distribution smooths over. Switch the method and compare the 5th percentile and the safe rate.</div>
+    <div class="insight"><strong>Fees compound too.</strong> Drag the fee slider from 0 to 2 % and watch the success probability and the 95 % safe withdrawal rate: a percentage point a year is a large share of a 4 % budget.</div>
+
+    <section class="card method" style="margin-top:16px">
+      <h2>Method &amp; data</h2>
+      <p><strong>Real data (Python, <code>analysis/build.py</code>).</strong> Robert Shiller's monthly S&amp;P 500 data (price, dividends, CPI, 10-year yield) via <a href="https://github.com/datasets/s-and-p-500">datasets/s-and-p-500</a>. Annual real stock return = price change plus dividends, deflated by CPI (Jan to Jan, 1871–2025). The bond series is a proxy, not an index: a par 10-year bond bought at the January yield and sold a year later as a 9-year bond at the new yield. The historical success curve rolls a 30-year retirement from every start year (126 windows), 60/40 rebalanced annually, constant real withdrawals taken at the start of each year.</p>
+      <p><strong>Simulated (in your browser).</strong> 8,000 paths with a fixed seed (<code>DS.rng</code>). <em>Bootstrap:</em> circular blocks of 5 consecutive historical years, stock and bond returns drawn jointly. <em>Normal:</em> independent annual draws from a correlated normal using the historical mean, sd and correlation of the two series. Each year: withdraw spending, then apply portfolio return minus fees; ruin = wealth reaches zero. The 95 % safe rate is found by bisection on spending using the same paths.</p>
+      <p><strong>Caveats.</strong> US returns are applied to a DKK portfolio, so there is no currency effect, no Danish taxes (e.g. aktieindkomst / lagerbeskatning), no pensions or other income, and spending is flat in real terms. Past returns, particularly the US ones, may flatter the future. Overlapping historical windows are far from independent. This is an educational tool, not advice.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+  </main>
+  <script>
+  (async function () {
+    const R = await DS.loadJSON("data/returns.json");
+    const S = await DS.loadJSON("data/swr.json");
+    const N = 8000, BLOCK = 5, SEED = 42;
+    const $ = (id) => document.getElementById(id);
+    const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+    const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
+    const ms = mean(R.stock), ss = sd(R.stock), mb = mean(R.bond), sb = sd(R.bond);
+    const rho = R.stats.corr_stock_bond;
+    const nh = R.year.length;
+
+    // Draw N paths of stock/bond real returns (Float32 arrays, N x years)
+    function drawReturns(method, years) {
+      const rnd = DS.rng(SEED);
+      const rs = new Float32Array(N * years), rb = new Float32Array(N * years);
+      for (let p = 0; p < N; p++) {
+        if (method === "boot") {
+          let t = 0;
+          while (t < years) {
+            const s0 = Math.floor(rnd() * nh);
+            for (let k = 0; k < BLOCK && t < years; k++, t++) { const j = (s0 + k) % nh; rs[p * years + t] = R.stock[j]; rb[p * years + t] = R.bond[j]; }
+          }
+        } else {
+          for (let t = 0; t < years; t++) {
+            const z1 = DS.randn(rnd), z2 = DS.randn(rnd);
+            rs[p * years + t] = ms + ss * z1;
+            rb[p * years + t] = mb + sb * (rho * z1 + Math.sqrt(1 - rho * rho) * z2);
+          }
+        }
+      }
+      return { rs, rb };
+    }
+
+    // success share for a given initial spending level (no path storage)
+    function successRate(ret, years, W0, spend, share, fee) {
+      let ok = 0;
+      for (let p = 0; p < N; p++) {
+        let W = W0, alive = true;
+        for (let t = 0; t < years; t++) {
+          W = (W - spend) * (1 + share * ret.rs[p * years + t] + (1 - share) * ret.rb[p * years + t] - fee);
+          if (W <= 0) { alive = false; break; }
+        }
+        if (alive) ok++;
+      }
+      return ok / N;
+    }
+    function safeRate(ret, years, share, fee) {
+      let lo = 0, hi = 0.15;
+      for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; successRate(ret, years, 1, mid, share, fee) >= 0.95 ? (lo = mid) : (hi = mid); }
+      return lo;
+    }
+    const pct = (sorted, q) => sorted[Math.min(sorted.length - 1, Math.floor(q * (sorted.length - 1)))];
+    const hexA = (h, a) => h;  // colors are opaque on purpose (nested bands)
+
+    function run() {
+      const W0 = +$("pf").value, spend = +$("sp").value, years = +$("yr").value, share = +$("st").value / 100, fee = +$("fee").value / 100, method = $("meth").value;
+      const ret = drawReturns(method, years);
+      const wealth = new Float32Array(N * (years + 1)); // path-major
+      const end = new Float64Array(N), ruinYear = [];
+      for (let p = 0; p < N; p++) {
+        let W = W0, ruined = 0; wealth[p * (years + 1)] = W;
+        for (let t = 0; t < years; t++) {
+          if (!ruined) {
+            W = (W - spend) * (1 + share * ret.rs[p * years + t] + (1 - share) * ret.rb[p * years + t] - fee);
+            if (W <= 0) { W = 0; ruined = t + 1; }
+          }
+          wealth[p * (years + 1) + t + 1] = W;
+        }
+        end[p] = W; if (ruined) ruinYear.push(ruined);
+      }
+      const success = 1 - ruinYear.length / N;
+      const endSorted = Array.from(end).sort((a, b) => a - b);
+      $("k1").textContent = DS.fmt.pct(success, 1);
+      $("k1n").textContent = `${ruinYear.length.toLocaleString("en-US")} of ${N.toLocaleString("en-US")} paths run out`;
+      $("k2").textContent = DS.fmt.kr(pct(endSorted, .5));
+      $("k3").textContent = DS.fmt.kr(pct(endSorted, .1));
+      const swr = safeRate(ret, years, share, fee);
+      $("k4").textContent = DS.fmt.pct(swr, 2);
+      $("k4n").textContent = `= ${DS.fmt.kr(swr * W0)} per year on your portfolio (you: ${DS.fmt.pct(spend / W0, 2)})`;
+
+      // percentiles by year
+      const qs = [.05, .25, .5, .75, .95], bands = qs.map(() => []);
+      const col = new Float64Array(N);
+      for (let t = 0; t <= years; t++) {
+        for (let p = 0; p < N; p++) col[p] = wealth[p * (years + 1) + t];
+        const s = Array.from(col).sort((a, b) => a - b);
+        qs.forEach((q, i) => bands[i].push(pct(s, q)));
+      }
+      const xs = Array.from({ length: years + 1 }, (_, i) => i);
+
+      // success-vs-rate curve (simulated)
+      const rates = S.curve.map((d) => d.rate);
+      const simCurve = rates.map((r) => successRate(ret, years, 1, r, share, fee));
+
+      draw({ xs, bands, endSorted, ruinYear, years, W0, spend, rates, simCurve, success, method });
+    }
+
+    let last = null;
+    function draw(d) { last = d; DS.rerender(); }
+
+    DS.onRender(() => {
+      if (!last) return;
+      const d = last, c = DS.colors(), m = (x) => x / 1e6;
+      const [b5, b25, b50, b75, b95] = d.bands;
+      const line = { width: 0 };
+      Plotly.react("c-fan", [
+        { x: d.xs, y: b5.map(m), line, hoverinfo: "skip", showlegend: false },
+        { x: d.xs, y: b95.map(m), line, fill: "tonexty", fillcolor: c.seq[0], name: "5–95 %", hoverinfo: "skip" },
+        { x: d.xs, y: b25.map(m), line, hoverinfo: "skip", showlegend: false },
+        { x: d.xs, y: b75.map(m), line, fill: "tonexty", fillcolor: c.seq[1], name: "25–75 %", hoverinfo: "skip" },
+        { x: d.xs, y: b50.map(m), mode: "lines", line: { color: c.seq[3], width: 2 }, name: "Median", hovertemplate: "Year %{x}<br>Median %{y:.2f} m DKK<extra></extra>" },
+        { x: d.xs, y: b5.map(m), mode: "lines", line: { color: c.seq[2], width: 1, dash: "dot" }, name: "5th pct", hovertemplate: "Year %{x}<br>5th pct %{y:.2f} m DKK<extra></extra>" },
+        { x: d.xs, y: b95.map(m), mode: "lines", line: { color: c.seq[2], width: 1, dash: "dot" }, name: "95th pct", hovertemplate: "Year %{x}<br>95th pct %{y:.2f} m DKK<extra></extra>" },
+      ], DS.layout({ xaxis: { title: "Years into retirement" }, yaxis: { title: "Real wealth (m DKK)", rangemode: "tozero" }, hovermode: "x unified" }), DS.config);
+
+      // histogram of ending wealth
+      const pos = d.endSorted.filter((x) => x > 0), cap = pos.length ? pos[Math.floor(0.97 * (pos.length - 1))] : 1;
+      const nb = 30, w = cap / nb, cnt = new Array(nb).fill(0); let over = 0;
+      pos.forEach((x) => { const i = Math.floor(x / w); i >= nb ? over++ : cnt[i]++; });
+      cnt[nb - 1] += over;
+      const ruined = d.endSorted.length - pos.length;
+      Plotly.react("c-hist", [
+        { x: [-w], y: [ruined / N], type: "bar", width: w * .85, marker: { color: c.critical }, name: "Ran out of money", hovertemplate: "Ran out of money<br>%{y:.1%} of paths<extra></extra>" },
+        { x: cnt.map((_, i) => (i + .5) * w / 1e6), y: cnt.map((x) => x / N), type: "bar", width: w / 1e6 * .85, marker: { color: c.seq[2] }, name: "Ending wealth",
+          hovertemplate: "%{x:.1f} m DKK<br>%{y:.1%} of paths<extra></extra>" },
+      ].map((t, i) => (i === 0 ? { ...t, x: [-w / 2 / 1e6], width: w / 1e6 * .85 } : t)),
+      DS.layout({ xaxis: { title: "Ending real wealth (m DKK, top 3 % pooled in last bar)" }, yaxis: { title: "Share of paths", tickformat: ".0%" }, barmode: "overlay" }), DS.config);
+
+      // ruin year histogram
+      if (d.ruinYear.length) {
+        const cy = new Array(d.years).fill(0); d.ruinYear.forEach((y) => cy[y - 1]++);
+        Plotly.react("c-ruin", [{ x: cy.map((_, i) => i + 1), y: cy, type: "bar", marker: { color: c.critical }, name: "Paths running out",
+          hovertemplate: "Year %{x}<br>%{y} paths ran out<extra></extra>" }],
+          DS.layout({ xaxis: { title: "Year of ruin" }, yaxis: { title: "Failing paths" }, showlegend: false }), DS.config);
+      } else {
+        Plotly.react("c-ruin", [{ x: [0], y: [0], mode: "markers", marker: { opacity: 0 }, hoverinfo: "skip" }], DS.layout({
+          xaxis: { visible: false }, yaxis: { visible: false }, showlegend: false,
+          annotations: [{ text: "No simulated path ran out of money", showarrow: false, font: { size: 14, color: c.good }, xref: "paper", yref: "paper", x: .5, y: .5 }] }), DS.config);
+      }
+
+      // success vs rate
+      const hx = S.curve.map((x) => x.rate * 100);
+      const cur = d.spend / d.W0 * 100;
+      Plotly.react("c-swr", [
+        { x: hx, y: S.curve.map((x) => x.success), mode: "lines+markers", name: "Real history: 60/40, 30 y, 126 start years", line: { color: DS.series(0), width: 2 }, marker: { size: 8 },
+          hovertemplate: "Withdrawal %{x:.2f}%<br>Historical success %{y:.0%}<extra></extra>" },
+        { x: d.rates.map((r) => r * 100), y: d.simCurve, mode: "lines+markers", name: "Simulated: your settings", line: { color: DS.series(1), width: 2, dash: "dash" }, marker: { size: 8, symbol: "diamond" },
+          hovertemplate: "Withdrawal %{x:.2f}%<br>Simulated success %{y:.0%}<extra></extra>" },
+      ], DS.layout({ xaxis: { title: "Initial withdrawal rate (% of starting portfolio)", ticksuffix: "%", range: [1.9, 7.1] }, yaxis: { title: "Share of retirements that survive", tickformat: ".0%", range: [0, 1.04] },
+        shapes: [
+          { type: "line", xref: "paper", x0: 0, x1: 1, y0: .95, y1: .95, line: { color: c.text2, width: 1, dash: "dot" } },
+          { type: "line", x0: cur, x1: cur, y0: 0, y1: 1.04, line: { color: c.text, width: 1 } }],
+        annotations: [
+          { xref: "paper", x: 1, y: .95, yanchor: "bottom", xanchor: "right", text: "95 % threshold", showarrow: false, font: { color: c.text2, size: 11 } },
+          { x: cur, y: .06, text: "you: " + cur.toFixed(2) + " %", showarrow: false, xanchor: "left", xshift: 4, font: { color: c.text, size: 11 } }] }), DS.config);
+
+      DS.table($("t-fan"), ["Year", "5th", "25th", "Median", "75th", "95th"],
+        d.xs.filter((_, i) => i % 5 === 0 || i === d.years).map((t) => [t, ...d.bands.map((b) => DS.fmt.kr(b[t]))]));
+      DS.table($("t-swr"), ["Withdrawal rate", "Historical success (Python)", "Simulated success (your settings)"],
+        S.curve.map((x, i) => [(x.rate * 100).toFixed(2) + " %", DS.fmt.pct(x.success, 1), DS.fmt.pct(d.simCurve[i], 1)]));
+    });
+
+    DS.bind("pf", run, (v) => DS.fmt.kr(+v));
+    DS.bind("sp", run, (v) => DS.fmt.kr(+v));
+    DS.bind("yr", run, (v) => v + " years");
+    DS.bind("st", run, (v) => v + " / " + (100 - v) + " stocks / bonds");
+    DS.bind("fee", run, (v) => (+v).toFixed(2) + " %");
+    $("meth").addEventListener("input", run);
+    run();
+  })();
+  </script>
+</body>
+</html>

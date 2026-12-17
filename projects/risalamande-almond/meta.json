@@ -1,0 +1,14 @@
+{
+  "slug": "risalamande-almond",
+  "title": "Risalamande: Hunt the Almond",
+  "category": "Danish Christmas",
+  "tagline": "Where in the queue, how big a spoon, which scooping strategy: who really wins the mandelgave?",
+  "tags": [
+    "probability",
+    "Monte Carlo",
+    "game theory",
+    "Danish Christmas"
+  ],
+  "data": "mixed",
+  "order": 6
+}

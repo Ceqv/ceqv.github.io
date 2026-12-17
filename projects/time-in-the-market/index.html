@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Time in the market vs timing the market · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>
+    .controls .control input[type=range] { width: 100%; }
+    .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .seg button { font: inherit; font-size: .85rem; padding: 6px 14px; border: 0; background: var(--surface-1); color: var(--text-secondary); cursor: pointer; }
+    .seg button[aria-pressed=true] { background: var(--accent); color: #fff; }
+    .loading { color: var(--text-secondary); padding: 20px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Finance / Time in the market vs timing the market</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/time-in-the-market">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Finance · <span class="badge real">Real data</span></div>
+      <h1>Time in the market vs timing the market</h1>
+      <p class="lede" id="lede">Since 1871, about 30% of one-year windows in the S&amp;P 500 lost money in real terms, but only about 11% of ten-year windows and virtually none of the twenty-year windows. Drag the sliders to see how the answer changes with era and holding period.</p>
+    </section>
+
+    <div class="controls">
+      <div class="control"><label for="start">Start year</label><input type="range" id="start" min="1871" max="2025" value="1871"><span class="val" id="start-val"></span></div>
+      <div class="control"><label for="end">End year</label><input type="range" id="end" min="1872" max="2026" value="2026"><span class="val" id="end-val"></span></div>
+      <div class="control"><label for="hold">Holding period (years)</label><input type="range" id="hold" min="1" max="30" value="10"><span class="val" id="hold-val"></span></div>
+      <div class="control"><label>Terms</label>
+        <div class="seg" role="group" aria-label="Nominal or real">
+          <button id="m-real" aria-pressed="true">Real (CPI-adjusted)</button><button id="m-nom" aria-pressed="false">Nominal</button>
+        </div></div>
+    </div>
+
+    <div class="grid cols-4">
+      <div class="kpi"><div class="label">CAGR</div><div class="value" id="kpi-cagr">–</div><div class="note" id="n-cagr"></div></div>
+      <div class="kpi"><div class="label">Total multiple</div><div class="value" id="kpi-mult">–</div><div class="note" id="n-mult"></div></div>
+      <div class="kpi"><div class="label">Worst drawdown</div><div class="value" id="kpi-dd">–</div><div class="note" id="n-dd"></div></div>
+      <div class="kpi"><div class="label">Windows with a loss</div><div class="value" id="kpi-loss">–</div><div class="note" id="n-loss"></div></div>
+    </div>
+
+    <div class="grid cols-2" style="margin-top:16px">
+      <div class="card span-2">
+        <h2 id="t1">Growth of $1</h2>
+        <div class="sub" id="s1">Log scale, total return with dividends reinvested. Shaded bands: drawdowns of 20% or more, from peak to recovery.</div>
+        <div id="c-growth" class="chart tall"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
+      </div>
+      <div class="card span-2">
+        <h2>Underwater: how deep and how long the market stayed below its peak</h2>
+        <div class="sub">Percent below the previous all-time high of the selected window.</div>
+        <div id="c-uw" class="chart short"></div>
+      </div>
+      <div class="card">
+        <h2 id="t3">Distribution of N-year returns</h2>
+        <div class="sub" id="s3">Annualized return of every start month in the window.</div>
+        <div id="c-hist" class="chart"></div>
+      </div>
+      <div class="card">
+        <h2>The longer you stay, the rarer a loss</h2>
+        <div class="sub">Share of rolling windows with a negative annualized return, by holding period, in the selected date range.</div>
+        <div id="c-prob" class="chart"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="insight"><strong>Insight 1.</strong> The probability of loss collapses with horizon: in the full sample, real losses hit about 30% of 1-year windows, 19% of 5-year windows, 11% of 10-year windows and 0.1% of 20-year windows.</div>
+      <div class="insight"><strong>Insight 2.</strong> The pain is real, but it is temporary: the 1929 crash cost 77% in real terms and took 7 years to recover; the 1973 bear market needed 12 years to recover, the 2000 bust about 12.8 years.</div>
+      <div class="insight"><strong>Insight 3.</strong> Switch to nominal: inflation hides many real losses, so nominal loss probabilities look lower. Use the toggle and watch the lines in the last chart.</div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>Worst drawdowns, full sample (real, total return)</h2>
+      <div class="sub">From <code>analysis/build.py</code>. Drawdowns of at least 20%.</div>
+      <div id="dd-table"></div>
+    </div>
+
+    <section class="card method" style="margin-top:16px">
+      <h2>Method &amp; data</h2>
+      <p><strong>Data:</strong> Robert Shiller's monthly S&amp;P 500 data (price, dividend, CPI, since 1871) via the <a href="https://github.com/datasets/s-and-p-500">datasets/s-and-p-500</a> repository. Real data, downloaded by <code>analysis/build.py</code>.</p>
+      <p><strong>Total return:</strong> monthly return = (price<sub>t</sub> + dividend<sub>t</sub>/12) / price<sub>t-1</sub>, chained into an index (dividends reinvested, no taxes or fees). The real index divides by CPI. The most recent months lack a dividend estimate; the latest known dividend is carried forward.</p>
+      <p><strong>N-year windows:</strong> for every start month s in the selected range with s + 12N inside it, the annualized return is (I<sub>s+12N</sub> / I<sub>s</sub>)<sup>1/N</sup> - 1. Windows overlap heavily, so they are not independent: 150 years contain only about 15 non-overlapping decades. Drawdown = index / running peak - 1 within the selected window.</p>
+      <p><strong>Caveats:</strong> monthly averaged prices smooth out intra-month extremes, so true crash depths were somewhat worse. Survivorship: this is the history of the US, one of the most successful markets of the century. Past windows do not guarantee future ones. Not investment advice.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+  </main>
+  <script>
+  (async function () {
+    const [S, R] = await Promise.all([DS.loadJSON("data/series.json"), DS.loadJSON("data/reference.json")]);
+    const n = S.tr.length, y0 = +S.start.slice(0, 4);
+    const real = S.tr.map((v, i) => v / S.cpi[i] * S.cpi[0]);
+    let mode = "real";
+    const $ = (id) => document.getElementById(id);
+    const yearOf = (i) => y0 + i / 12;
+    const label = (i) => { const y = y0 + Math.floor(i / 12), m = (i % 12) + 1; return y + "-" + String(m).padStart(2, "0"); };
+    const pc = (x, d = 1) => (x >= 0 ? "" : "-") + Math.abs(x * 100).toFixed(d) + "%";
+    const quant = (a, q) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
+
+    function windowReturns(idx, s, e, N) { // annualized returns for windows fully inside [s,e]
+      const out = [], m = 12 * N;
+      for (let i = s; i + m <= e; i++) out.push([i, Math.pow(idx[i + m] / idx[i], 1 / N) - 1]);
+      return out;
+    }
+    function episodes(idx, s, e, minDepth) { // peak -> recovery episodes inside window
+      const eps = []; let peak = idx[s], pi = s, i = s + 1;
+      while (i <= e) {
+        if (idx[i] >= peak) { peak = idx[i]; pi = i; i++; continue; }
+        let j = i, tr = i;
+        while (j <= e && idx[j] < peak) { if (idx[j] < idx[tr]) tr = j; j++; }
+        const depth = idx[tr] / peak - 1;
+        if (depth <= -minDepth) eps.push({ a: pi, b: Math.min(j, e), tr, depth, rec: j <= e });
+        i = j;
+      }
+      return eps;
+    }
+
+    function state() {
+      let s = +$("start").value, e = +$("end").value;
+      return { s: (s - y0) * 12, e: Math.min(n - 1, (e - y0) * 12 + 11), N: +$("hold").value, sy: s, ey: e };
+    }
+    // keep the two year sliders consistent
+    function fixRange(changed) {
+      const a = $("start"), b = $("end");
+      if (+a.value >= +b.value) { if (changed === "start") b.value = +a.value + 1; else a.value = +b.value - 1; }
+      $("start-val").textContent = a.value; $("end-val").textContent = b.value;
+    }
+    let cache = {};
+    function update() {
+      const { s, e, N, sy, ey } = state();
+      const idx = mode === "real" ? real : S.tr.slice();
+      const base = idx[s], g = [];
+      for (let i = s; i <= e; i++) g.push(idx[i] / base);
+      const months = e - s, yrs = months / 12;
+      const cagr = Math.pow(g[g.length - 1], 1 / yrs) - 1;
+      let peak = 0, dd = [], worst = 0, worstAt = 0;
+      g.forEach((v, k) => { peak = Math.max(peak, v); dd.push(v / peak - 1); if (dd[k] < worst) { worst = dd[k]; worstAt = k; } });
+      const wr = windowReturns(idx, s, e, N), losses = wr.filter((w) => w[1] < 0).length;
+      const term = mode === "real" ? "real" : "nominal";
+      $("kpi-cagr").textContent = pc(cagr); $("n-cagr").textContent = `${term}, ${sy}-${ey}, ${yrs.toFixed(0)} years`;
+      $("kpi-mult").textContent = g[g.length - 1] >= 100 ? DS.fmt.num(g[g.length - 1], 0) + "x" : g[g.length - 1].toFixed(1) + "x";
+      $("n-mult").textContent = `$1 becomes $${DS.fmt.num(g[g.length - 1], g[g.length - 1] > 100 ? 0 : 1)}`;
+      $("kpi-dd").textContent = pc(worst, 0); $("n-dd").textContent = "trough " + label(s + worstAt);
+      $("kpi-loss").textContent = wr.length ? pc(losses / wr.length, 1) : "n/a";
+      $("n-loss").textContent = wr.length ? `of ${DS.fmt.num(wr.length)} ${N}-year windows` : `window shorter than ${N} years`;
+      $("t1").textContent = `$1 invested in ${sy} became $${DS.fmt.num(g[g.length - 1], g[g.length - 1] > 100 ? 0 : 1)} by ${ey}, in ${term} terms`;
+      const eps = episodes(idx, s, e, 0.2);
+      // probability of loss vs horizon (both real and nominal, selected window)
+      const probs = { real: [], nominal: [] };
+      const maxN = Math.min(30, Math.floor(months / 12));
+      for (let k = 1; k <= maxN; k++) {
+        for (const [key, arr] of [["real", real], ["nominal", S.tr]]) {
+          const w = windowReturns(arr, s, e, k); probs[key].push(w.length ? w.filter((x) => x[1] < 0).length / w.length : null);
+        }
+      }
+      cache = { s, e, g, dd, wr, eps, probs, N, cagr, maxN, idx, sy, ey };
+      draw();
+      // data table: year-end values of both modes
+      const rows = []; for (let i = s; i <= e; i += 12) rows.push([label(i), (real[i] / real[s]).toFixed(2), (S.tr[i] / S.tr[s]).toFixed(2), (dd[i - s] * 100).toFixed(1) + "%"]);
+      DS.table($("table1"), ["Month", "Real growth of $1", "Nominal growth of $1", "Drawdown (" + term + ")"], rows);
+    }
+
+    function draw() {
+      if (!cache.g) return;
+      const { s, e, g, dd, wr, eps, probs, N, cagr, maxN } = cache;
+      const c = DS.colors(), x = [];
+      for (let i = s; i <= e; i++) x.push(yearOf(i));
+      const shapes = eps.map((p) => ({ type: "rect", xref: "x", yref: "paper", x0: yearOf(p.a), x1: yearOf(p.b), y0: 0, y1: 1, fillcolor: c.div[0], opacity: 0.16, line: { width: 0 }, layer: "below" }));
+      Plotly.react("c-growth", [{ x, y: g, type: "scatter", mode: "lines", name: mode === "real" ? "Real total return" : "Nominal total return", line: { width: 2, color: DS.series(0) },
+        customdata: x.map((_, k) => label(s + k)), hovertemplate: "%{customdata}<br>$%{y:,.2f}<extra></extra>" }],
+        DS.layout({ shapes, yaxis: { type: "log", title: "Value of $1 (log)", tickformat: "$,~g" }, xaxis: { title: "" }, showlegend: false }), DS.config);
+      Plotly.react("c-uw", [{ x, y: dd.map((v) => v * 100), type: "scatter", mode: "lines", fill: "tozeroy", name: "Drawdown", line: { width: 2, color: c.div[0] }, fillcolor: c.div[0] + "44",
+        customdata: x.map((_, k) => label(s + k)), hovertemplate: "%{customdata}<br>%{y:.1f}% below peak<extra></extra>" }],
+        DS.layout({ yaxis: { title: "% below peak", ticksuffix: "%" }, showlegend: false }), DS.config);
+
+      // histogram
+      const vals = wr.map((w) => w[1] * 100);
+      const neg = vals.filter((v) => v < 0), pos = vals.filter((v) => v >= 0);
+      const bin = { start: -20, end: 30, size: 1 };
+      const med = vals.length ? quant(vals, 0.5) : null;
+      const ann = [];
+      const shp = [{ type: "line", xref: "x", yref: "paper", x0: cagr * 100, x1: cagr * 100, y0: 0, y1: 1, line: { color: DS.series(1), width: 2, dash: "dash" } }];
+      ann.push({ x: cagr * 100, y: 1, yref: "paper", text: `selected period: ${pc(cagr)}`, showarrow: false, xanchor: "left", yanchor: "bottom", font: { color: DS.series(1), size: 11 } });
+      $("t3").textContent = vals.length ? `Typical ${N}-year return ${pc(med / 100)} a year; ${pc(neg.length / vals.length, 0)} of windows lose` : `No full ${N}-year window in this range`;
+      $("s3").textContent = `Annualized ${mode} return of every ${N}-year window starting in ${state().sy}-${state().ey}. Dashed line: return over the whole selected period.`;
+      Plotly.react("c-hist", [
+        { x: neg, type: "histogram", name: "Loss", xbins: bin, marker: { color: c.div[0] }, hovertemplate: "%{x}% a year: %{y} windows<extra>Loss</extra>" },
+        { x: pos, type: "histogram", name: "Gain", xbins: bin, marker: { color: c.div[2] }, hovertemplate: "%{x}% a year: %{y} windows<extra>Gain</extra>" }],
+        DS.layout({ barmode: "overlay", bargap: 0.1, shapes: shp, annotations: ann, xaxis: { title: "Annualized return (%)", range: [-15, 25], ticksuffix: "%" }, yaxis: { title: "Number of windows" } }), DS.config);
+
+      // probability of loss vs horizon
+      const hx = Array.from({ length: maxN }, (_, k) => k + 1);
+      const tr = [];
+      [["real", 0, "Real"], ["nominal", 2, "Nominal"]].forEach(([key, ci, nm]) => {
+        tr.push({ x: hx, y: probs[key].map((v) => (v === null ? null : v * 100)), type: "scatter", mode: "lines", name: nm, line: { width: 2, color: DS.series(ci === 0 ? 0 : 2) },
+          hovertemplate: "%{x} years: %{y:.1f}% of windows lose<extra>" + nm + "</extra>" });
+      });
+      if (N <= maxN) tr.push({ x: [N], y: [(probs[mode][N - 1] || 0) * 100], type: "scatter", mode: "markers", name: "Selected", marker: { size: 12, color: DS.series(1), line: { width: 2, color: c.surface } }, hovertemplate: "Selected: %{x} years, %{y:.1f}%<extra></extra>" });
+      Plotly.react("c-prob", tr, DS.layout({ xaxis: { title: "Holding period (years)", range: [0, 30.5] }, yaxis: { title: "Windows with a loss", ticksuffix: "%", rangemode: "tozero" } }), DS.config);
+    }
+
+    DS.onRender(draw);
+    $("start").addEventListener("input", () => { fixRange("start"); update(); });
+    $("end").addEventListener("input", () => { fixRange("end"); update(); });
+    $("hold").addEventListener("input", () => { $("hold-val").textContent = $("hold").value + " y"; update(); });
+    const setMode = (m) => { mode = m; $("m-real").setAttribute("aria-pressed", m === "real"); $("m-nom").setAttribute("aria-pressed", m === "nominal"); update(); };
+    $("m-real").onclick = () => setMode("real"); $("m-nom").onclick = () => setMode("nominal");
+    $("start").value = 1900; fixRange("start"); $("hold-val").textContent = "10 y";
+    update();
+
+    // static drawdown table
+    DS.table($("dd-table"), ["Peak", "Trough", "Depth", "Recovered", "Years to trough", "Years peak to recovery"],
+      R.worst_drawdowns_real.map((d) => [d.peak, d.trough, pc(d.depth, 0), d.recovered || "not yet", (d.months_to_trough / 12).toFixed(1), d.months_to_recover ? (d.months_to_recover / 12).toFixed(1) : "–"]));
+  })();
+  </script>
+</body>
+</html>

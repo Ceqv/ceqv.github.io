@@ -1,0 +1,15 @@
+{
+  "slug": "julefrokost-optimizer",
+  "title": "Julefrokost Plate Optimizer",
+  "category": "Danish Christmas",
+  "tagline": "An integer program that builds your Danish Christmas lunch plate within calorie and kroner budgets.",
+  "tags": [
+    "optimization",
+    "MILP",
+    "knapsack",
+    "nutrition",
+    "Danish Christmas"
+  ],
+  "data": "mixed",
+  "order": 9
+}
