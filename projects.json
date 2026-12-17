@@ -159,6 +159,166 @@
   "thumb": "assets/thumbs/julekalender-history.webp"
  },
  {
+  "slug": "black-friday-vs-christmas",
+  "title": "Has Black Friday stolen Christmas?",
+  "category": "Danish Christmas",
+  "tagline": "Statistics Denmark's monthly retail indices, 2015 to 2025: how much busier November and December are than a normal month, by shop type, and when November overtakes December.",
+  "oneliner": "I compared November and December shop sales since 2015: for electronics, Black Friday already won.",
+  "tags": [
+   "Statistics Denmark",
+   "retail",
+   "seasonality",
+   "trend",
+   "Black Friday"
+  ],
+  "keywords": [
+   "Black Friday",
+   "julehandel",
+   "detailhandel",
+   "Christmas shopping",
+   "jul",
+   "november",
+   "december",
+   "Danmarks Statistik",
+   "retail trade",
+   "elektronik",
+   "e-commerce",
+   "seasonality"
+  ],
+  "data": "real",
+  "order": 6,
+  "thumb": "assets/thumbs/black-friday-vs-christmas.webp"
+ },
+ {
+  "slug": "christmas-birthdays",
+  "title": "Is Christmas Eve the worst day to be born in Denmark?",
+  "category": "Danish Christmas",
+  "tagline": "Every Danish birth 2007-2025 by calendar day (Statistics Denmark): Christmas Eve has two thirds of an average day's babies, even after adjusting for weekday. Pick your birthday and see where it ranks.",
+  "oneliner": "I counted every Danish birth since 2007: 24 December is the rarest birthday of the year, at 67 % of an average day.",
+  "tags": [
+   "Statistics Denmark",
+   "StatBank",
+   "Poisson GLM",
+   "calendar effects",
+   "births",
+   "heatmap"
+  ],
+  "keywords": [
+   "christmas",
+   "jul",
+   "juleaften",
+   "24 december",
+   "birthday",
+   "fødselsdag",
+   "fødsler",
+   "births",
+   "født",
+   "Denmark",
+   "Danmark",
+   "Danmarks Statistik",
+   "kejsersnit",
+   "holiday effect"
+  ],
+  "data": "real",
+  "order": 7,
+  "thumb": "assets/thumbs/christmas-birthdays.webp"
+ },
+ {
+  "slug": "christmas-trade-balance",
+  "title": "Is Denmark a net exporter of Christmas?",
+  "category": "Danish Christmas",
+  "tagline": "Official Danish customs statistics for six Christmas goods, 2012-2025: what leaves, what arrives, where the trees go and when.",
+  "oneliner": "Denmark ships about 8 million Christmas trees a year and imports the lights to put on them: I did the Christmas trade balance.",
+  "tags": [
+   "Statistics Denmark",
+   "foreign trade",
+   "StatBank",
+   "per capita",
+   "seasonality"
+  ],
+  "keywords": [
+   "juletræ",
+   "juletræer",
+   "pyntegrønt",
+   "eksport",
+   "import",
+   "udenrigshandel",
+   "julelys",
+   "lyskæde",
+   "Christmas trees",
+   "trade balance",
+   "Denmark",
+   "Danmark",
+   "Nordmann"
+  ],
+  "data": "real",
+  "order": 8,
+  "thumb": "assets/thumbs/christmas-trade-balance.webp"
+ },
+ {
+  "slug": "lyset-vender",
+  "title": "When do Danish afternoons actually start getting lighter?",
+  "category": "Danish Christmas",
+  "tagline": "The sun stops setting earlier a week before the solstice, and the mornings keep darkening a week after it.",
+  "oneliner": "'Lyset vender' on 21 December, but the afternoons turn about a week earlier and the mornings about a week later. I did the astronomy for every Danish town.",
+  "tags": [
+   "astronomy",
+   "sunrise",
+   "solstice",
+   "winter",
+   "NOAA",
+   "Denmark"
+  ],
+  "keywords": [
+   "lyset vender",
+   "vintersolhverv",
+   "solhverv",
+   "solnedgang",
+   "solopgang",
+   "juleaften",
+   "mørketid",
+   "dagslys",
+   "solstice",
+   "sunset",
+   "daylight"
+  ],
+  "data": "simulated",
+  "order": 9,
+  "thumb": "assets/thumbs/lyset-vender.webp"
+ },
+ {
+  "slug": "nissevenner-hat",
+  "title": "What are the odds someone draws their own name from the nissevenner hat?",
+  "category": "Danish Christmas",
+  "tagline": "Exact derangement maths plus an animated hat: why the chance of a failed draw settles at 63 % from about six people on, what partner rules do to it, and why the lazy swap fix is unfair.",
+  "tags": [
+   "derangements",
+   "Monte Carlo",
+   "combinatorics",
+   "probability",
+   "gift swap",
+   "fairness"
+  ],
+  "data": "simulated",
+  "order": 10,
+  "oneliner": "In a group of eight the hat fails 63 % of the time. I worked out why the answer barely depends on group size.",
+  "keywords": [
+   "nissevenner",
+   "nissespil",
+   "pakkeleg",
+   "julefrokost",
+   "gaveleg",
+   "trække lod",
+   "derangement",
+   "secret santa",
+   "1/e",
+   "hat draw",
+   "Monte Carlo",
+   "juleaften"
+  ],
+  "thumb": "assets/thumbs/nissevenner-hat.webp"
+ },
+ {
   "slug": "time-in-the-market",
   "title": "How long do you have to hold US stocks before losing money becomes unlikely?",
   "category": "Finance",
@@ -170,7 +330,7 @@
    "long-term investing"
   ],
   "data": "real",
-  "order": 6,
+  "order": 11,
   "oneliner": "I checked every start date since 1871 to see how long you have to hold stocks before you can't lose.",
   "keywords": [
    "time in the market",
@@ -200,7 +360,7 @@
    "regression"
   ],
   "data": "real",
-  "order": 7,
+  "order": 12,
   "oneliner": "CAPE says the market is expensive. I asked 150 years of data whether that has ever predicted weak returns.",
   "keywords": [
    "CAPE",
@@ -232,7 +392,7 @@
    "rebalancing"
   ],
   "data": "real",
-  "order": 8,
+  "order": 13,
   "oneliner": "Stocks, bonds, or 60/40? I rebalanced every month since 1871 to find out.",
   "keywords": [
    "60/40",
@@ -267,7 +427,7 @@
    "Statistics Denmark"
   ],
   "data": "mixed",
-  "order": 9,
+  "order": 14,
   "oneliner": "How much can you spend each year without running out of money? 8,000 simulated retirements, now with Danish taxes.",
   "keywords": [
    "4 % rule",
@@ -300,7 +460,7 @@
    "Statistics Denmark"
   ],
   "data": "mixed",
-  "order": 10,
+  "order": 15,
   "oneliner": "Would an F-kort have beaten a fixed-rate loan? I replayed every Danish mortgage since 2003, including 2022.",
   "keywords": [
    "F-kort",
@@ -332,7 +492,7 @@
    "interactive"
   ],
   "data": "real",
-  "order": 11,
+  "order": 16,
   "oneliner": "What makes a candy win a head-to-head duel, and can a regression design one that beats a Snickers?",
   "keywords": [
    "candy",
@@ -363,7 +523,7 @@
    "interactive"
   ],
   "data": "real",
-  "order": 12,
+  "order": 17,
   "oneliner": "Build a song with sliders and a model guesses its genre, and how sure it is.",
   "keywords": [
    "spotify",
@@ -395,7 +555,7 @@
    "interactive"
   ],
   "data": "real",
-  "order": 13,
+  "order": 18,
   "oneliner": "Pick two board games you love and get a well-rated third from 4,600 candidates.",
   "keywords": [
    "catan",
@@ -426,7 +586,7 @@
    "forecast"
   ],
   "data": "real",
-  "order": 14,
+  "order": 19,
   "oneliner": "Global warming took off around 1975. When do the models say we cross 1.5 °C?",
   "keywords": [
    "global warming",
@@ -458,7 +618,7 @@
    "archery"
   ],
   "data": "simulated",
-  "order": 15,
+  "order": 20,
   "oneliner": "Two archers, one target: the tight-but-off-centre one or the centred-but-shaky one: who hits more?",
   "keywords": [
    "kyudo",

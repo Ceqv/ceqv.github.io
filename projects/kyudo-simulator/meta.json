@@ -11,7 +11,7 @@
     "archery"
   ],
   "data": "simulated",
-  "order": 15,
+  "order": 20,
   "oneliner": "Two archers, one target: the tight-but-off-centre one or the centred-but-shaky one: who hits more?",
   "keywords": [
     "kyudo",

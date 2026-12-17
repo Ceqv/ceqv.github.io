@@ -1,0 +1,30 @@
+{
+  "slug": "lyset-vender",
+  "title": "When do Danish afternoons actually start getting lighter?",
+  "category": "Danish Christmas",
+  "tagline": "The sun stops setting earlier a week before the solstice, and the mornings keep darkening a week after it.",
+  "oneliner": "'Lyset vender' on 21 December, but the afternoons turn about a week earlier and the mornings about a week later. I did the astronomy for every Danish town.",
+  "tags": [
+    "astronomy",
+    "sunrise",
+    "solstice",
+    "winter",
+    "NOAA",
+    "Denmark"
+  ],
+  "keywords": [
+    "lyset vender",
+    "vintersolhverv",
+    "solhverv",
+    "solnedgang",
+    "solopgang",
+    "juleaften",
+    "mørketid",
+    "dagslys",
+    "solstice",
+    "sunset",
+    "daylight"
+  ],
+  "data": "simulated",
+  "order": 9
+}

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What are the odds someone draws their own name from the nissevenner hat? · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>.controls .control select{width:100%}
+.toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:22px;align-items:start}
+.toy-side{display:flex;flex-direction:column;gap:14px}
+.toy .kpi.hero-kpi .value{font-size:3.2rem}
+.verdict{font-family:var(--display);font-style:italic;font-size:1.05rem;min-height:2.6em;color:var(--text-secondary)}
+.check{display:flex;align-items:center;gap:8px;font-size:.9rem;padding-top:22px}
+.check input{width:18px;height:18px;accent-color:var(--cat)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+#draw{padding:10px 18px;font-size:1rem}
+.stage{background:var(--surface-2);border-radius:18px;padding:14px 14px 12px;min-height:250px}
+.stage-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px;font-family:var(--mono);font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--text-secondary)}
+.stage-head b{color:var(--text-primary);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.tile{position:relative;background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:7px 10px;font-size:.86rem;line-height:1.25;transition:background .2s,border-color .2s,transform .2s}
+.tile .who{font-weight:600}
+.tile .arrow{color:var(--text-secondary)}
+.tile .to{font-variant-numeric:tabular-nums;min-height:1.25em}
+.tile.drawn{border-color:var(--text-secondary)}
+.tile.drawn .to{color:var(--text-primary)}
+.tile.just{transform:translateY(-3px);border-color:var(--accent)}
+.tile.bad{border-color:var(--critical);background:color-mix(in srgb,var(--critical) 14%,var(--surface-1))}
+.tile.bad .to::after{content:"  ✗";color:var(--critical);font-weight:700}
+.tile.fixed{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--surface-1))}
+.tile .heart{position:absolute;top:3px;right:7px;font-size:.7rem;opacity:.55}
+.slip{display:inline-block;transition:transform .25s}
+.tile.just .slip{transform:scale(1.1)}
+.stage-msg{margin-top:12px;font-family:var(--display);font-size:1.05rem;min-height:1.5em}
+.stage-msg.ok{color:var(--good)}.stage-msg.no{color:var(--critical)}
+.tally{font-size:.85rem;color:var(--text-secondary);margin-top:6px;min-height:1.3em}
+@media (prefers-reduced-motion:reduce){.tile,.slip{transition:none}}
+@media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 16px}.tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Danish Christmas / Nissevenner hat</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/nissevenner-hat">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Danish Christmas · <span class="badge sim">Simulated + exact maths</span></div>
+      <h1>What are the odds someone draws their own name from the <em>nissevenner hat</em>?</h1>
+      <p class="question">Everyone at the julefrokost has put a slip in the hat for the gift swap. Do you really have to expect a redraw?</p>
+      <p class="lede">About <strong id="lede-n">63 %</strong> in a group of eight: at least one person pulls their own name, and the share barely changes whether you are eight or eighty. The toy below gives the same number at its default settings.</p>
+    </section>
+
+    <section class="toy">
+      <div class="controls">
+        <div class="control"><label for="n">People in the hat <span class="val" id="n-val"></span></label><input type="range" id="n" min="2" max="30" step="1" value="8"></div>
+        <div class="control"><label for="rule">Who must you not draw?</label><select id="rule"><option value="self">Only yourself</option><option value="couple">Yourself or your partner</option></select></div>
+        <div class="control"><label for="fix">If the draw fails</label><select id="fix"><option value="redraw">Redraw everything</option><option value="swap">Swap with the next person</option></select></div>
+      </div>
+      <div class="toy-grid">
+        <div>
+          <div class="actions">
+            <button id="draw" class="primary" aria-label="Draw from the hat">🎲 Draw from the hat</button>
+            <button id="mc" title="Draw 10 000 hats instantly">▶ 10 000 hats at once</button>
+          </div>
+          <div class="stage" aria-live="polite">
+            <div class="stage-head"><span>The hat: <b id="slips-left">–</b></span><span>Attempt <b id="attempt">–</b></span></div>
+            <div class="tiles" id="tiles"></div>
+            <div class="stage-msg" id="stage-msg">Press the dice to pull the slips.</div>
+          </div>
+          <div class="tally" id="tally"></div>
+        </div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label" id="hero-label">Chance someone draws their own name</div><div class="value" id="hero-odds">–</div><div class="note" id="hero-note"></div></div>
+          <div class="kpi"><div class="label">Draws you should expect</div><div class="value" id="k-draws" style="font-size:1.9rem">–</div><div class="note" id="k-draws-n"></div></div>
+          <div class="kpi"><div class="label" id="fair-label">Is the result fair?</div><div class="value" id="k-fair" style="font-size:1.9rem">–</div><div class="note" id="k-fair-n"></div></div>
+          <div class="verdict" id="verdict"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-label">What the model says</div>
+    <div class="grid cols-2">
+      <div class="card">
+        <h2 id="t1">From about six people on, the hat works 37 % of the time</h2>
+        <div class="sub">Exact probability that a first draw is valid (y) by group size (x). Dashed line = 1/e = 36.8 %. The ring marks your group.</div>
+        <div id="c1" class="chart" style="height:340px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t2">Banning partners as well roughly triples the number of tries</h2>
+        <div class="sub">Expected number of full draws until one is valid (y) by group size (x). Couples are seated as pairs 1+2, 3+4, and so on. Groups of 2 and 3 with a couple have no valid draw at all.</div>
+        <div id="c2" class="chart" style="height:340px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table2"></div></details>
+      </div>
+      <div class="card span-2">
+        <h2 id="t3">The swap fix is lazy, and it shows</h2>
+        <div class="sub" id="t3sub"></div>
+        <div id="c3" class="chart" style="height:460px"></div>
+        <div class="sub" id="c3note" style="margin-top:6px"></div>
+      </div>
+    </div>
+
+    <section class="answer">
+      <div class="q">So, what are the odds?</div>
+      <h2 id="ans-h">Roughly <em>63 %</em></h2>
+      <p id="ans-p1"></p>
+      <p id="ans-p2"></p>
+    </section>
+
+    <div class="section-label">Going deeper</div>
+    <div class="grid cols-4">
+      <div class="kpi"><div class="label">Valid draws, of all</div><div class="value" id="g1" style="font-size:1.7rem">–</div><div class="note" id="g1n"></div></div>
+      <div class="kpi"><div class="label">Exact chance the first draw works</div><div class="value" id="g2">–</div><div class="note" id="g2n"></div></div>
+      <div class="kpi"><div class="label">Your last 10 000 hats</div><div class="value" id="g3">–</div><div class="note" id="g3n">press "10 000 hats at once"</div></div>
+      <div class="kpi"><div class="label">Limit for a big group</div><div class="value" id="g4">–</div><div class="note" id="g4n"></div></div>
+    </div>
+    <section class="card" style="margin-top:18px">
+      <div class="insight"><b>Why the group size hardly matters.</b> Each person has a 1-in-N chance of pulling their own slip, so with N people you expect exactly one self-draw, whether N is 6 or 600. Self-draws are rare and close to independent, which makes their number behave like a Poisson count with mean 1: the chance of zero is e<sup>-1</sup> = 36.8 %. Ban the partner too and the mean is 2, so the chance of zero drops to e<sup>-2</sup> = 13.5 %.</div>
+      <div class="insight"><b>The swap fix is not a fair draw.</b> Whoever pulls their own name swaps with the next person clockwise. That always ends valid, but the person who was swapped with ends up giving to the person just before them far more often than chance allows, almost twice as often at eight people. A proper redraw (throw everything back and start over) gives every valid hat exactly the same chance.</div>
+      <div class="insight"><b>A cheaper proper fix.</b> Shuffle the people into a random circle and let each person give to the next. Nobody can draw themselves, no redraw is ever needed, and each person-to-person pairing is exactly as likely as any other. The price: nobody can ever swap gifts with one person in a pair, and the couples rule needs a separate check.</div>
+    </section>
+
+    <div class="section-label">How it works</div>
+    <section class="card method">
+      <h2>Method &amp; data</h2>
+      <p><b>No data set.</b> Everything on this page is maths plus simulation, which is why the badge says "simulated". The exact numbers come from <code>analysis/build.py</code> and are stored in <code>data/hat.json</code>.</p>
+      <p><b>Plain hat:</b> a draw is a random permutation of N slips. The number with nobody drawing themselves is the derangement number D(N), so the chance of a valid draw is D(N)/N!, which is 0.3679 from N = 6 on (1/e = 0.36788). For N = 8 it is 14&nbsp;833 of 40&nbsp;320 = 36.8 %, so a failure has probability 63.2 %.</p>
+      <p><b>With couples:</b> people are paired 1+2, 3+4 and so on (an odd group leaves one single). The forbidden cells form a 2×2 block per couple, and the number of valid draws follows from inclusion-exclusion over non-attacking "rooks" on that board. It tends to e<sup>-2</sup> = 13.5 %, and is exactly zero for 2 or 3 people.</p>
+      <p><b>Expected draws</b> are 1/p (a geometric waiting time). <b>Redraw everything</b> is rejection sampling, so every valid assignment is equally likely. <b>Swap with the next person:</b> walk round the circle; whoever holds a forbidden slip swaps with the next person clockwise (for couples, the next person for whom the swap is legal for both). For 3 to 8 people the heatmap is the exact result of enumerating all N! first draws; for larger groups it is a Monte Carlo estimate from 300 000 first draws (seeded), so cells carry about ±10 % noise. The reference for every cell is the fair share, 1/(N−1) for the plain hat, which is what a full redraw gives each pairing.</p>
+      <p><b>Caveats:</b> real draws are rarely a clean uniform shuffle (slips stick, people peek, the last person has no choice). The couples rule assumes fixed pairs; real families are messier. The animation uses the browser's random numbers, so each press is a fresh draw, while the quoted percentages are exact.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+  </main>
+  <script>
+  (async () => {
+    const H = await DS.loadJSON("data/hat.json");
+    const ROWS = {}; H.rows.forEach(r => ROWS[r.n] = r);
+    const NAMES = ["Anna","Bo","Clara","David","Emma","Frederik","Gry","Hans","Ida","Jens","Karen","Lars","Mette","Niels","Olga","Peter","Rikke","Søren","Tine","Ulla","Viggo","Wilma","Xenia","Yrsa","Zakarias","Ågot","Ølle","Æbele","Bent","Dorte"];
+    const S = { n: 8, couples: false, fix: "redraw", tries: 0, firstOk: 0, busy: false, mc: null };
+    const pc = (x, d = 0) => (x * 100).toLocaleString("da-DK", { minimumFractionDigits: d, maximumFractionDigits: d }) + " %";
+    const dk = (x, d = 1) => x.toLocaleString("da-DK", { minimumFractionDigits: d, maximumFractionDigits: d });
+    const rgba = (hex, a) => { const n = parseInt(hex.replace("#", ""), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+    const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const sleep = (ms) => new Promise(r => setTimeout(r, reduced() ? 0 : ms));
+    const P = (n, c) => ROWS[n]["p_" + (c ? "couples" : "plain")];
+
+    // ---- rules, shared by the animation and the Monte Carlo (mirrors analysis/build.py) ----
+    const partner = (i, n) => i % 2 === 0 ? (i + 1 < n ? i + 1 : -1) : i - 1;
+    const forb = (i, j, n, c) => i === j || (c && partner(i, n) === j);
+    function shuffle(n, rnd) { const a = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+    const badOnes = (p, c) => p.map((r, i) => forb(i, r, p.length, c) ? i : -1).filter(i => i >= 0);
+    function swapFix(perm, c, steps) {
+      const n = perm.length, p = perm.slice();
+      for (let i = 0; i < n; i++) if (forb(i, p[i], n, c)) {
+        let done = false;
+        for (let k = 1; k < n; k++) { const j = (i + k) % n; if (!forb(i, p[j], n, c) && !forb(j, p[i], n, c)) { [p[i], p[j]] = [p[j], p[i]]; if (steps) steps.push([i, j]); done = true; break; } }
+        if (!done) return null;
+      }
+      return p;
+    }
+
+    // ---- fairness of the swap fix: exact (n <= 8, from build.py) or Monte Carlo ----
+    const fairCache = {};
+    function swapRatio(n, c) {
+      const key = n + (c ? "c" : "p");
+      if (fairCache[key]) return fairCache[key];
+      let out;
+      const ex = H.swap[`${n}_${c ? "couples" : "plain"}`];
+      if (ex) out = { ratio: ex.ratio, exact: true, max: ex.max, min: ex.min };
+      else if (c && n < 4) out = null;
+      else {
+        const rnd = DS.rng(2026 + n), cnt = Array.from({ length: n }, () => new Array(n).fill(0)), T = 300000;
+        let tot = 0;
+        for (let t = 0; t < T; t++) { const p = swapFix(shuffle(n, rnd), c); if (!p) continue; tot++; for (let i = 0; i < n; i++) cnt[i][p[i]]++; }
+        const ratio = cnt.map((row, i) => { const k = row.filter((_, j) => !forb(i, j, n, c)).length; return row.map((v, j) => forb(i, j, n, c) ? null : +((v / tot) * k).toFixed(3)); });
+        const flat = ratio.flat().filter(v => v !== null);
+        out = { ratio, exact: false, max: Math.max(...flat), min: Math.min(...flat) };
+      }
+      return fairCache[key] = out;
+    }
+
+    // ---- tiles + animated draw ----
+    const tiles = document.getElementById("tiles"), msg = document.getElementById("stage-msg");
+    function buildTiles() {
+      tiles.innerHTML = Array.from({ length: S.n }, (_, i) => `<div class="tile" id="tl${i}"><div class="who">${NAMES[i]}</div><div class="to"><span class="arrow">→</span> <span class="slip">?</span></div>${S.couples && partner(i, S.n) >= 0 ? '<span class="heart" title="partner">♥</span>' : ""}</div>`).join("");
+      document.getElementById("slips-left").textContent = `${S.n} slips`;
+      document.getElementById("attempt").textContent = "–";
+      msg.textContent = "Press the dice to pull the slips."; msg.className = "stage-msg";
+    }
+    const setTile = (i, r, cls) => { const t = document.getElementById("tl" + i); t.querySelector(".slip").textContent = r === null ? "?" : NAMES[r]; t.className = "tile" + (cls ? " " + cls : ""); };
+    async function runDraw() {
+      if (S.busy) return; const p0 = P(S.n, S.couples);
+      if (p0 <= 0) return;
+      S.busy = true; draw.disabled = true; mcb.disabled = true;
+      const rnd = DS.rng((Date.now() ^ (Math.random() * 1e9)) >>> 0), n = S.n, step = Math.max(40, Math.min(420, 3200 / n));
+      let attempt = 0, perm, first = true;
+      buildTiles();
+      do {
+        attempt++; perm = shuffle(n, rnd);
+        document.getElementById("attempt").textContent = attempt;
+        for (let i = 0; i < n; i++) setTile(i, null, "");
+        msg.className = "stage-msg"; msg.textContent = attempt === 1 ? "Drawing…" : "Drawing again from scratch…";
+        for (let i = 0; i < n; i++) {
+          setTile(i, perm[i], "just drawn" + (forb(i, perm[i], n, S.couples) ? " bad" : ""));
+          document.getElementById("slips-left").textContent = `${n - i - 1} slip${n - i - 1 === 1 ? "" : "s"}`;
+          await sleep(attempt === 1 ? step : 8);
+          document.getElementById("tl" + i).classList.remove("just");
+        }
+        const bad = badOnes(perm, S.couples);
+        if (attempt === 1) { S.tries++; if (!bad.length) S.firstOk++; }
+        if (bad.length) {
+          bad.forEach(i => document.getElementById("tl" + i).classList.add("bad"));
+          const who = bad.slice(0, 3).map(i => NAMES[i]).join(", ") + (bad.length > 3 ? ` and ${bad.length - 3} more` : "");
+          msg.className = "stage-msg no";
+          msg.textContent = `${who} ${S.couples ? "drew themselves or their partner" : "drew their own name"}.`;
+          await sleep(attempt === 1 ? 900 : 120);
+          if (S.fix === "swap") {
+            const steps = [], q = swapFix(perm, S.couples, steps);
+            if (!q) continue;
+            for (const [i, j] of steps) { const t = perm[i]; perm[i] = perm[j]; perm[j] = t; setTile(i, perm[i], "fixed"); setTile(j, perm[j], "fixed"); await sleep(420); }
+            msg.className = "stage-msg ok"; msg.textContent = `Fixed with ${steps.length} swap${steps.length === 1 ? "" : "s"}. Valid, but not a fair draw.`;
+            bad.length = 0; break;
+          }
+        }
+        if (!badOnes(perm, S.couples).length) break;
+      } while (attempt < 400);
+      if (S.fix === "redraw") { msg.className = "stage-msg ok"; msg.textContent = attempt === 1 ? "Everybody has someone else. The hat works first time." : `Valid after ${attempt} draws.`; }
+      document.getElementById("attempt").textContent = attempt;
+      document.getElementById("tally").textContent = `${S.tries} first draw${S.tries === 1 ? "" : "s"} so far, ${S.firstOk} worked (${pc(S.firstOk / S.tries)}). Exact: ${pc(p0, 1)}.`;
+      S.busy = false; draw.disabled = false; mcb.disabled = false;
+    }
+    const draw = document.getElementById("draw"), mcb = document.getElementById("mc");
+    draw.addEventListener("click", runDraw);
+    mcb.addEventListener("click", () => {
+      const rnd = DS.rng((Date.now() ^ (Math.random() * 1e9)) >>> 0), T = 10000; let ok = 0;
+      for (let t = 0; t < T; t++) if (!badOnes(shuffle(S.n, rnd), S.couples).length) ok++;
+      S.mc = ok / T; renderStatic();
+    });
+
+    // ---- text and KPIs ----
+    function renderStatic() {
+      const n = S.n, c = S.couples, p = P(n, c), imp = p <= 0, q = 1 - p, cnt = ROWS[n]["count_" + (c ? "couples" : "plain")];
+      document.getElementById("hero-label").textContent = c ? "Chance someone draws themselves or their partner" : "Chance someone draws their own name";
+      DS.countUp("hero-odds", q, x => pc(x, 0), 500);
+      document.getElementById("hero-note").textContent = imp ? "no valid draw exists for this group" : `first draw works ${pc(p, 1)} of the time`;
+      const e = imp ? null : 1 / p;
+      DS.countUp("k-draws", e || 0, x => imp ? "never works" : dk(x, 1), 500);
+      document.getElementById("k-draws-n").textContent = imp ? "too few people for a partner rule" : `about ${dk(e - 1, 1)} redraw${Math.abs(e - 2) < .05 ? "" : "s"} per hat`;
+      const sw = S.fix === "swap", R = sw && !imp ? swapRatio(n, c) : null;
+      document.getElementById("fair-label").textContent = sw ? "Is the swap fix fair?" : "Is the redraw fair?";
+      document.getElementById("k-fair").textContent = sw ? (R ? "No" : "–") : "Yes";
+      document.getElementById("k-fair-n").textContent = sw ? (R ? `favoured pairing ${dk(R.max, 1)}× its fair share` : "") : "every valid hat is equally likely";
+      const v = document.getElementById("verdict");
+      v.textContent = imp ? `With ${n} people and a partner rule, nobody can draw anyone legally. Add more people.` :
+        `${pc(q, 0)} of first draws break the rule. Expect ${dk(e, 1)} draws per group, so ${p < .5 ? "yes, plan for a redraw" : "the hat usually works"}${sw ? ", and the swap fix biases who gives to whom" : ""}.`;
+      document.getElementById("ans-h").innerHTML = imp ? `No valid draw at all with <em>${n} people</em>` : `Roughly <em>${pc(q, 0)}</em> that someone draws a forbidden slip`;
+      document.getElementById("ans-p1").innerHTML = imp ? `With ${n} people and couples that may not draw each other, every slip is forbidden for somebody. Add people to make a draw possible.` :
+        `With <strong>${n} people</strong>${c ? ", couples barred from each other," : ""} the first draw works only <strong>${pc(p, 1)}</strong> of the time (exact), so expect <strong>${dk(e, 1)} draws</strong> before the hat gives a valid result. ${c ? "Without the couples rule that would be " + dk(1 / P(n, false), 1) + " draws." : "Add partners to the rule and it gets worse: " + (P(n, true) > 0 ? dk(1 / P(n, true), 1) + " draws." : "for this group size no draw is possible.")}`;
+      const R2 = swapRatio(n, c);
+      document.getElementById("ans-p2").innerHTML = `${R2 ? `The lazy swap fix always ends valid but makes the most favoured pairing ${dk(R2.max, 1)}× as likely as it should be and the least favoured only ${dk(R2.min, 1)}×. ` : ""}The honest fix is to throw all the slips back and redraw, or to shuffle everyone into a random circle. <em style="opacity:.8">What would change this:</em> a real draw is not always a clean shuffle, so treat the percentages as the ideal case.`;
+      // going deeper
+      const g1 = cnt.length > 14 ? Number(cnt).toExponential(2).replace(".", ",").replace("e+", "·10^") : BigInt(cnt).toLocaleString("da-DK");
+      document.getElementById("g1").textContent = g1;
+      document.getElementById("g1n").textContent = `of ${n <= 20 ? BigInt(Array.from({ length: n }, (_, i) => BigInt(i + 1)).reduce((a, b) => a * b, 1n)).toLocaleString("da-DK") : n + "! possible draws"}`;
+      DS.countUp("g2", p, x => pc(x, 1), 500); document.getElementById("g2n").textContent = c ? "partners barred" : "only yourself barred";
+      document.getElementById("g3").textContent = S.mc === null ? "–" : pc(S.mc, 1);
+      document.getElementById("g3n").textContent = S.mc === null ? 'press "10 000 hats at once"' : `simulated first draws that worked (exact ${pc(p, 1)})`;
+      document.getElementById("g4").textContent = c ? "13,5 %" : "36,8 %";
+      document.getElementById("g4n").textContent = c ? "e⁻² for couples, any big group" : "1/e, for any big group";
+    }
+
+    // ---- charts ----
+    function renderCharts() {
+      const col = DS.colors(), c1 = DS.series(0), c2 = DS.series(1), n = S.n;
+      const N = H.rows.map(r => r.n), pl = H.rows.map(r => r.p_plain), pcu = H.rows.map(r => r.p_couples);
+      const cur = S.couples ? pcu : pl, curCol = S.couples ? c2 : c1;
+      Plotly.react("c1", [
+        { x: N, y: pl, mode: "lines+markers", name: "Only yourself barred", line: { color: c1, width: 2 }, marker: { size: 8 }, hovertemplate: "%{x} people: %{y:.1%}<extra>only yourself</extra>" },
+        { x: N, y: pcu, mode: "lines+markers", name: "Partner barred too", line: { color: c2, width: 2 }, marker: { size: 8 }, hovertemplate: "%{x} people: %{y:.1%}<extra>with couples</extra>" },
+        { x: [n], y: [cur[n - 2]], mode: "markers", name: "Your group", marker: { size: 18, color: "rgba(0,0,0,0)", line: { color: col.text, width: 2 } }, hoverinfo: "skip" }],
+        DS.layout({ xaxis: { title: "People in the hat", range: [1.5, 30.5] }, yaxis: { title: "Chance the draw is valid", tickformat: ".0%", range: [0, 0.6] },
+          shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: 1 / Math.E, y1: 1 / Math.E, line: { color: col.text2, width: 1.5, dash: "dash" } }] }), DS.config);
+      DS.table(document.getElementById("table1"), ["People", "Valid draw, only self barred", "Valid draw, couples barred"], H.rows.map(r => [r.n, pc(r.p_plain, 1), pc(r.p_couples, 1)]));
+      const inv = (v) => v > 0 ? 1 / v : null;
+      Plotly.react("c2", [
+        { x: N, y: pl.map(inv), mode: "lines+markers", name: "Only yourself barred", line: { color: c1, width: 2 }, marker: { size: 8 }, hovertemplate: "%{x} people: %{y:.1f} draws<extra>only yourself</extra>" },
+        { x: N, y: pcu.map(inv), mode: "lines+markers", name: "Partner barred too", line: { color: c2, width: 2 }, marker: { size: 8 }, connectgaps: false, hovertemplate: "%{x} people: %{y:.1f} draws<extra>with couples</extra>" },
+        { x: [n], y: [inv(cur[n - 2])], mode: "markers", name: "Your group", marker: { size: 18, color: "rgba(0,0,0,0)", line: { color: col.text, width: 2 } }, hoverinfo: "skip" }],
+        DS.layout({ xaxis: { title: "People in the hat", range: [1.5, 30.5] }, yaxis: { title: "Expected draws until valid", range: [0, 10.5] } }), DS.config);
+      DS.table(document.getElementById("table2"), ["People", "Expected draws, only self barred", "Expected draws, couples barred"], H.rows.map(r => [r.n, dk(1 / r.p_plain, 2), r.p_couples > 0 ? dk(1 / r.p_couples, 2) : "impossible"]));
+      // heatmap
+      const R = (S.couples && n < 4) ? null : swapRatio(n, S.couples), sub = document.getElementById("t3sub"), note = document.getElementById("c3note"), title = document.getElementById("t3");
+      if (!R) {
+        title.textContent = "No valid draw to compare";
+        sub.textContent = "Pick at least 4 people, or switch off the partner rule.";
+        Plotly.react("c3", [], DS.layout({ xaxis: { visible: false }, yaxis: { visible: false } }), DS.config); note.textContent = ""; return;
+      }
+      title.textContent = `The swap fix makes the favoured pairing ${dk(R.max, 1)}× as likely as it should be`;
+      sub.textContent = `Rows give, columns receive (person 1 = ${NAMES[0]}, 2 = ${NAMES[1]}, and so on; blank = forbidden). Colour = how likely this pairing is after the swap fix, relative to its fair share (1,0 under a proper redraw). ${R.exact ? "Exact: all " + n + "! first draws enumerated." : "Monte Carlo, 300 000 first draws."}`;
+      const idx = Array.from({ length: n }, (_, i) => i + 1), div = col.div;
+      Plotly.react("c3", [{ type: "heatmap", z: R.ratio, x: idx, y: idx, zmin: 0, zmax: 2, zmid: 1, colorscale: [[0, div[0]], [.5, div[1]], [1, div[2]]], xgap: 1, ygap: 1,
+        colorbar: { title: { text: "× fair share" }, thickness: 12, tickvals: [0, 1, 2], ticktext: ["0", "1,0", "2+"] }, hoverongaps: false,
+        hovertemplate: "person %{y} → person %{x}<br>%{z:.2f}× fair share<extra></extra>" }],
+        DS.layout({ margin: { l: 56, r: 10, t: 10, b: 50 }, xaxis: { title: "Receives", dtick: n > 12 ? 2 : 1, constrain: "domain" }, yaxis: { title: "Gives", autorange: "reversed", dtick: n > 12 ? 2 : 1, scaleanchor: "x", constrain: "domain" } }), DS.config);
+      const i2 = R.ratio.map((r, i) => r[(i + n - 1) % n]).filter(v => v !== null), nx = i2.reduce((a, b) => a + b, 0) / (i2.length || 1);
+      note.textContent = `On average, "give to the person just before you in the circle" (the cells just left of the diagonal) is ${dk(nx, 2)}× its fair share, while every other pairing is starved a little (lowest ${dk(R.min, 2)}×). Under a full redraw every non-blank cell would be exactly 1,0.`;
+    }
+
+    // ---- wire up ----
+    function update() { renderStatic(); DS.onRender(renderCharts, "charts"); }
+    DS.bind("n", v => { S.n = +v; S.mc = null; document.getElementById("tally").textContent = ""; S.tries = 0; S.firstOk = 0; buildTiles(); update(); });
+    document.getElementById("rule").addEventListener("change", e => { S.couples = e.target.value === "couple"; S.mc = null; S.tries = 0; S.firstOk = 0; document.getElementById("tally").textContent = ""; buildTiles(); update(); });
+    document.getElementById("fix").addEventListener("change", e => { S.fix = e.target.value; update(); });
+    buildTiles(); update();
+  })();
+  </script>
+</body>
+</html>

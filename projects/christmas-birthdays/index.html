@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Is Christmas Eve the worst day to be born in Denmark? · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>.controls .control select{width:100%}
+.toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:22px;align-items:start}
+.toy-side{display:flex;flex-direction:column;gap:14px}
+.toy .kpi.hero-kpi .value{font-size:3.2rem}
+.verdict{font-family:var(--display);font-style:italic;font-size:1.05rem;min-height:2.6em;color:var(--text-secondary)}
+.conc{font-size:.92rem;color:var(--text-secondary);min-height:3.2em}
+.conc b{color:var(--text-primary)}
+#roll{height:40px;padding:0 16px;justify-content:center;align-self:end}
+.ctl-row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+@media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 16px}}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Danish Christmas / Christmas birthdays</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/christmas-birthdays">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Danish Christmas · <span class="badge real">Real data (Statistics Denmark)</span></div>
+      <h1>Is <em>Christmas Eve</em> the worst day to be born in Denmark?</h1>
+      <p class="question">Born on 24 December and always told your birthday gets lost? I counted 1,1 million Danish births from 2007 to 2025, day by day.</p>
+      <p class="lede">Yes, if "worst" means "rarest": only <strong id="lede-n">67 %</strong> as many babies arrive on 24 December as on an average day, fewer than on any other date of the year, and the toy below gives the same number at its default.</p>
+    </section>
+
+    <section class="toy">
+      <div class="controls">
+        <div class="control"><label for="mo">Your birthday: month</label><select id="mo"></select></div>
+        <div class="control"><label for="dy">Day</label><select id="dy"></select></div>
+        <div class="control"><label for="basis">Compare with</label><select id="basis"><option value="raw">An average day, as it comes</option><option value="adj">The same weekday and month (adjusted)</option></select></div>
+        <div class="ctl-row"><button id="roll" class="primary" aria-label="Roll a random birthday">🎲 Roll a birthday</button></div>
+        <details class="more-knobs"><summary>More knobs</summary><div class="controls">
+          <div class="control"><label for="wk">Pregnancy length for the conception estimate <span class="val" id="wk-val"></span></label><input type="range" id="wk" min="36" max="40" step="1" value="38"></div>
+        </div></details>
+      </div>
+      <div class="toy-grid">
+        <div>
+          <h2 id="t1" style="font-size:1.05rem;margin:0 0 4px">Births per calendar day</h2>
+          <div class="sub">Every calendar day, 2007-2025, as a share of an average day (100 % = 165 births). Red = quieter than average, blue = busier. Your day is ringed; click any cell to move it. 29 Feb is a mean over the 5 leap years.</div>
+          <div id="heat" class="chart" style="height:420px"></div>
+          <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
+        </div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label" id="hk-l">24 December vs an average day</div><div class="value" id="hk">–</div><div class="note" id="hk-n"></div></div>
+          <div class="verdict" id="verdict" aria-live="polite"></div>
+          <div class="conc" id="conc"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-label">What the data says</div>
+    <div class="grid cols-2">
+      <div class="card span-2">
+        <h2 id="t2">The 20 rarest birthdays are Christmas, New Year and a few spring holidays</h2>
+        <div class="sub">Births on the 20 quietest calendar days, as a share of an average day (follows the "Compare with" choice above). Red = fixed public or de facto holiday; grey = other dates, where Easter or Whitsun fell on that date in some years.</div>
+        <div id="rare" class="chart" style="height:520px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table2"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t3">Your day, year by year</h2>
+        <div class="sub">Births on your date each year (dots) against the number expected on an ordinary day of the same weekday and month (line). Hover for the weekday.</div>
+        <div id="yby" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table3"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t4">Weekends are quieter than weekdays, which is why the adjusted index exists</h2>
+        <div class="sub">Average births per ordinary day by weekday, 2007-2025 (holidays excluded). Because 24 Dec falls on a different weekday each year, the raw ranking mixes weekdays.</div>
+        <div id="wd" class="chart"></div>
+      </div>
+      <div class="card span-2">
+        <h2 id="t5">Danes are no longer born in spring: the peak moved to July</h2>
+        <div class="sub">Births per day by birth month, as a share of the era average (days-in-month adjusted, BEV3A). 100 % = average day of that era. Your birth month is ringed on the recent curve. Conceived nine months earlier: the recent peak means conceptions around October.</div>
+        <div id="mon" class="chart" style="height:380px"></div>
+      </div>
+    </div>
+
+    <section class="answer">
+      <div class="q">So, is Christmas Eve the worst day to be born?</div>
+      <h2 id="ans-h">Yes: the rarest birthday, at <em>67 %</em> of an average day</h2>
+      <p id="ans-p1"></p>
+      <p id="ans-p2"></p>
+    </section>
+
+    <div class="section-label">Going deeper</div>
+    <div class="grid cols-4">
+      <div class="kpi"><div class="label">Births on 24 Dec, 19 years</div><div class="value" id="k1">–</div><div class="note" id="k1n"></div></div>
+      <div class="kpi"><div class="label">Weekday-adjusted index</div><div class="value" id="k2">–</div><div class="note" id="k2n"></div></div>
+      <div class="kpi"><div class="label">Saturday vs Monday</div><div class="value" id="k3">–</div><div class="note">ordinary days, 2007-2025</div></div>
+      <div class="kpi"><div class="label">Years below expected</div><div class="value" id="k4">–</div><div class="note" id="k4n"></div></div>
+    </div>
+
+    <section class="card" style="margin-top:22px">
+      <div class="insight"><b>It is the calendar, not the stork.</b> The dip is exactly where public holidays are: 24, 25 and 26 December, 1 January, 31 December and 1 May. Planned caesareans and induced labours are normally booked for working days, and this data cannot separate them from spontaneous births, so that is the likely explanation, not something tested here.</div>
+      <div class="insight"><b>Adjusting for weekday softens it, not removes it.</b> A Poisson model with year-month and weekday effects expects an ordinary day to have 1/0,71 = 1,4 times the births that 24 December gets. The raw 67 % is a little exaggerated by years when 24 Dec fell on a weekend, but the ranking does not change.</div>
+      <div class="insight"><b>Christmas conceptions are no baby boom.</b> December is the quietest birth month in 1950-79 and 1995-2025 (and second quietest in 1901-30). September, when Christmas conceptions arrive, is only about 5 % above average in 1995-2025, below the July peak.</div>
+    </section>
+
+    <div class="section-label">How it works</div>
+    <section class="card method">
+      <h2>Method &amp; data</h2>
+      <p><b>Sources:</b> <a href="https://www.statbank.dk/FODDAG">Statistics Denmark, table FODDAG</a> (live births by day of birth, month and year, 2007-2025, 1.145.696 births) and <a href="https://www.statbank.dk/BEV3A">table BEV3A</a> (monthly live births, 1901 to September 2026, series "Livebirths"). Both are fetched through the public StatBank API by <code>analysis/build.py</code> and cached locally.</p>
+      <p><b>Raw index:</b> mean births on a calendar date (sum over years divided by the number of years in which it exists) divided by the mean over all date-years (165,1). 29 February exists in 5 of the 19 years (2008, 2012, 2016, 2020, 2024), so it uses 5 values and is noisy; its rank is shown but uncertain. Rank 1 = rarest of 366 days.</p>
+      <p><b>Adjusted index:</b> a Poisson regression of daily births on year-month and weekday dummies, fitted on ordinary days only. Excluded from the fit: New Year's Day, 1 May, 5 June, 24, 25, 26 and 31 December, and the Easter-linked days (Maundy Thursday, Good Friday, Easter Sunday and Monday, Ascension, Whit Sunday and Monday, and Store bededag up to 2023). The adjusted index is actual births divided by the model's expectation, summed over years. It removes weekday mix and seasonality, not other effects such as school holidays.</p>
+      <p><b>Conception estimate:</b> birth date minus 38 weeks (266 days), a common rule for the interval from conception to birth; the slider changes it from 36 to 40 weeks. Individual pregnancies vary by several weeks, so treat it as a rough guess.</p>
+      <p><b>Caveats:</b> only 19 years, so a single day has about 19 values and an index like 74 % has a standard error of roughly 3-4 percentage points (counts are about 100 per day). Whether "worst" should mean "rarest" is a joke the title makes on purpose. Nothing here says anything about how children born on those days fare.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+  </main>
+  <script>
+  (async () => {
+    const C = await DS.loadJSON("data/cb.json");
+    const MN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const MS = MN.map(m => m.slice(0, 3)), WD = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const nf = (x, d = 0) => Number(x).toLocaleString("da-DK", { minimumFractionDigits: d, maximumFractionDigits: d });
+    const pc = (x, d = 0) => nf(x * 100, d) + " %";
+    const key = (m, d) => m * 100 + d, D = {}; C.days.forEach(r => D[key(r.m, r.d)] = r);
+    const HOL = new Set([101, 501, 605, 1224, 1225, 1226, 1231]);
+    const S = { m: 12, d: 24, basis: "raw", wk: 38 };
+    const dim = (m) => [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+    const val = (r) => r[S.basis], dayName = (m, d) => `${d} ${MN[m - 1]}`;
+    const moEl = document.getElementById("mo"), dyEl = document.getElementById("dy");
+    MN.forEach((m, i) => moEl.add(new Option(m, i + 1)));
+    function fillDays() { dyEl.innerHTML = ""; for (let d = 1; d <= dim(S.m); d++) dyEl.add(new Option(d, d)); dyEl.value = Math.min(S.d, dim(S.m)); S.d = +dyEl.value; }
+    moEl.value = S.m; fillDays(); dyEl.value = S.d;
+
+    const rgba = (hex, a) => { const n = parseInt(hex.replace("#", ""), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const addDays = (m, d, k) => { const t = new Date(Date.UTC(2023, m - 1, d + k)); return t; };
+    const wdOf = (y, m, d) => (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
+
+    // static numbers from the data
+    const base = D[1224], sorted = (b) => C.days.slice().sort((a, c) => a[b] - c[b]);
+    const rawS = sorted("raw"), adjS = sorted("adj");
+    const mean = C.wd_mean, satVsMon = mean[5] / mean[0] - 1;
+    const second = (b) => { const s = sorted(b); return [s[1], s[2], s[3]]; };
+
+    let tw = 0;
+    function verdict(msg) {
+      const el = document.getElementById("verdict"); clearInterval(tw);
+      if (reduced) { el.textContent = msg; return; }
+      let k = 0; tw = setInterval(() => { el.textContent = msg.slice(0, ++k); if (k >= msg.length) clearInterval(tw); }, 16);
+    }
+    function words(r) {
+      const v = val(r), rk = S.basis === "raw" ? r.rr : r.ra, nm = dayName(r.m, r.d);
+      if (rk === 1) return `${nm}: the rarest birthday in Denmark. Your parents picked the quietest day of the year.`;
+      if (rk <= 5) return `${nm}: one of the five rarest birthdays. The maternity ward is on holiday too.`;
+      if (rk <= 20) return `${nm}: among the 20 rarest. Holiday-adjacent, probably.`;
+      if (v >= 1.07) return `${nm}: a popular one, ${pc(v - 1)} busier than average.`;
+      if (v >= .97) return `${nm}: a perfectly average birthday.`;
+      return `${nm}: a bit quieter than average.`;
+    }
+    function conception(r) {
+      const t = addDays(r.m, r.d, -S.wk * 7);
+      const mo = t.getUTCMonth(), dd = t.getUTCDate();
+      return `You were probably conceived around <b>${dd} ${MN[mo]}</b>, ${S.wk} weeks before you arrived.`;
+    }
+
+    function renderToy() {
+      const col = DS.colors(), r = D[key(S.m, S.d)], v = val(r), rk = S.basis === "raw" ? r.rr : r.ra;
+      const z = [], txt = [];
+      for (let m = 1; m <= 12; m++) { const zr = [], tr = []; for (let d = 1; d <= 31; d++) { const q = D[key(m, d)]; zr.push(q ? q[S.basis] : null); tr.push(q ? `${dayName(m, d)}<br>${pc(q[S.basis])} of an average day<br>${nf(q.mean, 0)} births a year (${q.k} years)<br>rank ${S.basis === "raw" ? q.rr : q.ra} of 366 (1 = rarest)` : ""); } z.push(zr); txt.push(tr); }
+      const dv = col.div, cs = [[0, dv[0]], [.5, dv[1]], [1, dv[2]]];
+      Plotly.react("heat", [
+        { type: "heatmap", x: Array.from({ length: 31 }, (_, i) => i + 1), y: MS, z, text: txt, hovertemplate: "%{text}<extra></extra>", colorscale: cs, zmin: .6, zmax: 1.4, zmid: 1, xgap: 2, ygap: 2, hoverongaps: false, colorbar: { thickness: 12, len: .8, tickvals: [.6, .8, 1, 1.2, 1.4], ticktext: ["60 %", "80 %", "100 %", "120 %", "140 %"] } },
+        { x: [S.d], y: [MS[S.m - 1]], mode: "markers", marker: { symbol: "square-open", size: 20, color: col.text, line: { width: 3, color: col.text } }, hoverinfo: "skip", showlegend: false }],
+        DS.layout({ margin: { l: 44, r: 10, t: 8, b: 44 }, xaxis: { title: "Day of month", dtick: 1, tickmode: "array", tickvals: [1, 5, 10, 15, 20, 25, 31], zeroline: false, showgrid: false }, yaxis: { autorange: "reversed", showgrid: false, zeroline: false, type: "category" } }), DS.config)
+        .then(g => { if (!g._wired) { g._wired = true; g.on("plotly_click", e => { const p = e.points[0]; if (p.z == null) return; setDate(MS.indexOf(p.y) + 1, p.x, true); }); } });
+      DS.table(document.getElementById("table1"), ["Date", "Births (19 years)", "Years", "Share of average day", "Adjusted share", "Rank (raw)"], C.days.map(q => [dayName(q.m, q.d), nf(q.n), q.k, pc(q.raw), pc(q.adj), q.rr]));
+
+      document.getElementById("hk-l").textContent = `${dayName(r.m, r.d)} vs ${S.basis === "raw" ? "an average day" : "a comparable day"}`;
+      DS.countUp("hk", v, x => pc(x));
+      const diff = v - 1;
+      document.getElementById("hk-n").textContent = `${nf(Math.abs(diff) * 100, 0)} % ${diff < 0 ? "fewer" : "more"} babies than normal · rank ${rk} of 366 (1 = rarest) · ${nf(r.mean, 0)} births a year`;
+      verdict(words(r));
+      document.getElementById("conc").innerHTML = conception(r);
+      document.getElementById("wk-val").textContent = S.wk + " weeks";
+      document.getElementById("t1").textContent = `${dayName(r.m, r.d)} has ${pc(v)} of an average day's births${rk === 1 ? ", the rarest day of the year" : ""}`;
+    }
+
+    function renderCharts() {
+      const col = DS.colors(), c1 = DS.series(0), c2 = DS.series(1), c3 = DS.series(2), r = D[key(S.m, S.d)];
+      // 1: 20 rarest
+      const top = sorted(S.basis).slice(0, 20), isH = q => HOL.has(key(q.m, q.d));
+      const nonH = top.filter(q => !isH(q)).length;
+      const rev = top.slice().reverse();
+      Plotly.react("rare", [{ type: "bar", orientation: "h", y: rev.map(q => dayName(q.m, q.d)), x: rev.map(q => q[S.basis]), marker: { color: rev.map(q => isH(q) ? c2 : col.text2) }, customdata: rev.map(q => [q.n, q.k, isH(q) ? "fixed holiday" : "other date"]), hovertemplate: "%{y}: %{x:.0%} of an average day<br>%{customdata[0]} births in %{customdata[1]} years (%{customdata[2]})<extra></extra>", showlegend: false },
+        { x: [1, 1], y: [rev[0] && dayName(rev[0].m, rev[0].d), dayName(rev[19].m, rev[19].d)], mode: "lines", line: { color: col.text2, width: 1.5, dash: "dash" }, hoverinfo: "skip", showlegend: false }],
+        DS.layout({ margin: { l: 90, r: 20, t: 8, b: 44 }, xaxis: { title: "Births as a share of an average day (dashed = 100 %)", tickformat: ".0%", range: [0, 1.05] }, yaxis: { type: "category", automargin: true } }), DS.config);
+      DS.table(document.getElementById("table2"), ["Rank", "Date", "Share of average day", "Births in all years", "Years"], top.map((q, i) => [i + 1, dayName(q.m, q.d), pc(q[S.basis]), nf(q.n), q.k]));
+      document.getElementById("t2").textContent = `${20 - nonH} of the 20 rarest birthdays are fixed holidays; the other ${nonH} are mostly Easter dates`;
+
+      // 2: year by year
+      const Y = C.years, ny = r.ny, ex = r.ex, below = ny.filter((n, i) => n != null && n < ex[i]).length, nn = ny.filter(n => n != null).length;
+      const wdn = Y.map(y => WD[wdOf(y, r.m, r.d)]);
+      Plotly.react("yby", [
+        { x: Y.filter((y, i) => ex[i] != null), y: ex.filter(e => e != null), mode: "lines", line: { color: col.text2, width: 2, dash: "dot" }, name: "Expected on an ordinary day", hovertemplate: "%{x}: %{y:.0f} expected<extra></extra>" },
+        { x: Y.filter((y, i) => ny[i] != null), y: ny.filter(n => n != null), customdata: Y.map((y, i) => wdn[i]).filter((_, i) => ny[i] != null), mode: "markers", marker: { size: 10, color: c1 }, name: "Actual births", hovertemplate: "%{x} (%{customdata}): %{y} births<extra></extra>" }],
+        DS.layout({ xaxis: { title: "Year", dtick: 2 }, yaxis: { title: "Births on that date", rangemode: "tozero" } }), DS.config);
+      DS.table(document.getElementById("table3"), ["Year", "Weekday", "Births", "Expected"], Y.map((y, i) => ny[i] == null ? null : [y, wdn[i], ny[i], nf(ex[i], 0)]).filter(Boolean));
+      document.getElementById("t3").textContent = `${dayName(r.m, r.d)}: below expectation in ${below} of ${nn} years`;
+
+      // 3: weekdays (static)
+      Plotly.react("wd", [{ type: "bar", x: WD.map(w => w.slice(0, 3)), y: mean, marker: { color: mean.map((_, i) => i >= 5 ? c2 : c1) }, hovertemplate: "%{x}: %{y:.0f} births a day<extra></extra>", showlegend: false }],
+        DS.layout({ xaxis: { title: "Weekday" }, yaxis: { title: "Births per ordinary day", rangemode: "tozero" } }), DS.config);
+
+      // 4: months
+      const E = C.month_eras, names = Object.keys(E), cols = [c3, c2, c1];
+      const tr = names.map((k, i) => ({ x: MS, y: E[k], mode: "lines+markers", line: { color: cols[i], width: 2 }, marker: { size: 8, color: cols[i] }, name: k, hovertemplate: "%{x}: %{y:.1%} of an average day<extra>" + k + "</extra>" }));
+      tr.push({ x: [MS[S.m - 1]], y: [E[names[2]][S.m - 1]], mode: "markers", marker: { symbol: "circle-open", size: 22, color: col.text, line: { width: 3, color: col.text } }, hoverinfo: "skip", showlegend: false });
+      Plotly.react("mon", tr, DS.layout({ xaxis: { title: "Birth month" }, yaxis: { title: "Births per day vs era average", tickformat: ".0%", range: [.88, 1.12] }, shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: 1, y1: 1, line: { color: col.text2, width: 1, dash: "dot" } }] }), DS.config);
+    }
+
+    // static texts
+    (function statics() {
+      const s2 = second("raw"), a2 = second("adj"), b = D[1224];
+      const f = q => `${dayName(q.m, q.d)} (${pc(q.raw)})`;
+      document.getElementById("lede-n").textContent = pc(b.raw);
+      document.getElementById("ans-h").innerHTML = `Yes: the rarest birthday, at <em>${pc(b.raw)}</em> of an average day`;
+      document.getElementById("ans-p1").innerHTML = `<strong>Over 2007-2025, 24 December had ${nf(b.n)} births, ${nf(b.mean, 0)} a year against ${nf(C.avg, 0)} on an average day: ${pc(b.raw)}.</strong> It is the lowest of all 366 dates. Next come ${f(s2[0])}, ${f(s2[1])} and ${f(s2[2])}. Adjusted for weekday and month, 24 Dec still has only ${pc(b.adj)} of the births an ordinary day would get, and still ranks first.`;
+      document.getElementById("ans-p2").innerHTML = `<strong>What would change this answer:</strong> fewer scheduled births. The dip sits exactly on public holidays, which fits planned caesareans and inductions, though this data cannot tell them apart from spontaneous births. With 19 years each date has about ${nf(b.n / b.k, 0)} births a year, so the index is good to a few percentage points, not more.`;
+      document.getElementById("k1").textContent = nf(b.n);
+      document.getElementById("k1n").textContent = `${nf(b.mean, 0)} a year on average`;
+      document.getElementById("k2").textContent = pc(b.adj);
+      document.getElementById("k2n").textContent = `rank ${b.ra} of 366 after adjusting`;
+      document.getElementById("k3").textContent = (satVsMon >= 0 ? "+" : "") + nf(satVsMon * 100, 0) + " %";
+    })();
+    function renderK4() { const r = D[key(S.m, S.d)], nn = r.ny.filter(n => n != null).length, below = r.ny.filter((n, i) => n != null && n < r.ex[i]).length; document.getElementById("k4").textContent = `${below} of ${nn}`; document.getElementById("k4n").textContent = `${dayName(r.m, r.d)}, below the weekday-adjusted expectation`; }
+    document.getElementById("k4").parentElement.querySelector(".label").textContent = "Years below expected (your day)";
+
+    function setDate(m, d, fromMap) { S.m = m; S.d = d; moEl.value = m; fillDays(); dyEl.value = d; S.d = d; renderAll(); }
+    function renderAll() { renderToy(); renderCharts(); renderK4(); }
+    DS.onRender(renderAll);
+
+    moEl.addEventListener("input", () => { S.m = +moEl.value; fillDays(); renderAll(); });
+    dyEl.addEventListener("input", () => { S.d = +dyEl.value; renderAll(); });
+    document.getElementById("basis").addEventListener("input", e => { S.basis = e.target.value; renderAll(); });
+    const wk = document.getElementById("wk"); wk.addEventListener("input", () => { S.wk = +wk.value; renderToy(); });
+    document.getElementById("wk-val").textContent = S.wk + " weeks";
+
+    // Delight: the dice shuffles through dates and lands on a random one
+    let rolling = null; const roll = document.getElementById("roll");
+    roll.addEventListener("click", () => {
+      if (rolling) return;
+      const pick = () => C.days[Math.floor(Math.random() * C.days.length)];
+      if (reduced) { const p = pick(); setDate(p.m, p.d); return; }
+      let n = 0; roll.classList.add("rolling");
+      rolling = setInterval(() => {
+        const p = pick(); n++;
+        S.m = p.m; S.d = p.d; moEl.value = p.m; fillDays(); dyEl.value = p.d; S.d = p.d;
+        renderToy();
+        if (n >= 14) { clearInterval(rolling); rolling = null; roll.classList.remove("rolling"); renderCharts(); renderK4(); }
+      }, 90);
+    });
+  })();
+  </script>
+</body>
+</html>

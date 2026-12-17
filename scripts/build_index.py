@@ -6,7 +6,14 @@ for m in sorted(root.glob("projects/*/meta.json")):
     d = json.loads(m.read_text())
     d["thumb"] = f"assets/thumbs/{d['slug']}.webp"
     items.append(d)
-items.sort(key=lambda d: d["order"])
+RANK = {"Danish Christmas": 0, "Finance": 1, "Free choice": 2}
+items.sort(key=lambda d: (RANK.get(d["category"], 9), d["order"]))
+for i, d in enumerate(items, 1):  # renumber: Christmas first, new projects (order 99) at the end of their group
+    if d["order"] != i:
+        d["order"] = i
+        mp = root / "projects" / d["slug"] / "meta.json"
+        m = json.loads(mp.read_text()); m["order"] = i
+        mp.write_text(json.dumps(m, indent=2, ensure_ascii=False))
 (root / "projects.json").write_text(json.dumps(items, indent=1, ensure_ascii=False))
 print(f"{len(items)} projects")
 

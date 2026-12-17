@@ -1,0 +1,31 @@
+{
+  "slug": "nissevenner-hat",
+  "title": "What are the odds someone draws their own name from the nissevenner hat?",
+  "category": "Danish Christmas",
+  "tagline": "Exact derangement maths plus an animated hat: why the chance of a failed draw settles at 63 % from about six people on, what partner rules do to it, and why the lazy swap fix is unfair.",
+  "tags": [
+    "derangements",
+    "Monte Carlo",
+    "combinatorics",
+    "probability",
+    "gift swap",
+    "fairness"
+  ],
+  "data": "simulated",
+  "order": 10,
+  "oneliner": "In a group of eight the hat fails 63 % of the time. I worked out why the answer barely depends on group size.",
+  "keywords": [
+    "nissevenner",
+    "nissespil",
+    "pakkeleg",
+    "julefrokost",
+    "gaveleg",
+    "trække lod",
+    "derangement",
+    "secret santa",
+    "1/e",
+    "hat draw",
+    "Monte Carlo",
+    "juleaften"
+  ]
+}

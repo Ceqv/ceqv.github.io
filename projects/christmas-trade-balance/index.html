@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Is Denmark a net exporter of Christmas? · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>
+.controls .control select{width:100%}
+.toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:22px;align-items:start}
+.toy-side{display:flex;flex-direction:column;gap:14px}
+.toy .kpi.hero-kpi .value{font-size:2.4rem;white-space:nowrap}
+.verdict{font-family:var(--display);font-style:italic;font-size:1.05rem;min-height:3.9em;color:var(--text-secondary)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:99px;padding:6px 12px;cursor:pointer;font-size:.88rem;background:var(--surface-1);user-select:none;transition:background .15s,border-color .15s}
+.chip input{accent-color:var(--cat);margin:0}
+.chip:has(input:checked){border-color:var(--cat);background:color-mix(in srgb,var(--cat) 12%,var(--surface-1))}
+#load{padding:6px 14px}
+.tag{font-family:var(--mono);font-size:.7rem;color:var(--text-secondary)}
+@media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 16px}}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Danish Christmas / Christmas trade balance</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/christmas-trade-balance">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Danish Christmas · <span class="badge real">Real data (Statistics Denmark)</span></div>
+      <h1>Is Denmark a <em>net exporter</em> of Christmas?</h1>
+      <p class="question">Denmark grows the trees but not the fairy lights. Customs statistics for six Christmas goods say which way the money flows.</p>
+      <p class="lede">Yes, by a mile: in 2025 Denmark earned a net <strong id="lede-n">+979 mio. kr.</strong> from Christmas trade, and the toy below shows the same number at its default settings.</p>
+    </section>
+
+    <section class="toy">
+      <div class="controls">
+        <div class="control" style="flex:1;min-width:300px"><label>Pack the sleigh</label>
+          <div class="chips" id="chips"></div></div>
+        <div class="control" style="max-width:150px"><label for="year">Year</label><select id="year"></select></div>
+        <div class="control"><label>&nbsp;</label><button id="load" class="primary" aria-label="Load the sleigh item by item">🛷 Load it item by item</button></div>
+      </div>
+      <div class="toy-grid">
+        <div>
+          <h2 id="t1" style="font-size:1.05rem;margin:0 0 4px">Christmas exports and imports</h2>
+          <div class="sub">Value at the border, mio. kr., for the goods you ticked. Unticked goods fade out. Hover for pieces and kilos.</div>
+          <div id="bars" class="chart" style="height:380px"></div>
+          <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
+        </div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label" id="hero-label">Christmas trade balance</div><div class="value" id="hero-net">–</div><div class="note" id="hero-note"></div></div>
+          <div class="verdict" id="verdict"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-label">What the data says</div>
+    <div class="grid cols-2">
+      <div class="card">
+        <h2 id="t2">Denmark exports about 8 million trees a year</h2>
+        <div class="sub">Fresh Christmas trees exported, million pieces (CN 06042020, available from 2012). Blue bar = your year.</div>
+        <div id="c-trees" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table2"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t3">The border price per tree</h2>
+        <div class="sub">Export value divided by pieces, kr. per tree at the border (not the retail price). Marker = your year.</div>
+        <div id="c-price" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table3"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t4">Where the trees go</h2>
+        <div class="sub">Top destinations of Danish Christmas trees in your year. The ranking flips depending on what you measure.</div>
+        <div class="controls" style="margin:6px 0 10px;padding:0">
+          <div class="control"><label for="ctry">Country</label><select id="ctry"></select></div>
+          <div class="control"><label for="rank">Rank by</label><select id="rank"><option value="pcs">Total trees</option><option value="per100">Trees per 100 inhabitants</option></select></div>
+        </div>
+        <div class="verdict" id="ctry-line" style="min-height:2.6em;margin-bottom:6px"></div>
+        <div id="c-ctry" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table4"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t5">Nearly every tree leaves in November</h2>
+        <div class="sub">Tree exports by calendar month, million pieces: average of 2016-2025 (bars) and your year (line), where monthly data exist.</div>
+        <div id="c-cal" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table5"></div></details>
+      </div>
+    </div>
+
+    <section class="answer" style="margin-top:22px">
+      <div class="q">So, is Denmark a net exporter of Christmas?</div>
+      <h2 id="ans-h">Yes: about <em>+979 mio. kr.</em> in 2025</h2>
+      <p id="ans-p1"></p>
+      <p id="ans-p2"></p>
+    </section>
+
+    <div class="section-label">Going deeper</div>
+    <div class="grid cols-4">
+      <div class="kpi"><div class="label">Exports, all six goods</div><div class="value" id="k1">–</div><div class="note" id="k1n"></div></div>
+      <div class="kpi"><div class="label">Imports, all six goods</div><div class="value" id="k2">–</div><div class="note" id="k2n"></div></div>
+      <div class="kpi"><div class="label">Net per inhabitant</div><div class="value" id="k3">–</div><div class="note" id="k3n"></div></div>
+      <div class="kpi"><div class="label">Trees exported per Dane</div><div class="value" id="k4">–</div><div class="note" id="k4n"></div></div>
+    </div>
+    <section class="card" style="margin-top:18px">
+      <div class="insight" id="in1"></div>
+      <div class="insight" id="in2"></div>
+      <div class="insight" id="in3"></div>
+    </section>
+
+    <div class="section-label">How it works</div>
+    <section class="card method">
+      <h2>Method &amp; data</h2>
+      <p><b>Source:</b> Statistics Denmark <a href="https://www.statbank.dk/KN8Y">StatBank table KN8Y</a> (foreign trade by 8-digit CN code and country, annual) and <a href="https://www.statbank.dk/KN8MEST">KN8MEST</a> (monthly, 2016M01 on), fetched through the open StatBank API. Population for the per-100-inhabitants ranking: World Bank figures via the <a href="https://github.com/datasets/population">datasets/population</a> repository (latest year up to 2025). <code>analysis/build.py</code> regenerates <code>data/trade.json</code>.</p>
+      <p><b>The six goods (CN8):</b> 06042020 fresh Christmas trees, 06042040 fresh conifer branches (pyntegrønt), 94053100 LED tree lights, 94053900 other electric tree lights, 95051010 glass Christmas articles, 95051090 other Christmas articles (excluding glass, candles, tree stands, natural trees and lights). Candles, wrapping paper, food and drink are not included, so this is a stylised <i>Christmas basket</i>, not all Christmas trade.</p>
+      <p><b>What the numbers are:</b> export and import values at the border in DKK (customs value), and pieces where customs record a supplementary unit (only the trees do). "Price per tree" is export value divided by pieces: what the exporter is paid, not what you pay at the lot. Net balance = exports minus imports for the goods you tick. Per-100-inhabitants = pieces / population × 100. Monthly shares use 2016-2025 (complete years).</p>
+      <p><b>Caveats:</b> the tree code only exists from 2012. Trade classified as a Christmas article may not be used at Christmas (tree lights are also sold for gardens and weddings). Part of "other Christmas articles" is re-exported (Denmark both imports and exports roughly the same amount), so that line is trade, not production. France includes Monaco in the source. Imported trees may be re-exported. The balance ignores domestic sales, retail margins, VAT and freight.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+  </main>
+  <script>
+  (async () => {
+    const D = await DS.loadJSON("data/trade.json");
+    const nf = (x, d = 0) => new Intl.NumberFormat("da-DK", { minimumFractionDigits: d, maximumFractionDigits: d }).format(x);
+    const sg = (x, d = 0) => (x >= 0 ? "+" : "−") + nf(Math.abs(x), d);
+    const mio = (x, d = 0) => nf(x / 1e6, d);
+    const Y = D.years, NY = Y.length, IT = D.items, reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const S = { year: Y[NY - 1], on: new Set(IT.map(i => i.id)), country: "Germany", rank: "pcs" };
+    const v = (a, i) => a[i] || 0;
+    const $ = (id) => document.getElementById(id);
+    const tri = IT[0];
+    const chips = $("chips");
+    IT.forEach(it => { const l = document.createElement("label"); l.className = "chip"; l.innerHTML = `<input type="checkbox" value="${it.id}" checked>${it.short}`; chips.appendChild(l); });
+    const ysel = $("year"); Y.slice().reverse().forEach(y => ysel.add(new Option(y, y)));
+    const csel = $("ctry"); D.countries.slice(0, 20).forEach(c => csel.add(new Option(c.name === "France and Monaco" ? "France (incl. Monaco)" : c.name, c.name))); csel.value = S.country;
+
+    const net = (i, ids) => IT.filter(t => ids.has(t.id)).reduce((s, t) => s + v(t.exp_dkk, i) - v(t.imp_dkk, i), 0);
+    const sumd = (i, d, ids) => IT.filter(t => ids.has(t.id)).reduce((s, t) => s + v(t[d + "_dkk"], i), 0);
+    const all = new Set(IT.map(t => t.id));
+    const xi = () => Y.indexOf(S.year);
+    const ctryLabel = (n) => n === "France and Monaco" ? "France" : n;
+    let tw = 0;
+
+    function typeVerdict(msg) {
+      const el = $("verdict"); clearInterval(tw);
+      if (reduced || S.anim) { el.textContent = msg; return; }
+      let k = 0; tw = setInterval(() => { el.textContent = msg.slice(0, ++k); if (k >= msg.length) clearInterval(tw); }, 14);
+    }
+    let lastMsg = "";
+    function renderToy() {
+      const i = xi(), col = DS.colors(), c0 = DS.series(0), c1 = DS.series(1), on = S.on;
+      const n = net(i, on), e = sumd(i, "exp", on), m = sumd(i, "imp", on);
+      $("t1").textContent = on.size === 0 ? "The sleigh is empty. Tick something." : `${S.year}: Denmark ${n >= 0 ? "earns" : "loses"} ${nf(Math.abs(n) / 1e6)} mio. kr. net on ${on.size === 6 ? "Christmas" : "your pick of Christmas goods"}`;
+      $("hero-label").textContent = `Christmas trade balance, ${S.year}`;
+      DS.countUp("hero-net", n / 1e6, x => sg(x) + " mio. kr.", S.anim ? 350 : 600);
+      $("hero-note").textContent = `exports ${mio(e)} − imports ${mio(m)} mio. kr.`;
+      const perDane = n / (S.year === 2025 ? D.dk_pop : D.dk_pop);
+      const names = IT.map(t => t.short);
+      const op = IT.map(t => on.has(t.id) ? 1 : .18);
+      const mk = (d, c, nm) => ({ type: "bar", orientation: "h", y: names, x: IT.map(t => v(t[d + "_dkk"], i) / 1e6), name: nm, marker: { color: c, opacity: op },
+        customdata: IT.map(t => [nf(v(t[d + "_dkk"], i) / 1e6, 1), nf(v(t[d + "_kg"], i) / 1000), t[d + "_pcs"][i] ? nf(t[d + "_pcs"][i]) + " pieces" : "no piece count"]),
+        hovertemplate: "%{y}, " + nm.toLowerCase() + ": %{customdata[0]} mio. kr.<br>%{customdata[1]} tonnes, %{customdata[2]}<extra></extra>" });
+      Plotly.react("bars", [mk("exp", c0, "Exports"), mk("imp", c1, "Imports")],
+        DS.layout({ separators: ",.", barmode: "group", bargap: .35, margin: { l: 110, r: 20, t: 10, b: 50 }, xaxis: { title: "mio. kr. at the border", rangemode: "tozero" }, yaxis: { autorange: "reversed", title: "" }, legend: { orientation: "h", y: 1.1 } }), DS.config);
+      DS.table($("table1"), ["Good", "Exports (mio. kr.)", "Imports (mio. kr.)", "Net (mio. kr.)", "Ticked"],
+        IT.map(t => [t.name, nf((v(t.exp_dkk, i)) / 1e6, 1), nf(v(t.imp_dkk, i) / 1e6, 1), sg((v(t.exp_dkk, i) - v(t.imp_dkk, i)) / 1e6, 1), on.has(t.id) ? "yes" : ""]));
+      let msg;
+      if (!on.size) msg = "An empty sleigh balances perfectly at zero.";
+      else {
+        const pa = IT.filter(t => on.has(t.id)).map(t => [t.short, v(t.exp_dkk, i) - v(t.imp_dkk, i)]).sort((a, b) => b[1] - a[1]);
+        const best = pa[0], worst = pa[pa.length - 1];
+        msg = `That is ${sg(perDane, 0)} kr. for every Dane. ` + (pa.length > 1 ? `Biggest earner: ${best[0].toLowerCase()} (${sg(best[1] / 1e6)} mio.). ${worst[1] < 0 ? `Biggest drain: ${worst[0].toLowerCase()} (${sg(worst[1] / 1e6)} mio.).` : "Nothing in the sleigh loses money."}` : (best[1] < 0 ? `${best[0]} is a net import.` : `${best[0]} is a net export.`));
+      }
+      if (msg !== lastMsg) { lastMsg = msg; typeVerdict(msg); }
+    }
+
+    function renderCharts() {
+      const i = xi(), col = DS.colors(), c0 = DS.series(0), c1 = DS.series(1);
+      // trees per year
+      const pcs = tri.exp_pcs.map(x => x / 1e6), prc = tri.exp_dkk.map((d, k) => d / tri.exp_pcs[k]);
+      const mean = pcs.reduce((a, b) => a + b, 0) / NY;
+      $("t2").textContent = `${nf(pcs[i], 1)} million Christmas trees left Denmark in ${S.year}, ${nf(mean, 1)} million in a typical year`;
+      Plotly.react("c-trees", [{ type: "bar", x: Y, y: pcs, marker: { color: Y.map(y => y === S.year ? c0 : col.text2), opacity: Y.map(y => y === S.year ? 1 : .55) }, name: "Trees exported", hovertemplate: "%{x}: %{y:.2f} million trees<extra></extra>" }],
+        DS.layout({ separators: ",.", bargap: .3, showlegend: false, xaxis: { title: "Year", dtick: 2 }, yaxis: { title: "Million trees", rangemode: "tozero" } }), DS.config);
+      DS.table($("table2"), ["Year", "Trees exported (million)", "Value (mio. kr.)"], Y.map((y, k) => [y, nf(pcs[k], 2), nf(tri.exp_dkk[k] / 1e6, 0)]));
+      const hi = prc.indexOf(Math.max(...prc)), lo = prc.indexOf(Math.min(...prc));
+      $("t3").textContent = `A tree fetched ${nf(prc[i])} kr. at the border in ${S.year}, between ${nf(prc[lo])} (${Y[lo]}) and ${nf(prc[hi])} (${Y[hi]})`;
+      Plotly.react("c-price", [
+        { x: Y, y: prc, mode: "lines", line: { color: c0, width: 2 }, name: "Export price per tree", hovertemplate: "%{x}: %{y:.0f} kr. per tree<extra></extra>" },
+        { x: [S.year], y: [prc[i]], mode: "markers", marker: { size: 11, color: c0, line: { color: col.bg || "#fff", width: 2 } }, name: "Your year", hoverinfo: "skip" }],
+        DS.layout({ separators: ",.", showlegend: false, xaxis: { title: "Year", dtick: 2 }, yaxis: { title: "kr. per tree (nominal)", rangemode: "tozero" } }), DS.config);
+      DS.table($("table3"), ["Year", "Kr. per tree (export value / pieces)"], Y.map((y, k) => [y, nf(prc[k], 1)]));
+
+      // countries
+      const C = D.countries.map(c => ({ name: c.name, pcs: c.pcs[i], dkk: c.dkk[i], pop: c.pop, per100: c.pcs[i] / c.pop * 100 })).filter(c => c.pcs > 0);
+      const metric = S.rank, top = C.slice().sort((a, b) => b[metric] - a[metric]).slice(0, 12);
+      const sel = C.find(c => c.name === S.country);
+      const totalP = tri.exp_pcs[i];
+      $("ctry-line").textContent = sel ? `Danish trees sold in ${ctryLabel(sel.name)}: ${nf(sel.pcs / 1e6, 2)} million (${nf(sel.pcs / totalP * 100)} % of exports), ${nf(sel.per100, 1)} per 100 inhabitants, ${nf(sel.dkk / sel.pcs)} kr. per tree.` : `No trees went to ${ctryLabel(S.country)} in ${S.year}.`;
+      const inTop = top.some(c => c.name === S.country);
+      const rows = inTop || !sel ? top : top.slice(0, 11).concat([sel]);
+      const rev = metric === "pcs" ? "Trees exported, million" : "Trees per 100 inhabitants";
+      $("t4").textContent = metric === "pcs" ? `Germany takes ${nf(C.find(c => c.name === "Germany").pcs / totalP * 100)} % of the trees` : `Per head, ${ctryLabel(top[0].name)} beats everyone, and the big markets drop down the list`;
+      Plotly.react("c-ctry", [{ type: "bar", orientation: "h", y: rows.map(c => ctryLabel(c.name)), x: rows.map(c => metric === "pcs" ? c.pcs / 1e6 : c.per100),
+        marker: { color: rows.map(c => c.name === S.country ? c0 : col.text2), opacity: rows.map(c => c.name === S.country ? 1 : .6) },
+        customdata: rows.map(c => [nf(c.pcs / 1e6, 2), nf(c.per100, 1), nf(c.dkk / c.pcs)]),
+        hovertemplate: "%{y}: %{customdata[0]} million trees, %{customdata[1]} per 100 inhabitants, %{customdata[2]} kr. each<extra></extra>" }],
+        DS.layout({ separators: ",.", bargap: .3, showlegend: false, margin: { l: 90, r: 20, t: 10, b: 50 }, xaxis: { title: rev, rangemode: "tozero" }, yaxis: { autorange: "reversed" } }), DS.config);
+      DS.table($("table4"), ["Country", "Trees (million)", "Per 100 inhabitants", "Kr. per tree"], C.sort((a, b) => b.pcs - a.pcs).map(c => [ctryLabel(c.name), nf(c.pcs / 1e6, 2), nf(c.per100, 1), nf(c.dkk / c.pcs)]));
+
+      // calendar
+      const M = D.monthly, mp = M.items.trees.exp_pcs, ms = M.months;
+      const yrs = []; for (let y = 2016; y <= 2025; y++) yrs.push(y);
+      const bym = (y) => Array.from({ length: 12 }, (_, k) => { const ix = ms.indexOf(`${y}M${String(k + 1).padStart(2, "0")}`); return ix < 0 || mp[ix] == null ? null : mp[ix] / 1e6; });
+      const avg = Array.from({ length: 12 }, (_, k) => yrs.reduce((s, y) => s + (bym(y)[k] || 0), 0) / yrs.length);
+      const tot = avg.reduce((a, b) => a + b, 0), novShare = avg[10] / tot, decShare = avg[11] / tot;
+      const mn = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const yo = S.year >= 2016 ? bym(S.year) : null;
+      $("t5").textContent = `${nf(novShare * 100)} % of tree exports ship in November, ${nf(decShare * 100)} % in December, and almost none in the other ten months`;
+      Plotly.react("c-cal", [
+        { type: "bar", x: mn, y: avg, marker: { color: col.text2, opacity: .6 }, name: "Average 2016-2025", hovertemplate: "%{x}: %{y:.2f} million trees (average)<extra></extra>" },
+        ...(yo ? [{ x: mn, y: yo, mode: "lines+markers", line: { color: c0, width: 2 }, marker: { size: 8, color: c0 }, name: String(S.year), hovertemplate: "%{x} " + S.year + ": %{y:.2f} million trees<extra></extra>" }] : [])],
+        DS.layout({ separators: ",.", bargap: .3, legend: { orientation: "h", y: 1.12 }, xaxis: { title: "Month" }, yaxis: { title: "Million trees", rangemode: "tozero" } }), DS.config);
+      DS.table($("table5"), yo ? ["Month", "Average 2016-2025 (million)", `${S.year} (million)`] : ["Month", "Average 2016-2025 (million)"], mn.map((m, k) => yo ? [m, nf(avg[k], 2), yo[k] == null ? "–" : nf(yo[k], 2)] : [m, nf(avg[k], 2)]));
+      S.novShare = novShare;
+    }
+
+    function renderText() {
+      const i = xi(), n = net(i, all), e = sumd(i, "exp", all), m = sumd(i, "imp", all), y = S.year;
+      const tr = tri.exp_pcs[i], trD = tri.exp_dkk[i];
+      const pa = IT.map(t => [t, v(t.exp_dkk, i) - v(t.imp_dkk, i)]).sort((a, b) => a[1] - b[1]);
+      const leds = ["led", "lamps"].map(id => IT.find(t => t.id === id)), lightNet = leds.reduce((s, t) => s + v(t.exp_dkk, i) - v(t.imp_dkk, i), 0);
+      const tNet = v(tri.exp_dkk, i) - v(tri.imp_dkk, i), share = tNet / n;
+      $("lede-n").textContent = sg(net(Y.length - 1, all) / 1e6) + " mio. kr.";
+      $("ans-h").innerHTML = `${n >= 0 ? "Yes" : "No"}: about <em>${sg(n / 1e6)} mio. kr.</em> in ${y}`;
+      $("ans-p1").innerHTML = `In ${y} Denmark exported <strong>${nf(tr / 1e6, 1)} million Christmas trees</strong> worth ${mio(trD)} mio. kr. (${nf(trD / tr)} kr. each at the border), plus ${mio(v(IT[1].exp_dkk, i))} mio. kr. of pyntegrønt. Across the six goods that is ${mio(e)} mio. kr. out and ${mio(m)} mio. kr. in.`;
+      $("ans-p2").innerHTML = `Trees alone provide ${nf(share * 100)} % of the surplus. Tree lights go the other way (${sg(lightNet / 1e6)} mio. kr.). <b>What would change this:</b> add candles, food and wrapping paper, or count only what Danes consume, and the picture could shift, because this basket is six customs codes, not all of Christmas.`;
+      $("k1").textContent = mio(e) + " mio."; $("k1n").textContent = `kr., ${y}`;
+      $("k2").textContent = mio(m) + " mio."; $("k2n").textContent = `kr., ${y}`;
+      $("k3").textContent = sg(n / D.dk_pop) + " kr."; $("k3n").textContent = `net, per inhabitant (population 2025: ${nf(D.dk_pop / 1e6, 2)} mio.)`;
+      $("k4").textContent = nf(tr / D.dk_pop, 2); $("k4n").textContent = "Christmas trees exported per Dane";
+      $("in1").innerHTML = `<b>Trees pay for everything else.</b> In ${y} the trees' surplus was ${sg(tNet / 1e6)} mio. kr.; the ${IT.length - 1} other goods net ${sg((n - tNet) / 1e6)} mio. kr.`;
+      $("in2").innerHTML = `<b>Denmark imports its lights.</b> LED and other electric tree lights: ${mio(sumd(i, "imp", new Set(["led", "lamps"])))} mio. kr. in, ${mio(sumd(i, "exp", new Set(["led", "lamps"])))} mio. kr. out. Net ${sg(lightNet / 1e6)} mio. kr.`;
+      const oth = IT[5];
+      $("in3").innerHTML = `<b>"Other Christmas articles" is mostly trade, not trade balance.</b> ${mio(v(oth.exp_dkk, i))} mio. kr. leaves and ${mio(v(oth.imp_dkk, i))} mio. kr. arrives in ${y}: Denmark is a hub, not a factory, for that category.`;
+    }
+
+    function renderAll() { renderToy(); renderCharts(); renderText(); }
+    DS.onRender(renderAll);
+
+    chips.addEventListener("change", (e) => { S.on = new Set([...chips.querySelectorAll("input:checked")].map(x => x.value)); renderToy(); });
+    ysel.addEventListener("change", () => { S.year = +ysel.value; renderAll(); });
+    csel.addEventListener("change", () => { S.country = csel.value; renderCharts(); });
+    $("rank").addEventListener("change", () => { S.rank = $("rank").value; renderCharts(); });
+    // delight: load the sleigh one good at a time
+    $("load").addEventListener("click", () => {
+      const boxes = [...chips.querySelectorAll("input")];
+      if (reduced) { boxes.forEach(b => b.checked = true); S.on = new Set(IT.map(t => t.id)); renderToy(); return; }
+      boxes.forEach(b => b.checked = false); S.on = new Set(); S.anim = true; renderToy();
+      $("load").disabled = true;
+      boxes.forEach((b, k) => setTimeout(() => {
+        b.checked = true; S.on = new Set(boxes.filter(x => x.checked).map(x => x.value)); renderToy();
+        if (k === boxes.length - 1) { S.anim = false; $("load").disabled = false; lastMsg = ""; renderToy(); }
+      }, 700 * (k + 1)));
+    });
+    $("year").value = S.year;
+  })();
+  </script>
+</body>
+</html>

@@ -39,7 +39,7 @@ body[data-cat="free"]      { --cat: #5b3fd6; }
     color-scheme: dark;
     --bg: #121110; --surface-1: #1b1a18; --surface-2: #262420; --border: #34312c;
     --ink: #f3efe6; --text-primary: #f3efe6; --text-secondary: #a39d92; --grid: #2b2925; --accent: #338ced;
-    --cat-soft: #2a2622;
+    --cat-soft: #2a2622; --cat: #f3efe6;
     --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
     --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
     --seq-100: #0e3d7e; --seq-300: #1b64be; --seq-450: #338ced; --seq-600: #6aabf1; --seq-700: #b6d5f8;
@@ -54,7 +54,7 @@ body[data-cat="free"]      { --cat: #5b3fd6; }
   color-scheme: dark;
   --bg: #121110; --surface-1: #1b1a18; --surface-2: #262420; --border: #34312c;
   --ink: #f3efe6; --text-primary: #f3efe6; --text-secondary: #a39d92; --grid: #2b2925; --accent: #338ced;
-  --cat-soft: #2a2622;
+  --cat-soft: #2a2622; --cat: #f3efe6;
   --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
   --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
   --seq-100: #0e3d7e; --seq-300: #1b64be; --seq-450: #338ced; --seq-600: #6aabf1; --seq-700: #b6d5f8;

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>When do Danish afternoons actually start getting lighter? · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>.controls .control select{width:100%}
+.toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:22px;align-items:start}
+.toy-side{display:flex;flex-direction:column;gap:14px}
+.toy .kpi.hero-kpi .value{font-size:3.2rem}
+.playrow{display:flex;gap:12px;align-items:center;flex:1;min-width:260px}
+#play{width:44px;height:44px;border-radius:50%;justify-content:center;padding:0;font-size:1rem}
+.date-big{font-family:var(--display);font-size:2.2rem;font-variant-numeric:tabular-nums;line-height:1;color:var(--cat)}
+.verdict{font-family:var(--display);font-style:italic;font-size:1.05rem;min-height:3.9em;color:var(--text-secondary)}
+.clock{position:relative;margin:4px 0 8px}
+.clock .track{position:relative;height:34px;border-radius:17px;background:color-mix(in srgb,var(--ink) 88%,var(--surface-1));overflow:hidden}
+.clock .day{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,color-mix(in srgb,var(--series-4) 55%,var(--surface-1)),var(--series-4) 50%,color-mix(in srgb,var(--series-4) 55%,var(--surface-1)));transition:left .25s,width .25s}
+.clock .sun{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;box-shadow:0 0 12px 3px rgba(255,214,102,.8);transition:left .25s}
+.clock .mark{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed color-mix(in srgb,var(--bg) 75%,transparent)}
+.clock .ticks{position:relative;height:18px;font-family:var(--mono);font-size:.68rem;color:var(--text-secondary)}
+.clock .ticks span{position:absolute;transform:translateX(-50%);top:3px}
+.clock .ticks span:first-child{transform:none}.clock .ticks span:last-child{transform:translateX(-100%)}
+.clock .lbl{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.78rem;color:var(--text-secondary);margin-top:2px;flex-wrap:wrap;gap:6px}
+.clock .lbl b{color:var(--text-primary);font-weight:600}
+@media (prefers-reduced-motion:reduce){.clock .day,.clock .sun{transition:none}}
+.cmp th,.cmp td{white-space:nowrap}
+@media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 16px}.toy .kpi.hero-kpi .value{font-size:2.6rem}}
+</style>
+</head>
+<body data-cat="christmas">
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Danish Christmas / Lyset vender</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/lyset-vender">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Danish Christmas · <span class="badge">Computed (NOAA solar algorithm)</span></div>
+      <h1>When do Danish afternoons actually start <em>getting lighter</em>?</h1>
+      <p class="question">Everyone says "lyset vender" at the winter solstice, but the 15:30 gloom seems to lift earlier. Here is the astronomy for every Danish corner, winter 2026/27.</p>
+      <p class="lede">Earlier than you think: in København the sun stops setting earlier on <strong id="lede-n">14 December</strong>, a week before the solstice, while sunrise keeps creeping later for about a week after it. The toy below shows the same date at its default settings.</p>
+    </section>
+
+    <section class="toy">
+      <div class="controls">
+        <div class="control"><label for="town">Place</label><select id="town"></select></div>
+        <div class="playrow"><button id="play" class="primary" aria-label="Run the winter">▶</button>
+          <div class="control" style="flex:1"><label for="day">Date: <span class="val" id="day-val"></span></label><input type="range" id="day" min="1" max="119" value="46"></div></div>
+        <details class="more-knobs"><summary>More knobs: "when is it light at …?"</summary><div class="controls">
+          <div class="control"><label for="tpm">Afternoon: still light at <span class="val" id="tpm-val"></span></label><input type="range" id="tpm" min="900" max="1020" step="15" value="960"></div>
+          <div class="control"><label for="tam">Morning: already light at <span class="val" id="tam-val"></span></label><input type="range" id="tam" min="420" max="540" step="15" value="480"></div>
+        </div></details>
+      </div>
+      <div class="toy-grid">
+        <div>
+          <h2 id="t1" style="font-size:1.05rem;margin:0 0 4px">Sunset and sunrise through the winter</h2>
+          <div class="sub">Clock time of sunset (top) and sunrise (bottom), 1 Nov to 28 Feb, in local standard time (<span id="zone">CET</span>). Each panel has its own scale. The dashed line is the date you picked; diamonds mark the turning points.</div>
+          <div id="main" class="chart" style="height:430px"></div>
+          <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
+        </div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label">Afternoons stop getting darker</div><div class="value" id="hero-n">–</div><div class="note" id="hero-note"></div></div>
+          <div class="date-big" id="date-big">–</div>
+          <div class="verdict" id="verdict"></div>
+        </div>
+      </div>
+      <div class="clock" aria-label="Daylight bar for the chosen date">
+        <div class="track" id="track"><div class="day" id="cday"></div><div class="mark" id="m16"></div><div class="sun" id="csun"></div></div>
+        <div class="ticks"><span style="left:0">00</span><span style="left:25%">06</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24</span></div>
+        <div class="lbl"><span>Sunrise <b id="c-rise">–</b></span><span>Day length <b id="c-len">–</b></span><span>Sunset <b id="c-set">–</b></span></div>
+      </div>
+      <div class="grid cols-4" style="margin-top:12px">
+        <div class="kpi"><div class="label">Sunset vs yesterday</div><div class="value" id="k-sd">–</div><div class="note" id="k-sdn"></div></div>
+        <div class="kpi"><div class="label">Sunrise vs yesterday</div><div class="value" id="k-rd">–</div><div class="note" id="k-rdn"></div></div>
+        <div class="kpi"><div class="label">Latest sunrise</div><div class="value" id="k-lr">–</div><div class="note" id="k-lrn"></div></div>
+        <div class="kpi"><div class="label">Shortest day</div><div class="value" id="k-sl">–</div><div class="note" id="k-sln"></div></div>
+      </div>
+    </section>
+
+    <div class="section-label">What the astronomy says</div>
+    <div class="grid cols-2">
+      <div class="card span-2">
+        <h2 id="t2">The sunset turns first, the sunrise a fortnight later</h2>
+        <div class="sub">Change from one day to the next, in seconds per day, for the chosen place. Above zero = later than yesterday. Diamonds mark where each line crosses zero.</div>
+        <div id="chg" class="chart" style="height:380px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table2"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t3">Why: the clock-noon drift beats the shrinking day</h2>
+        <div class="sub">Sunset moves by the noon drift plus half the change in day length (sunrise: noon drift minus half). Seconds per day, chosen place.</div>
+        <div id="why" class="chart" style="height:380px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table3"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t4">Latitude buys you minutes of winter daylight</h2>
+        <div class="sub">Day length on the shortest day, 21 December 2026, by place (hours, highlighted = your place).</div>
+        <div id="lat" class="chart" style="height:380px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table4"></div></details>
+      </div>
+    </div>
+
+    <section class="answer">
+      <div class="q">So, when do the afternoons start getting lighter?</div>
+      <h2 id="ans-h">–</h2>
+      <p id="ans-p1"></p>
+      <p id="ans-p2"></p>
+    </section>
+
+    <div class="section-label">Going deeper: every place side by side</div>
+    <div class="card">
+      <h2>Turning points and "light again" dates</h2>
+      <div class="sub" id="cmp-sub"></div>
+      <div id="cmp"></div>
+    </div>
+
+    <section class="card" style="margin-top:22px">
+      <div class="insight"><b>"Lyset vender" is about day length, not about your commute.</b> The day is shortest on 21 December, but day length is only one of two ingredients. The other is the equation of time: around Christmas the sun reaches its highest point about 30 seconds later each day, which pushes sunset later even while the day is still shrinking.</div>
+      <div class="insight"><b>Mornings pay the bill.</b> The same drift that rescues the afternoons delays the sunrise, so the darkest mornings come about a week after the solstice. Danes who dread the dark commute to work are not imagining it.</div>
+      <div class="insight"><b>North Jutland has the shorter day, Lolland-Falster the later turn of the screw.</b> Skagen has noticeably less daylight on 21 December than Gedser, but the turning dates differ by at most a day or two across Denmark.</div>
+    </section>
+
+    <div class="section-label">How it works</div>
+    <section class="card method">
+      <h2>Method &amp; data</h2>
+      <p><b>No data download.</b> Everything is computed with the <a href="https://gml.noaa.gov/grad/solcalc/calcdetails.html">NOAA solar position algorithm</a> (Jean Meeus, <i>Astronomical Algorithms</i>): Julian day, geometric mean longitude and anomaly, equation of centre, apparent longitude, obliquity, declination and equation of time, then the hour angle for the sun at the horizon. Each sunrise and sunset is iterated three times so the sun is evaluated at the moment of the event itself, not at noon. <code>analysis/build.py</code> regenerates <code>data/sun.json</code>.</p>
+      <p><b>Definition:</b> sunrise and sunset are the moments when the upper limb of the sun touches the horizon, i.e. a zenith angle of 90.833° (34′ standard refraction plus 16′ solar radius), at sea level. Local weather, hills and buildings are ignored. Times are local <i>standard</i> time: CET (UTC+1) for Denmark, UTC+0 for Tórshavn and UTC−2 for Nuuk; Danish clocks stay on CET all winter, so no summer-time shift enters Nov to Feb.</p>
+      <p><b>Turning points:</b> "earliest sunset" and "latest sunrise" are the days with the minimum sunset and maximum sunrise clock time in 1 Dec to 20 Jan, found from the daily values (the curves are very flat there, so neighbouring days differ by only seconds). "Shortest day" is the minimum of sunset minus sunrise. "Light again at 16:00" is the first date after the earliest sunset where sunset is at or after the chosen time; "already light at 08:00" is the first date after the latest sunrise where sunrise is at or before it.</p>
+      <p><b>Cross-check:</b> the build script compares the result with the independent PyPI package <code>astral</code> every fifth day for the seven Danish places when it is installed. The worst difference between the two implementations was 0.5 minutes. Small remaining differences in sunrise and sunset (about a minute) come from refraction and horizon definitions, so treat the minute as the precision and the second-level KPIs as the model's own shape rather than what a stopwatch would show.</p>
+      <p><b>Caveats:</b> the equation-of-time decomposition is exact within the model: noon drift = change in solar noon, half-length change = change in half the day length. Places: København 55.68 °N 12.57 °E, Skagen 57.72 / 10.59, Aalborg 57.05 / 9.92, Aarhus 56.16 / 10.21, Odense 55.40 / 10.39, Gedser 54.57 / 11.93, Rønne 55.10 / 14.71, Tórshavn 62.01 / −6.77, Nuuk 64.18 / −51.74 (coordinates are town centres, rounded). Twilight is not modelled: it is "light" from the sun's upper limb, not civil twilight, which adds roughly 40 to 60 minutes of usable light at Danish latitudes.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+  </main>
+  <script>
+  (async () => {
+    const D = await DS.loadJSON("data/sun.json");
+    const N = D.dates.length, MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const dObj = (i) => new Date(D.dates[i] + "T12:00:00");
+    const dshort = (i) => { const d = dObj(i); return d.getDate() + " " + MON[d.getMonth()]; };
+    const dlong = (i) => { const d = dObj(i); return d.getDate() + " " + MON[d.getMonth()] + " " + d.getFullYear(); };
+    const WD = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+    const hm = (m) => { m = Math.round(m); return Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0"); };
+    const hms = (m) => { const s = Math.round(m * 60); return Math.floor(s / 3600) + ":" + String(Math.floor(s / 60) % 60).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+    const dur = (m) => Math.floor(Math.round(m) / 60) + " h " + (Math.round(m) % 60) + " min";
+    const sg = (x) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(0) + " s";
+    const idx = (iso) => D.dates.indexOf(iso);
+    const SOL = idx("2026-12-21"), W0 = idx("2026-12-01"), W1 = idx("2027-01-20");
+    const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const S = { town: 0, day: idx("2026-12-17"), tpm: 960, tam: 480 };
+    const sel = document.getElementById("town");
+    D.towns.forEach((t, i) => sel.insertAdjacentHTML("beforeend", `<option value="${i}">${t.name}</option>`));
+    const T = () => D.towns[S.town];
+    const zoneName = (t) => t.tz === 1 ? "CET, UTC+1" : t.tz === 0 ? "UTC+0" : "UTC−2";
+    const diffs = (a) => a.map((v, i) => i ? (v - a[i - 1]) * 60 : null);   // s/day
+    const tickset = (lo, hi) => { const r = hi - lo, st = r > 120 ? 30 : r > 50 ? 15 : r > 24 ? 10 : 5; const v = []; for (let x = Math.ceil(lo / st) * st; x <= hi; x += st) v.push(x); return { v, t: v.map(hm) }; };
+    function lightAgain() {
+      const t = T(), res = {};
+      const es = idx(t.earliest_sunset), lr = idx(t.latest_sunrise);
+      res.pm = null; res.pmAll = t.set[es] >= S.tpm; res.am = null; res.amAll = t.rise[lr] <= S.tam;
+      for (let i = es; i < N; i++) if (t.set[i] >= S.tpm) { res.pm = i; break; }
+      for (let i = lr; i < N; i++) if (t.rise[i] <= S.tam) { res.am = i; break; }
+      return res;
+    }
+    const txtPm = (r) => r.pmAll ? "light at " + hm(S.tpm) + " all winter" : r.pm == null ? "not before 1 Mar" : dshort(r.pm);
+    const txtAm = (r) => r.amAll ? "light at " + hm(S.tam) + " all winter" : r.am == null ? "not before 1 Mar" : dshort(r.am);
+
+    function render() {
+      const t = T(), col = DS.colors(), c1 = DS.series(0), c2 = DS.series(1), c3 = DS.series(2), i = S.day;
+      const es = idx(t.earliest_sunset), lr = idx(t.latest_sunrise), sd = diffs(t.set), rd = diffs(t.rise), ld = diffs(t.len);
+      const la = lightAgain();
+      document.getElementById("zone").textContent = zoneName(t);
+      // toy text
+      document.getElementById("day-val").textContent = WD[dObj(i).getDay()] + " " + dlong(i);
+      document.getElementById("date-big").textContent = dshort(i);
+      document.getElementById("tpm-val").textContent = hm(S.tpm); document.getElementById("tam-val").textContent = hm(S.tam);
+      document.getElementById("hero-n").textContent = dshort(es);
+      document.getElementById("hero-note").textContent = `${t.name}: sunset ${hm(t.set[es])}, the earliest of the winter. Mornings keep darkening until ${dshort(lr)}.`;
+      const aft = sd[i] > 0.5 ? "The afternoons are already getting lighter." : sd[i] < -0.5 ? "The afternoons are still getting darker." : "The sunset is standing still: this is the turn.";
+      const mor = rd[i] > 0.5 ? "mornings still get darker" : rd[i] < -0.5 ? "mornings are getting lighter" : "the sunrise is standing still";
+      document.getElementById("verdict").textContent = `${dshort(i)} in ${t.name}: sunset ${hm(t.set[i])} (${sg(sd[i])}), sunrise ${hm(t.rise[i])} (${sg(rd[i])}). ${aft} Meanwhile ${mor}.`;
+      // sun clock
+      const cday = document.getElementById("cday");
+      cday.style.left = (t.rise[i] / 14.4) + "%"; cday.style.width = ((t.set[i] - t.rise[i]) / 14.4) + "%";
+      document.getElementById("csun").style.left = (t.noon[i] / 14.4) + "%";
+      document.getElementById("m16").style.left = (S.tpm / 14.4) + "%";
+      document.getElementById("c-rise").textContent = hm(t.rise[i]); document.getElementById("c-set").textContent = hm(t.set[i]); document.getElementById("c-len").textContent = dur(t.len[i]);
+      // KPIs
+      DS.countUp("k-sd", sd[i], x => sg(x), 300); document.getElementById("k-sdn").textContent = "sunset " + hms(t.set[i]);
+      DS.countUp("k-rd", rd[i], x => sg(x), 300); document.getElementById("k-rdn").textContent = "sunrise " + hms(t.rise[i]);
+      document.getElementById("k-lr").textContent = dshort(lr); document.getElementById("k-lrn").textContent = `sunrise ${hm(t.rise[lr])}, ${lr - SOL > 0 ? lr - SOL + " days after" : SOL - lr + " days before"} the solstice`;
+      document.getElementById("k-sl").textContent = dur(t.shortest_len); document.getElementById("k-sln").textContent = `${dshort(idx(t.shortest_day))}; the day grows ${Math.round(t.len[SOL + 14] - t.len[SOL])} min in the next two weeks`;
+
+      // main chart: two stacked panels
+      const xs = D.dates, lo = (a) => Math.min(...a) - 3, hi = (a) => Math.max(...a) + 3;
+      const tsS = tickset(lo(t.set), hi(t.set)), tsR = tickset(lo(t.rise), hi(t.rise));
+      const ax = { zeroline: false };
+      Plotly.react("main", [
+        { x: xs, y: t.set, mode: "lines", line: { color: c1, width: 2 }, name: "Sunset", customdata: t.set.map(hms), hovertemplate: "%{x|%d %b}: sunset %{customdata}<extra></extra>" },
+        { x: [D.dates[es]], y: [t.set[es]], mode: "markers", marker: { symbol: "diamond", size: 11, color: c1, line: { color: col.surface, width: 1 } }, name: "Earliest sunset", hovertemplate: `Earliest sunset ${dshort(es)}: ${hm(t.set[es])}<extra></extra>` },
+        { x: xs, y: t.rise, mode: "lines", line: { color: c2, width: 2 }, name: "Sunrise", xaxis: "x2", yaxis: "y2", customdata: t.rise.map(hms), hovertemplate: "%{x|%d %b}: sunrise %{customdata}<extra></extra>" },
+        { x: [D.dates[lr]], y: [t.rise[lr]], mode: "markers", marker: { symbol: "diamond", size: 11, color: c2, line: { color: col.surface, width: 1 } }, name: "Latest sunrise", xaxis: "x2", yaxis: "y2", hovertemplate: `Latest sunrise ${dshort(lr)}: ${hm(t.rise[lr])}<extra></extra>` },
+        { x: [D.dates[i]], y: [t.set[i]], mode: "markers", marker: { size: 11, color: col.text, line: { color: col.surface, width: 2 } }, showlegend: false, hoverinfo: "skip" },
+        { x: [D.dates[i]], y: [t.rise[i]], mode: "markers", marker: { size: 11, color: col.text, line: { color: col.surface, width: 2 } }, xaxis: "x2", yaxis: "y2", showlegend: false, hoverinfo: "skip" }],
+        DS.layout({ margin: { l: 56, r: 14, t: 24, b: 40 }, hovermode: "x",
+          xaxis: { ...ax, domain: [0, 1], anchor: "y", showticklabels: false, type: "date", range: [D.dates[0], D.dates[N - 1]] },
+          xaxis2: { ...ax, domain: [0, 1], anchor: "y2", type: "date", tickformat: "%d %b", range: [D.dates[0], D.dates[N - 1]], gridcolor: col.grid },
+          yaxis: { domain: [0.56, 1], title: "Sunset", tickvals: tsS.v, ticktext: tsS.t, range: [lo(t.set), hi(t.set)] },
+          yaxis2: { domain: [0, 0.44], title: "Sunrise", tickvals: tsR.v, ticktext: tsR.t, range: [lo(t.rise), hi(t.rise)], anchor: "x2", gridcolor: col.grid, zerolinecolor: col.border, linecolor: col.border },
+          legend: { orientation: "h", y: 1.1, x: 0 },
+          shapes: [{ type: "line", xref: "x", yref: "paper", x0: D.dates[i], x1: D.dates[i], y0: 0, y1: 1, line: { color: col.text2, width: 1.5, dash: "dash" } },
+                   { type: "line", xref: "x", yref: "paper", x0: D.dates[SOL], x1: D.dates[SOL], y0: 0, y1: 1, line: { color: col.border, width: 1, dash: "dot" } }],
+          annotations: [{ x: D.dates[SOL], y: 1.04, xref: "x", yref: "paper", text: "solstice", showarrow: false, font: { size: 10, color: col.text2 } }] }), DS.config);
+      const rows = []; for (let k = W0; k <= W1; k++) rows.push([dshort(k), hms(t.set[k]), sg(sd[k]), hms(t.rise[k]), sg(rd[k]), dur(t.len[k])]);
+      DS.table(document.getElementById("table1"), ["Date", "Sunset", "vs yesterday", "Sunrise", "vs yesterday", "Day length"], rows);
+
+      // change chart
+      const xr = D.dates.slice(W0, W1 + 1), sl = (a) => a.slice(W0, W1 + 1);
+      document.getElementById("t2").textContent = `In ${t.name} the sunset turns on ${dshort(es)} and the sunrise on ${dshort(lr)}`;
+      Plotly.react("chg", [
+        { x: xr, y: sl(sd), mode: "lines", line: { color: c1, width: 2 }, name: "Sunset", hovertemplate: "%{x|%d %b}: sunset %{y:+.0f} s vs yesterday<extra></extra>" },
+        { x: xr, y: sl(rd), mode: "lines", line: { color: c2, width: 2 }, name: "Sunrise", hovertemplate: "%{x|%d %b}: sunrise %{y:+.0f} s vs yesterday<extra></extra>" },
+        { x: xr, y: sl(ld), mode: "lines", line: { color: c3, width: 2, dash: "dot" }, name: "Day length", hovertemplate: "%{x|%d %b}: day length %{y:+.0f} s vs yesterday<extra></extra>" },
+        { x: [D.dates[es], D.dates[lr]], y: [0, 0], mode: "markers", marker: { symbol: "diamond", size: 12, color: [c1, c2], line: { color: col.surface, width: 1 } }, name: "Turning points", hovertemplate: "Turn: %{x|%d %b}<extra></extra>" }],
+        DS.layout({ xaxis: { title: "Date (2026/27)", type: "date", tickformat: "%d %b" }, yaxis: { title: "Change vs previous day (s)", zeroline: true, zerolinecolor: col.text2, zerolinewidth: 1.5 } }), DS.config);
+      DS.table(document.getElementById("table2"), ["Date", "Sunset change (s)", "Sunrise change (s)", "Day length change (s)"], xr.map((_, k) => [dshort(W0 + k), sd[W0 + k].toFixed(0), rd[W0 + k].toFixed(0), ld[W0 + k].toFixed(0)]));
+
+      // why: decomposition
+      const nd = diffs(t.noon), hl = ld.map(v => v == null ? null : v / 2);
+      document.getElementById("t3").textContent = `Around Christmas the sun is ${Math.round(nd[SOL + 4])} s later each day on the clock, which beats the shrinking day`;
+      Plotly.react("why", [
+        { x: xr, y: sl(nd), mode: "lines", line: { color: c3, width: 2 }, name: "Solar-noon drift", hovertemplate: "%{x|%d %b}: noon %{y:+.0f} s/day<extra></extra>" },
+        { x: xr, y: sl(hl), mode: "lines", line: { color: c1, width: 2, dash: "dot" }, name: "Half the day-length change", hovertemplate: "%{x|%d %b}: half-length %{y:+.0f} s/day<extra></extra>" }],
+        DS.layout({ xaxis: { title: "Date (2026/27)", type: "date", tickformat: "%d %b" }, yaxis: { title: "Seconds per day", zeroline: true, zerolinecolor: col.text2, zerolinewidth: 1.5 } }), DS.config);
+      DS.table(document.getElementById("table3"), ["Date", "Noon drift (s/day)", "Half day-length change (s/day)", "Sunset change (s/day)", "Sunrise change (s/day)"], xr.map((_, k) => { const j = W0 + k; return [dshort(j), nd[j].toFixed(1), hl[j].toFixed(1), sd[j].toFixed(1), rd[j].toFixed(1)]; }));
+
+      // latitude bars
+      const order = D.towns.map((x, k) => k).sort((a, b) => D.towns[a].lat - D.towns[b].lat);
+      const lens = order.map(k => D.towns[k].len[SOL] / 60);
+      const skagen = D.towns.find(x => x.name === "Skagen"), gedser = D.towns.find(x => x.name === "Gedser");
+      document.getElementById("t4").textContent = `Skagen gets ${Math.round(gedser.len[SOL] - skagen.len[SOL])} minutes less daylight than Gedser, Nuuk barely ${(D.towns.find(x => x.name === "Nuuk").len[SOL] / 60).toFixed(0)} hours`;
+      Plotly.react("lat", [{ type: "bar", orientation: "h", y: order.map(k => D.towns[k].name), x: lens, marker: { color: order.map(k => k === S.town ? c1 : col.text2), opacity: 1 }, customdata: order.map(k => dur(D.towns[k].len[SOL])), hovertemplate: "%{y}: %{customdata}<extra></extra>", text: order.map(k => dur(D.towns[k].len[SOL])), textposition: "outside", cliponaxis: false }],
+        DS.layout({ margin: { l: 120, r: 80, t: 10, b: 44 }, bargap: .3, xaxis: { title: "Daylight on 21 December (hours)", range: [0, 9] }, yaxis: { automargin: true }, showlegend: false }), DS.config);
+      DS.table(document.getElementById("table4"), ["Place", "Latitude (°N)", "Day length 21 Dec"], order.map(k => [D.towns[k].name, D.towns[k].lat.toFixed(2), dur(D.towns[k].len[SOL])]));
+
+      // answer
+      document.getElementById("ans-h").innerHTML = `In ${t.name}, from ${dshort(es)}: ${SOL - es} days before the solstice`;
+      document.getElementById("ans-p1").innerHTML = `The sun sets earliest on <strong>${dshort(es)}</strong> (${hm(t.set[es])}); after that every afternoon is a few seconds longer. The shortest day is ${dshort(idx(t.shortest_day))} at <strong>${dur(t.shortest_len)}</strong>, but the <em>sunrise</em> does not turn until <strong>${dshort(lr)}</strong> (${hm(t.rise[lr])}), ${lr - SOL} days later. Light at ${hm(S.tpm)} returns: <strong>${txtPm(la)}</strong>; light at ${hm(S.tam)} in the morning: <strong>${txtAm(la)}</strong>.`;
+      document.getElementById("ans-p2").innerHTML = `What would change this: the exact dates move by a day with place and with how "sunset" is defined, because the curves are almost flat for about a week around each turn. Other places in the table below turn within one or two days of each other in Denmark; the Faroes and Greenland are later (${D.towns.filter(x => x.cc !== "DK").map(x => x.name + " " + dshort(idx(x.earliest_sunset))).join(", ")}).`;
+
+      // comparison table
+      const r0 = S.tpm, rows2 = D.towns.map((x, k) => {
+        const old = S.town; S.town = k; const l = lightAgain(); S.town = old;
+        return [x.name + (k === S.town ? " ◂" : ""), dshort(idx(x.earliest_sunset)) + " (" + hm(x.set[idx(x.earliest_sunset)]) + ")", dshort(idx(x.latest_sunrise)) + " (" + hm(x.rise[idx(x.latest_sunrise)]) + ")", dur(x.shortest_len), txtPm(l), txtAm(l)];
+      });
+      document.getElementById("cmp-sub").textContent = `Winter 2026/27, local standard time. Last two columns follow the two sliders under "More knobs" (${hm(S.tpm)} in the afternoon, ${hm(S.tam)} in the morning).`;
+      DS.table(document.getElementById("cmp"), ["Place", "Earliest sunset", "Latest sunrise", "Shortest day", "Sunset ≥ " + hm(S.tpm), "Sunrise ≤ " + hm(S.tam)], rows2);
+      document.querySelectorAll("#cmp table").forEach(x => x.classList.add("cmp"));
+    }
+    const go = () => DS.onRender(render, "main");
+    sel.addEventListener("change", () => { S.town = +sel.value; go(); });
+    DS.bind("day", v => { S.day = +v; go(); }, v => WD[dObj(+v).getDay()] + " " + dlong(+v));
+    DS.bind("tpm", v => { S.tpm = +v; go(); }, v => hm(+v));
+    DS.bind("tam", v => { S.tam = +v; go(); }, v => hm(+v));
+    // delight: run the whole winter
+    const playBtn = document.getElementById("play"), dayEl = document.getElementById("day");
+    let timer = null;
+    const stop = () => { clearInterval(timer); timer = null; playBtn.textContent = "▶"; playBtn.setAttribute("aria-label", "Run the winter"); };
+    playBtn.addEventListener("click", () => {
+      if (timer) return stop();
+      playBtn.textContent = "⏸"; playBtn.setAttribute("aria-label", "Pause");
+      if (S.day >= N - 1) S.day = 1;
+      const step = reduced() ? 7 : 1;
+      timer = setInterval(() => {
+        S.day = Math.min(N - 1, S.day + step); dayEl.value = S.day; document.getElementById("day-val").textContent = WD[dObj(S.day).getDay()] + " " + dlong(S.day);
+        go(); if (S.day >= N - 1) stop();
+      }, reduced() ? 500 : 90);
+    });
+    document.getElementById("lede-n").textContent = (() => { const d = D.towns[0].earliest_sunset; const k = idx(d); return dObj(k).getDate() + " December"; })();
+    go();
+  })();
+  </script>
+</body>
+</html>
