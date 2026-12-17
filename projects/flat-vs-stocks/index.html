@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Would a Copenhagen flat have beaten Danish stocks? · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>
+.controls .control select{width:100%}
+.toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:22px;align-items:start}
+.toy-side{display:flex;flex-direction:column;gap:14px}
+.toy .kpi.hero-kpi .value{font-size:3.2rem}
+.verdict{font-family:var(--display);font-style:italic;font-size:1.05rem;min-height:3.6em;color:var(--text-secondary)}
+.dicerow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#dice{height:44px;border-radius:99px;padding:0 18px;justify-content:center;font-size:.95rem}
+#dice .face{display:inline-block}
+#dice.rolling .face{animation:roll .5s linear infinite}
+@keyframes roll{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#dice.rolling .face{animation:none}}
+#tally{font-family:var(--mono);font-size:.74rem;color:var(--text-secondary)}
+#roll-note{font-family:var(--mono);font-size:.74rem;color:var(--text-secondary);min-height:1.3em;flex-basis:100%}
+.warn{font-family:var(--mono);font-size:.78rem;color:var(--text-secondary)}
+@media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 16px}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Finance / Would a Copenhagen flat have beaten Danish stocks?</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/flat-vs-stocks">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Finance · <span class="badge real">Real data (Statistics Denmark)</span></div>
+      <h1>Would a Copenhagen <em>flat</em> have beaten Danish stocks?</h1>
+      <p class="question">Everyone knows a Copenhagen flat rose about 15× since 1992. Here it is raced against the Danish stock market, after inflation, from any start date you pick.</p>
+      <p class="lede">Barely, and only on price: a Copenhagen flat bought in Q1 1996 finished <strong id="lede-n">7 %</strong> ahead of the OMXC price index in real terms, and the toy below gives the same number at its default settings.</p>
+    </section>
+
+    <section class="toy">
+      <div class="controls">
+        <div class="control"><label for="area">Where</label><select id="area"></select></div>
+        <div class="control"><label for="typ">What you buy</label><select id="typ"><option value="flat">Owner-occupied flat</option><option value="house">One-family house</option><option value="cottage">Sommerhus (weekend cottage)</option></select></div>
+        <div class="control"><label for="buy">Buy in <span class="val" id="buy-val"></span></label><input type="range" id="buy" min="0" max="100" value="0"></div>
+        <div class="control"><label for="sell">Sell in <span class="val" id="sell-val"></span></label><input type="range" id="sell" min="4" max="100" value="100"></div>
+        <div class="control"><label for="ltv">Financed by realkredit loan <span class="val" id="ltv-val"></span></label><input type="range" id="ltv" min="0" max="80" step="10" value="0"></div>
+        <details class="more-knobs"><summary>More knobs (assumptions)</summary><div class="controls">
+          <div class="control"><label for="rate">Loan interest, fixed <span class="val" id="rate-val"></span></label><input type="range" id="rate" min="1" max="8" step="0.5" value="4"></div>
+          <div class="control"><label for="rent">Rent saved, net of upkeep <span class="val" id="rent-val"></span> of the price a year</label><input type="range" id="rent" min="0" max="5" step="0.5" value="0"></div>
+          <div class="control"><label for="div">Stock dividends reinvested <span class="val" id="div-val"></span> a year</label><input type="range" id="div" min="0" max="4" step="0.5" value="0"></div>
+        </div></details>
+      </div>
+      <div class="toy-grid">
+        <div>
+          <h2 id="t1" style="font-size:1.05rem;margin:0 0 4px">The race</h2>
+          <div class="sub">Value of 100 kr. put in on the buy date, nominal kroner. The grey line is consumer prices: whoever stays above it grew richer in real terms.</div>
+          <div id="race" class="chart" style="height:380px"></div>
+          <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
+        </div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label" id="hk-label">Flat's real lead over stocks</div><div class="value" id="hero">–</div><div class="note" id="hero-note"></div></div>
+          <div class="verdict" id="verdict"></div>
+          <div class="dicerow"><button id="dice" class="primary" aria-label="Roll a random buyer"><span class="face">🎲</span> Random buyer</button><span id="tally"></span><span id="roll-note" aria-live="polite"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-label">What the data says</div>
+    <div class="grid cols-2">
+      <div class="card">
+        <h2 id="t2">Heatmap</h2>
+        <div class="sub" id="sub2">Each cell is one buyer: start year (y, bought in Q1) and years held (x). Blue = the property ended ahead of stocks in real terms, red = stocks ahead. Uses your area, type, loan and assumptions.</div>
+        <div id="heat" class="chart" style="height:430px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table2"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t3">Ranking</h2>
+        <div class="sub">Unlevered real price growth over your buy-to-sell window for your property type (x, multiple of the starting price). The dashed line is the OMXC price index over the same window; 1× means no real growth.</div>
+        <div id="rank" class="chart" style="height:430px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table3"></div></details>
+      </div>
+    </div>
+
+    <section class="answer">
+      <div class="q">So, would a Copenhagen flat have beaten Danish stocks?</div>
+      <h2 id="ans-h">–</h2>
+      <p id="ans-p1"></p>
+      <p id="ans-p2"></p>
+      <p id="ans-p3"></p>
+    </section>
+
+    <div class="section-label">Going deeper</div>
+    <div class="grid cols-4">
+      <div class="kpi"><div class="label">Property, real multiple</div><div class="value" id="k1">–</div><div class="note" id="k1n"></div></div>
+      <div class="kpi"><div class="label">Stocks, real multiple</div><div class="value" id="k2">–</div><div class="note" id="k2n"></div></div>
+      <div class="kpi"><div class="label">Property, real return a year</div><div class="value" id="k3">–</div><div class="note" id="k3n"></div></div>
+      <div class="kpi"><div class="label">Stocks, real return a year</div><div class="value" id="k4">–</div><div class="note" id="k4n"></div></div>
+    </div>
+    <section class="card" style="margin-top:18px">
+      <div class="insight"><b>The famous 15× is mostly inflation and the 1990s.</b> The Copenhagen flat index rose 15,2× in kroner from 1992Q1 to 2026Q2, but Danish consumer prices nearly doubled over the same period (about 1,9×), so the real gain is closer to 8×.</div>
+      <div class="insight"><b>Outside Copenhagen, stocks won easily.</b> Starting in 1996, the price of a typical Danish house grew about 2× after inflation and the stock index about 7×. The flat result is a Copenhagen result, not a Danish one.</div>
+      <div class="insight"><b>Leverage is the whole story of why housing feels like a winner.</b> The loan is fixed in kroner, so inflation shrinks it and the equity multiple balloons. The same lever made 2006 to 2012 buyers lose all of their equity: try buying in 2006Q1 with 80 % financing.</div>
+    </section>
+
+    <div class="section-label">How it works</div>
+    <section class="card method">
+      <h2>Method &amp; data</h2>
+      <p><b>Sources (Statistics Denmark StatBank API, fetched by <code>analysis/build.py</code>):</b> <a href="https://www.statbank.dk/EJ56">EJ56</a> (price index for sold owner-occupied flats, one-family houses and weekend cottages, quarterly 1992Q1 to 2026Q2, 17 areas); <a href="https://www.statbank.dk/MPK13">MPK13</a> (OMXC all-share price index, end 1995 = 100, monthly, end of the quarter's last month used); <a href="https://www.statbank.dk/PRIS113">PRIS113</a> chained to <a href="https://www.statbank.dk/PRIS01">PRIS01</a> for 2026 (consumer price index, quarterly average of monthly values).</p>
+      <p><b>Calculation:</b> real multiple = (nominal wealth at sale ÷ equity put in) ÷ (CPI at sale ÷ CPI at purchase). Property wealth = price at sale − loan − cumulative interest + cumulative rent saved. The loan is interest-only at your fixed rate, paid out of pocket, with no amortisation, fees, tax relief or stamp duty. Stock wealth = index growth × (1 + dividend yield)<sup>years</sup>. The lead is property multiple ÷ stock multiple − 1.</p>
+      <p><b>Honest caveats:</b> the default compares prices with prices. OMXC is a price index without dividends, and the property index has no rent. Both are left out at the default on purpose. Dividends (roughly 2 % a year is a common assumption, not a number from the data) would favour stocks a lot; rent saved would favour the flat. Use the knobs and see. Property indices are quality-adjusted sold-price indices for a whole area, not your specific flat. Property transactions have fees (about 1 to 2 % of the price including agent and registration costs, not modelled) and an unsold flat cannot be sold in a day. Some series are missing: weekend cottages in the cities and flats on Bornholm have no data. Stocks are Danish equities only, in kroner.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+  </main>
+  <script>
+  (async () => {
+    const D = await DS.loadJSON("data/flat.json");
+    const Q = D.quarters, N = Q.length, I0 = Q.indexOf("1996Q1");     // stock index starts 1996Q1
+    const nf = (x, d = 0) => x.toLocaleString("da-DK", { minimumFractionDigits: d, maximumFractionDigits: d });
+    const pc = (x, d = 0) => nf(x * 100, d) + " %";
+    const mx = (x) => nf(x, x < 10 ? 1 : 0) + "×";
+    const $ = (id) => document.getElementById(id);
+    const NAMES = { "All Denmark": "All of Denmark", "Byen København": "Copenhagen city" };
+    const nm = (a) => NAMES[a] || a;
+    const AREAS = Object.keys(D.prop), PROV = AREAS.filter(a => !a.startsWith("Region "));
+    const TN = { flat: ["flat", "flats"], house: ["house", "houses"], cottage: ["cottage", "cottages"] };
+    const S = { area: "Byen København", typ: "flat", b: 0, s: N - I0 - 1, ltv: 0, rate: 4, rent: 0, div: 0, rolls: 0, flatWins: 0 };
+    const qi = (k) => I0 + k, ql = (k) => Q[qi(k)];     // slider index -> quarter
+    const sel = $("area");
+    sel.innerHTML = `<optgroup label="Country and provinces">${PROV.map(a => `<option value="${a}">${nm(a)}</option>`).join("")}</optgroup><optgroup label="Regions">${AREAS.filter(a => a.startsWith("Region ")).map(a => `<option value="${a}">${a}</option>`).join("")}</optgroup>`;
+    sel.value = S.area;
+    $("buy").max = N - I0 - 5; $("sell").min = 4; $("sell").max = N - I0 - 1; $("sell").value = S.s;
+
+    // core model: returns real/nominal multiples and the equity paths between buy and sell (indices into Q)
+    function sim(area, typ, ib, is, ltv, rate, rent, div) {
+      const p = D.prop[area][typ];
+      if (p[ib] == null || p[is] == null) return null;
+      const L = ltv * p[ib], E = p[ib] - L; let cum = 0; const path = [100], stock = [100], cpi = [100];
+      for (let i = ib + 1; i <= is; i++) {
+        const pi = p[i] == null ? p[i - 1] : p[i];
+        cum += -L * rate / 4 + pi * rent / 4;
+        path.push(100 * (pi - L + cum) / E);
+        stock.push(100 * D.stock[i] / D.stock[ib] * Math.pow(1 + div, (i - ib) / 4));
+        cpi.push(100 * D.cpi[i] / D.cpi[ib]);
+      }
+      const infl = D.cpi[is] / D.cpi[ib], yrs = (is - ib) / 4;
+      const pm = path[path.length - 1] / 100, sm = stock[stock.length - 1] / 100;
+      return { pm, sm, preal: pm / infl, sreal: sm / infl, lead: pm / sm - 1, infl, yrs, path, stock, cpi, E, L };
+    }
+    const cur = (o = {}) => { const s = { ...S, ...o }; return sim(s.area, s.typ, qi(s.b), qi(s.s), s.ltv / 100, s.rate / 100, s.rent / 100, s.div / 100); };
+    const ann = (m, y) => m > 0 ? Math.pow(m, 1 / y) - 1 : NaN;
+    const nmFull = () => `${nm(S.area)} ${TN[S.typ][1]}`;
+
+    function render() {
+      const col = DS.colors(), c0 = DS.series(0), c1 = DS.series(1), r = cur();
+      $("buy-val").textContent = ql(S.b); $("sell-val").textContent = ql(S.s); $("ltv-val").textContent = S.ltv + " %";
+      $("rate-val").textContent = nf(S.rate, 1) + " %"; $("rent-val").textContent = nf(S.rent, 1) + " %"; $("div-val").textContent = nf(S.div, 1) + " %";
+      $("hk-label").textContent = S.typ === "flat" ? "Flat's real lead over stocks" : `${TN[S.typ][0][0].toUpperCase() + TN[S.typ][0].slice(1)}'s real lead over stocks`;
+      if (!r) {
+        ["hero", "k1", "k2", "k3", "k4"].forEach(i => $(i).textContent = "–");
+        $("hero-note").textContent = ""; $("verdict").textContent = `Statistics Denmark has no ${TN[S.typ][0]} index for ${nm(S.area)} in this window. Pick another place or type, or a later buy date.`;
+        $("t1").textContent = "No data for this combination"; $("race").innerHTML = ""; $("table1").innerHTML = "";
+        $("heat").innerHTML = ""; $("rank").innerHTML = "";
+        $("ans-h").textContent = "No data for this choice"; $("ans-p1").textContent = $("verdict").textContent; $("ans-p2").textContent = ""; $("ans-p3").textContent = "";
+        return;
+      }
+      const stk = r.pm > 0 ? pc(r.sm / r.pm - 1) : "the whole equity", lead = r.lead, ahead = lead >= 0, who = TN[S.typ][0];
+      DS.countUp("hero", lead * 100, x => (x >= 0 ? "+" : "−") + nf(Math.abs(x), 0) + " %", 500);
+      $("hero-note").textContent = ahead ? `${who} ahead of OMXC` : "OMXC ahead of the " + who;
+      $("lede-n").textContent = (D.__ledeSet ? $("lede-n").textContent : pc(lead));
+      D.__ledeSet = true;
+      $("verdict").textContent = `${nmFull()}, ${ql(S.b)} to ${ql(S.s)}: ${mx(r.preal)} in real terms against ${mx(r.sreal)} for Danish stocks, so the ${ahead ? who : "stock index"} wins by ${(ahead ? pc(lead) : stk)}.`;
+      DS.countUp("k1", r.preal, x => nf(x, 1) + "×"); $("k1n").textContent = `${nf(r.pm, 1)}× in kroner, ${nf(r.infl, 2)}× prices`;
+      DS.countUp("k2", r.sreal, x => nf(x, 1) + "×"); $("k2n").textContent = `${nf(r.sm, 1)}× in kroner`;
+      const pa = ann(r.preal, r.yrs), sa = ann(r.sreal, r.yrs);
+      $("k3").textContent = isFinite(pa) ? nf(pa * 100, 1) + " %" : "wiped out"; $("k3n").textContent = `over ${nf(r.yrs, 2)} years`;
+      $("k4").textContent = nf(sa * 100, 1) + " %"; $("k4n").textContent = `over ${nf(r.yrs, 2)} years`;
+
+      // race chart
+      const x = Q.slice(qi(S.b), qi(S.s) + 1), lev = S.ltv > 0 ? ` financed ${S.ltv} %` : "";
+      $("t1").textContent = `${ahead ? nmFull() + lev : "Danish stocks"} finished ${(ahead ? pc(lead) : stk)} ahead in real terms`;
+      Plotly.react("race", [
+        { x, y: r.path, mode: "lines", line: { color: c0, width: 2 }, name: nmFull() + lev, hovertemplate: "%{x}: %{y:.0f}<extra>" + who + "</extra>" },
+        { x, y: r.stock, mode: "lines", line: { color: c1, width: 2 }, name: "OMXC" + (S.div ? ` + ${nf(S.div, 1)} % dividends` : " (price)"), hovertemplate: "%{x}: %{y:.0f}<extra>OMXC</extra>" },
+        { x, y: r.cpi, mode: "lines", line: { color: col.text2, width: 2, dash: "dot" }, name: "Consumer prices", hovertemplate: "%{x}: %{y:.0f}<extra>CPI</extra>" }],
+        DS.layout({ xaxis: { title: "Quarter", nticks: 8 }, yaxis: { title: "Value of 100 kr. (nominal)", rangemode: "tozero" } }), DS.config);
+      const step = Math.max(1, Math.floor(x.length / 40));
+      DS.table($("table1"), ["Quarter", who + " index", "Stocks index", "Prices index"], x.map((q, i) => [q, nf(r.path[i], 0), nf(r.stock[i], 0), nf(r.cpi[i], 0)]).filter((_, i) => i % step === 0 || i === x.length - 1));
+
+      // heatmap: start year x years held
+      const ys = [], hs = Array.from({ length: 30 }, (_, i) => i + 1), z = [], text = [];
+      let nW = 0, nT = 0;
+      for (let y = 1996; y <= 2025; y++) {
+        const ib = Q.indexOf(y + "Q1"); const row = [], trow = [];
+        hs.forEach(h => {
+          const is = ib + h * 4, c = is < N ? sim(S.area, S.typ, ib, is, S.ltv / 100, S.rate / 100, S.rent / 100, S.div / 100) : null;
+          if (c) { row.push(c.pm > 0 ? Math.max(-2, Math.log(c.pm / c.sm)) : -2); trow.push(`Bought ${y}Q1, held ${h} y<br>${who} ${mx(c.preal)} vs stocks ${mx(c.sreal)} (real)`); if (h >= 5) { nT++; if (c.lead > 0) nW++; } }
+          else { row.push(null); trow.push(""); }
+        });
+        ys.push(y); z.push(row); text.push(trow);
+      }
+      const zmax = Math.max(0.3, ...z.flat().filter(v => v != null).map(Math.abs)), dv = col.div;
+      $("t2").textContent = nT ? `${nmFull()} beat stocks in ${pc(nW / nT)} of ${nT} holding periods of 5 years or more` : "No holding periods with data";
+      const hx = [], hy = []; if ((S.s - S.b) % 4 === 0) { /* current choice marker */ }
+      const by = parseInt(Q[qi(S.b)]), hold = (S.s - S.b) / 4;
+      Plotly.react("heat", [
+        { type: "heatmap", x: hs, y: ys, z, text, hovertemplate: "%{text}<extra></extra>", zmin: -zmax, zmax, zmid: 0, xgap: 1, ygap: 1,
+          colorscale: [[0, dv[0]], [.5, dv[1]], [1, dv[2]]], colorbar: { thickness: 12, len: .8, tickvals: [-zmax * .8, 0, zmax * .8], ticktext: ["stocks win", "tie", S.typ + " wins"] } },
+        { x: [Math.min(30, Math.max(1, hold))], y: [Math.max(1996, by)], mode: "markers", marker: { size: 12, symbol: "diamond", color: col.text, line: { color: col.surface, width: 2 } }, name: "your pick", hovertemplate: "Your pick (rounded): " + ql(S.b) + " to " + ql(S.s) + "<extra></extra>", showlegend: false }],
+        DS.layout({ xaxis: { title: "Years held", dtick: 5, range: [.5, 30.5] }, yaxis: { title: "Bought in (Q1 of year)", autorange: "reversed", dtick: 5 }, legend: { y: 1.08 } }), DS.config);
+      DS.table($("table2"), ["Bought", ...[1, 5, 10, 15, 20, 25].map(h => h + " y held")], ys.filter((_, i) => i % 3 === 0).map((y, k) => [y, ...[1, 5, 10, 15, 20, 25].map(h => { const v = z[ys.indexOf(y)][h - 1]; return v == null ? "–" : (v >= 0 ? "property " : "stocks ") + pc(Math.abs(Math.exp(v) - 1)); })]));
+
+      // ranking of areas
+      const ib = qi(S.b), is = qi(S.s), rows = [];
+      AREAS.forEach(a => { if (!a.startsWith("Region ") || a === S.area) { const c = sim(a, S.typ, ib, is, 0, 0, 0, 0); if (c) rows.push({ a, v: c.preal }); } });
+      rows.sort((p, q) => p.v - q.v);
+      const sreal = r.sreal / Math.pow(1 + S.div / 100, r.yrs);   // price-only OMXC reference
+      const top = rows.length ? rows[rows.length - 1] : null, nBeat = rows.filter(w => w.v > sreal).length;
+      $("t3").textContent = rows.length ? `${nBeat} of ${rows.length} areas' ${TN[S.typ][1]} beat stocks on price alone` : "No area has data here";
+      Plotly.react("rank", [
+        { type: "bar", orientation: "h", y: rows.map(w => nm(w.a)), x: rows.map(w => w.v), marker: { color: rows.map(w => w.a === S.area ? c0 : col.text2), opacity: 1 }, hovertemplate: "%{y}: %{x:.2f}× real<extra></extra>", showlegend: false, cliponaxis: false }],
+        DS.layout({ margin: { l: 130 }, xaxis: { title: "Real price multiple", rangemode: "tozero" }, yaxis: { automargin: true, tickfont: { size: 11 } },
+          shapes: [{ type: "line", xref: "x", yref: "paper", x0: sreal, x1: sreal, y0: 0, y1: 1, line: { color: c1, width: 2, dash: "dash" } }, { type: "line", xref: "x", yref: "paper", x0: 1, x1: 1, y0: 0, y1: 1, line: { color: col.text2, width: 1 } }],
+          annotations: [{ xref: "x", yref: "paper", x: sreal, y: 0, yanchor: "bottom", xanchor: "left", xshift: 6, text: "OMXC " + mx(sreal), showarrow: false, font: { color: c1 } }] }), DS.config);
+      DS.table($("table3"), ["Area", "Real price multiple"], rows.slice().reverse().map(w => [nm(w.a), nf(w.v, 2) + "×"]));
+
+      // answer card
+      const alt = (o) => { const c = cur(o); return c ? c.lead : null; };
+      const wd = alt({ div: 2 }), wr = alt({ rent: 3 }), wl = alt({ ltv: 60 });
+      $("ans-h").innerHTML = `${ahead ? "Yes" : "No"}, on these settings: <em>${ahead ? who : "stocks"} ${ahead ? "ahead" : "ahead"} by ${(ahead ? pc(lead) : stk)}</em>`;
+      $("ans-p1").innerHTML = `Between ${ql(S.b)} and ${ql(S.s)}, ${nmFull()} multiplied your money ${mx(r.preal)} after inflation and Danish stocks ${mx(r.sreal)}. Across all holding periods of 5 years or more, the property won ${nT ? pc(nW / nT) : "–"} of the time, so the answer depends strongly on when you bought.`;
+      $("ans-p2").innerHTML = `Prices are not the whole return. Add an assumed 2 % dividend yield and the property's lead becomes <strong>${wd == null ? "–" : (wd >= 0 ? "+" : "−") + pc(Math.abs(wd))}</strong>; instead credit the property 3 % of its price a year in rent saved and it becomes <strong>${wr == null ? "–" : (wr >= 0 ? "+" : "−") + pc(Math.abs(wr))}</strong>. Financing 60 % with a ${nf(S.rate, 1)} % loan (interest paid out of pocket) gives <strong>${wl == null ? "–" : (wl >= 0 ? "+" : "−") + pc(Math.abs(wl))}</strong>. Leverage, not bricks, is what makes housing look spectacular.`;
+      $("ans-p3").innerHTML = `What would change this: any date outside the default window (the heatmap shows 2006 to 2012 buyers losing), tax (ejendomsværdiskat, rentefradrag), fees, and how much rent you would really have paid. Dividends of 2 % and rent of 3 % are assumptions, not numbers from the data.`;
+    }
+
+    // controls
+    const norm = () => { if (S.s < S.b + 4) { S.s = S.b + 4; $("sell").value = S.s; } if (S.b > S.s - 4) { S.b = S.s - 4; $("buy").value = S.b; } };
+    const wire = (id, key, num = true, fn) => $(id).addEventListener("input", () => { S[key] = num ? +$(id).value : $(id).value; if (fn) fn(); render(); });
+    wire("area", "area", false); wire("typ", "typ", false);
+    wire("buy", "b", true, () => { if (S.s < S.b + 4) { S.s = S.b + 4; $("sell").value = S.s; } });
+    wire("sell", "s", true, () => { if (S.b > S.s - 4) { S.b = S.s - 4; $("buy").value = S.b; } });
+    wire("ltv", "ltv"); wire("rate", "rate"); wire("rent", "rent"); wire("div", "div");
+
+    // delight: random buyer
+    const R = DS.rng(Date.now() % 100000);
+    const tally = () => $("tally").textContent = S.rolls ? `Random buyers: ${S.flatWins} of ${S.rolls} won on price` : "";
+    function apply(p) {
+      S.area = p.area; S.typ = p.typ; S.b = p.b; S.s = p.s; S.ltv = 0; sel.value = p.area; $("typ").value = p.typ; $("buy").value = p.b; $("sell").value = p.s; $("ltv").value = 0; render();
+    }
+    function pick() {
+      for (let t = 0; t < 50; t++) {
+        const area = PROV[Math.floor(R() * PROV.length)], typ = ["flat", "house", "house", "cottage"][Math.floor(R() * 4)];
+        const b = Math.floor(R() * (N - I0 - 24)), s = Math.min(N - I0 - 1, b + 20 + Math.floor(R() * 60));
+        if (s - b >= 20 && cur({ area, typ, b, s, ltv: 0 })) return { area, typ, b, s };
+      }
+      return { area: "Byen København", typ: "flat", b: 0, s: N - I0 - 1 };
+    }
+    $("dice").addEventListener("click", () => {
+      const btn = $("dice"), p = pick(); btn.disabled = true;
+      const done = () => {
+        apply(p); btn.disabled = false; btn.classList.remove("rolling");
+        const c = cur(); S.rolls++; if (c && c.lead > 0) S.flatWins++; tally();
+        $("roll-note").textContent = c ? `A buyer of ${nmFull()} in ${ql(S.b)} sold in ${ql(S.s)}: ${c.lead >= 0 ? "property" : "stocks"} won.` : "";
+      };
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
+      btn.classList.add("rolling"); let k = 0;
+      const t = setInterval(() => { const q = pick(); $("roll-note").textContent = `${nm(q.area)}, ${ql(q.b)} …`; if (++k >= 8) { clearInterval(t); done(); } }, 70);
+    });
+
+    DS.onRender(render, "render");
+    tally();
+  })();
+  </script>
+</body>
+</html>

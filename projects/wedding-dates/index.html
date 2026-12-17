@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Did Danes stampede to the altar on 26-06-26? · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>
+.toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:22px;align-items:start}
+.toy-side{display:flex;flex-direction:column;gap:14px}
+.toy .kpi.hero-kpi .value{font-size:3.2rem}
+.verdict{font-family:var(--display);font-style:italic;font-size:1.05rem;min-height:3.6em;color:var(--text-secondary)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px}
+.chips button{font-size:.82rem;padding:5px 11px}
+#roll{font-size:1rem}
+#roll.rolling{pointer-events:none;opacity:.7}
+.datebig{font-family:var(--display);font-size:1.9rem;line-height:1.1;color:var(--cat);font-variant-numeric:tabular-nums}
+.datebig small{display:block;font-family:var(--font);font-size:.8rem;color:var(--text-secondary)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.tags span{font-family:var(--mono);font-size:.7rem;padding:2px 8px;border-radius:99px;border:1px solid var(--border);color:var(--text-secondary)}
+.tags span.on{background:var(--cat);color:var(--bg);border-color:var(--cat)}
+@media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 16px}}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Free choice / Did Danes stampede to the altar on 26-06-26?</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/wedding-dates">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Free choice · <span class="badge real">Real data (Statistics Denmark)</span></div>
+      <h1>Did Danes stampede to the altar on <em>26-06-26</em>?</h1>
+      <p class="question">Statistics Denmark has published weddings only up to 2025, so 26 June 2026 is a forecast from 19 years of daily counts, and any other date up to 2030 works the same way.</p>
+      <p class="lede">Probably yes: about <strong id="lede-n">181</strong> weddings registered in Denmark, <span id="lede-x">1.8</span> times an ordinary June Friday. The toy below shows the same number at its default date.</p>
+    </section>
+
+    <section class="toy">
+      <div class="controls">
+        <div class="control"><label for="dt">Wedding date <span class="val" id="dt-val"></span></label><input type="date" id="dt" min="2007-01-01" max="2030-12-31" value="2026-06-26"></div>
+        <div class="control" style="flex:0 0 auto;align-self:end"><button id="roll" class="primary" title="Roll a random pretty date">🎲 Roll a pretty date</button></div>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="toy-grid">
+        <div>
+          <h2 id="t1" style="font-size:1.05rem;margin:0 0 4px">From an average day to this date</h2>
+          <div class="sub">Expected weddings per day, built up one factor at a time: weekday, month, public holiday and "pretty date". Dark bars are totals, the other two colours raise or lower the count.</div>
+          <div id="wf" class="chart" style="height:380px"></div>
+          <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
+        </div>
+        <div class="toy-side">
+          <div class="datebig" id="datebig">–</div>
+          <div class="kpi hero-kpi"><div class="label" id="hero-label">Predicted weddings</div><div class="value" id="hero-n">–</div><div class="note" id="hero-note"></div></div>
+          <div class="kpi" id="act-kpi" hidden><div class="label">Actual (Statistics Denmark)</div><div class="value" id="act-n">–</div><div class="note" id="act-note"></div></div>
+          <div class="tags" id="flagtags"></div>
+          <div class="verdict" id="verdict"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-label">What the data says</div>
+    <div class="grid cols-2">
+      <div class="card span-2">
+        <h2 id="t2">The 15 busiest wedding days since 2007 are nearly all pretty dates</h2>
+        <div class="sub">Weddings registered in Denmark on each date, 2007-2025. Coloured bars match one of the pretty-date rules (dd = mm, dd = yy, mm = yy, palindrome); the grey bar matches none.</div>
+        <div id="top" class="chart" style="height:470px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table2"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t3">A pretty date on a weekday can beat a normal Saturday</h2>
+        <div class="sub">The 10 busiest Monday-to-Friday dates (excluding public holidays). Dashed lines: the median ordinary Saturday and the median ordinary weekday.</div>
+        <div id="wk" class="chart" style="height:400px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table3"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t4">Christmas Eve is a dead wedding day, except when the date is pretty</h2>
+        <div class="sub">Weddings on 24 December each year. 24-12-24 is a "dd = yy" date.</div>
+        <div id="xmas" class="chart" style="height:400px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table4"></div></details>
+      </div>
+    </div>
+
+    <section class="answer">
+      <div class="q">So, did Danes stampede on 26-06-26?</div>
+      <h2 id="ans-h">Probably: about <em>181</em> couples</h2>
+      <p id="ans-p1"></p>
+      <p id="ans-p2"></p>
+    </section>
+
+    <div class="section-label">Going deeper</div>
+    <div class="grid cols-4">
+      <div class="kpi"><div class="label">Weddings on pretty dates</div><div class="value" id="k1">–</div><div class="note" id="k1n"></div></div>
+      <div class="kpi"><div class="label">Daily counts vs model</div><div class="value" id="k2">–</div><div class="note">correlation, leave-one-year-out</div></div>
+      <div class="kpi"><div class="label">Usual miss, ordinary busy days</div><div class="value" id="k3">–</div><div class="note" id="k3n"></div></div>
+      <div class="kpi"><div class="label">Usual miss, pretty busy days</div><div class="value" id="k4">–</div><div class="note" id="k4n"></div></div>
+    </div>
+    <div class="grid cols-2" style="margin-top:18px">
+      <div class="card">
+        <h2>What each calendar feature is worth</h2>
+        <div class="sub">Multiplier on the expected count, all else equal (95 % interval widened for the heavy overdispersion in the data).</div>
+        <div id="coef"></div>
+      </div>
+      <div class="card">
+        <h2>Next pretty days to book a venue for</h2>
+        <div class="sub">The 10 dates from 2027 to 2030 with the highest predicted count, at the 2023-25 activity level.</div>
+        <div id="next"></div>
+      </div>
+    </div>
+
+    <section class="card" style="margin-top:22px">
+      <div class="insight"><b>Pretty dates are worth a weekday-to-Saturday upgrade.</b> <span id="ins1"></span></div>
+      <div class="insight"><b>The one date the model cannot explain is 7 September 2013.</b> Statistics Denmark itself called "7-9-13" a magic date that made September the busiest wedding month that year, but 3,136 weddings is about seven times what the model predicts. I could not verify the reason (wedding tourism and a registration artefact are both guesses), so it is left out of the fit and shown here as a miss.</div>
+      <div class="insight"><b>Prettiness is a blunt rule.</b> The fit is uneven: 11-02-2011, a Friday matching two rules, drew 79 weddings against 603 predicted, while 20-02-2020, a Thursday, drew 464 against 66. The multipliers are averages over very few events and each pretty date has its own pull.</div>
+    </section>
+
+    <div class="section-label">How it works</div>
+    <section class="card method">
+      <h2>Method &amp; data</h2>
+      <p><b>Source:</b> <a href="https://www.statbank.dk/VIEDAG">Statistics Denmark, table VIEDAG</a> (marriages by day, month and year), fetched through the StatBank API (<code>api.statbank.dk/v1/data/VIEDAG</code>) for 2007-2025. The counts are marriages registered in Denmark, so they include couples from abroad who marry here, and since 2007 they include registered partnerships (added to the table in 2024). Some of the busiest summer Saturdays therefore contain foreign couples: read "Danes" in the title as "couples marrying in Denmark". <code>analysis/build.py</code> regenerates <code>data/wedding.json</code> (the daily counts plus the fitted coefficients).</p>
+      <p><b>Model:</b> a Poisson regression with log link on every calendar date, 6,940 dates. Terms: a level for each year, month, weekday, a month × Saturday interaction (summer Saturdays are far busier than winter ones), a public-holiday flag (New Year's Day, Constitution Day, Maundy Thursday to Easter Monday, Ascension, Whit Monday, Great Prayer Day until 2023, 24, 25, 26 and 31 December), and four pretty-date flags: dd = mm (e.g. 10-10-20), dd = yy (e.g. 18-08-18), mm = yy (e.g. 08-08-08) and a palindromic ddmmyyyy (e.g. 22-02-2022). A date can match several rules and the premiums multiply. For forecast years the year level is the mean of 2023-25.</p>
+      <p><b>Waterfall:</b> the factors are shown in sequence. The start is the average day of 2025 over ordinary dates (no holiday, no pretty flag); each step multiplies by the average effect of that factor over such ordinary dates, so the order matters slightly and the bars always add up to the prediction.</p>
+      <p><b>Accuracy:</b> leave-one-year-out check (each year predicted from the other 18, scaled to that year's true total, so it tests the calendar part and not the year-to-year level). On days predicted at 100 or more weddings the median miss is about 14 % for ordinary days and about 32 % for pretty days. The year level of 2026 itself is unknown: 2023-25 stayed within 31,600 to 32,900 marriages a year.</p>
+      <p><b>Caveats:</b> the Poisson standard errors are far too small because the data are about 13 times overdispersed, so intervals shown are widened by the square root of that factor; they are still only indicative. The pretty flags are my own definition and pick up only part of what people find pretty. 7 September 2013 is excluded from the fit. No wedding-tourism or venue-capacity data is used.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+  </main>
+  <script>
+  (async () => {
+    const W = await DS.loadJSON("data/wedding.json");
+    const MD = W.model, CV = W.cv;
+    const nf = (x, d = 0) => Number(x).toLocaleString("da-DK", { maximumFractionDigits: d, minimumFractionDigits: d });
+    const pc = (x, d = 0) => nf(x * 100, d) + " %";
+    const MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const DAY = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+    const pad = (n) => String(n).padStart(2, "0");
+    const dstr = (y, m, d) => `${pad(d)}-${pad(m)}-${y}`;
+    const wdOf = (y, m, d) => (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
+    const dim = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const DEFAULT = "2026-06-26";
+    const parse = (s) => { const [y, m, d] = s.split("-").map(Number); return { y, m, d }; };
+
+    // Easter (anonymous Gregorian algorithm) and Danish public holidays
+    function easter(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = (h + l - 7 * m + 114) % 31 + 1; return Date.UTC(y, mo - 1, da); }
+    const holCache = {};
+    function holSet(y) {
+      if (holCache[y]) return holCache[y];
+      const e = easter(y), D = 86400000, s = new Set([Date.UTC(y, 0, 1), Date.UTC(y, 5, 5), Date.UTC(y, 11, 24), Date.UTC(y, 11, 25), Date.UTC(y, 11, 26), Date.UTC(y, 11, 31)]);
+      [-3, -2, 0, 1, 39, 49, 50].forEach(k => s.add(e + k * D)); if (y <= 2023) s.add(e + 26 * D);
+      return holCache[y] = s;
+    }
+    const isHol = (y, m, d) => holSet(y).has(Date.UTC(y, m - 1, d));
+    function flags(y, m, d) {
+      const yy = y % 100, s = pad(d) + pad(m) + y;
+      return { dm: d === m, dy: d === yy, my: m === yy, pal: s === s.split("").reverse().join("") };
+    }
+    const FLAGTXT = { dm: "dd = mm", dy: "dd = yy", my: "mm = yy", pal: "palindrome" };
+    const yearTerm = (y) => y <= 2025 ? MD.year[y] : MD.future_year;
+    function logLam(y, m, d, o = {}) {
+      const wd = wdOf(y, m, d), f = o.noflags ? { dm: 0, dy: 0, my: 0, pal: 0 } : flags(y, m, d);
+      let l = yearTerm(o.year || y) + MD.month[m - 1] + MD.wd[wd] + (wd === 5 ? MD.satmonth[m - 1] : 0);
+      if (!o.nohol && isHol(y, m, d)) l += MD.hol;
+      for (const k of ["dm", "dy", "my", "pal"]) if (f[k]) l += MD[k];
+      return l;
+    }
+    const pred = (y, m, d) => Math.exp(logLam(y, m, d));
+    const actual = (y, m, d) => { const a = W.counts[y]; if (!a) return null; const v = a[(m - 1) * 31 + d - 1]; return v < 0 ? null : v; };
+
+    // reference dates: every ordinary (no holiday, no flag) date of 2025
+    const REF = [];
+    for (let m = 1; m <= 12; m++) for (let d = 1; d <= dim(2025, m); d++) {
+      const f = flags(2025, m, d);
+      if (!isHol(2025, m, d) && !(f.dm || f.dy || f.my || f.pal)) REF.push({ m, d, wd: wdOf(2025, m, d) });
+    }
+    // ordinary-date mean of the model at a given year level, optionally restricted to weekday and/or month
+    function refMean(level, wd, m) {
+      const sel = REF.filter(r => (wd == null || r.wd === wd) && (m == null || r.m === m));
+      return sel.reduce((s, r) => s + Math.exp(level + MD.month[r.m - 1] + MD.wd[r.wd] + (r.wd === 5 ? MD.satmonth[r.m - 1] : 0)), 0) / sel.length;
+    }
+    function steps(y, m, d) {
+      const wd = wdOf(y, m, d), f = flags(y, m, d), hol = isHol(y, m, d), lv = yearTerm(y);
+      const a25 = refMean(MD.year[2025]), a0 = refMean(lv), a1 = refMean(lv, wd), a2 = refMean(lv, wd, m);
+      const a3 = hol ? a2 * Math.exp(MD.hol) : a2;
+      let fl = 0; const on = []; for (const k of ["dm", "dy", "my", "pal"]) if (f[k]) { fl += MD[k]; on.push(k); }
+      const a4 = a3 * Math.exp(fl);
+      return { wd, hol, on, ordinary: a2, st: [
+        { name: "Average day, 2025", v: a25, total: true },
+        { name: `Year level ${y}`, v: a0 - a25 },
+        { name: DAY[wd], v: a1 - a0 },
+        { name: MON[m - 1], v: a2 - a1 },
+        { name: "Public holiday", v: a3 - a2 },
+        { name: "Pretty date", v: a4 - a3 },
+        { name: "This date", v: a4, total: true }], final: a4 };
+    }
+
+    document.body.dataset.cat = "free";
+    const S = { date: DEFAULT, rolling: false };
+    // ---- toy ----
+    function renderToy(instant) {
+      const { y, m, d } = parse(S.date), st = steps(y, m, d), act = actual(y, m, d), col = DS.colors();
+      document.getElementById("dt-val").textContent = `${DAY[st.wd]}`;
+      document.getElementById("datebig").innerHTML = `${dstr(y, m, d)}<small>${DAY[st.wd]}${st.hol ? ", public holiday" : ""}</small>`;
+      DS.countUp("hero-n", st.final, x => nf(x), instant || S.rolling ? 0 : 500);
+      document.getElementById("hero-label").textContent = y > 2025 ? "Forecast weddings" : "Model's prediction";
+      const band = st.final >= 100 ? (st.on.length ? CV.pretty_medAPE_pred_ge100 : CV.ordinary_medAPE_pred_ge100) : null;
+      document.getElementById("hero-note").textContent = band ? `usual miss on busy days: about ±${pc(band)}` : "quiet day: counts are small, so the model is rough";
+      const ak = document.getElementById("act-kpi");
+      ak.hidden = act == null;
+      if (act != null) { document.getElementById("act-n").textContent = nf(act); document.getElementById("act-note").textContent = act > st.final ? `${nf(act / st.final, 1)} times the model` : `${nf(act / st.final * 100)} % of the model`; }
+      const tg = document.getElementById("flagtags");
+      tg.innerHTML = ["dm", "dy", "my", "pal"].map(k => `<span class="${st.on.includes(k) ? "on" : ""}">${FLAGTXT[k]}</span>`).join("");
+      const ratio = st.final / st.ordinary;
+      document.getElementById("verdict").textContent = ratio > 1.15 || ratio < .85
+        ? `${nf(st.final)} weddings, against ${nf(st.ordinary)} on an ordinary ${DAY[st.wd]} in ${MON[m - 1]}: ${nf(ratio, 1)} times as many.`
+        : `${nf(st.final)} weddings: about what an ordinary ${DAY[st.wd]} in ${MON[m - 1]} gets (${nf(st.ordinary)}).`;
+      // waterfall
+      let run = 0; const base = [], tot = [], up = [], dn = [], cd = [], x = st.st.map(s => s.name);
+      st.st.forEach(s => {
+        if (s.total) { base.push(0); tot.push(s.v); up.push(0); dn.push(0); run = s.v; }
+        else { const nx = run + s.v; base.push(Math.min(run, nx)); tot.push(0); up.push(s.v > 0 ? s.v : 0); dn.push(s.v < 0 ? -s.v : 0); run = nx; }
+        cd.push(s.total ? "" : `${s.v >= 0 ? "+" : "−"}${nf(Math.abs(s.v), 1)}`);
+      });
+      const lab = st.st.map((s, i) => s.total ? nf(s.v) : (Math.abs(s.v) < .5 ? "" : cd[i]));
+      DS.onRender(() => {
+        const c0 = DS.series(0), up_ = DS.colors().div[2], dn_ = DS.colors().div[0];
+        const mk = (name, y_, color, extra) => ({ type: "bar", x, y: y_, name, marker: { color }, text: lab.map((t, i) => y_[i] > 0 ? t : ""), textposition: "outside", cliponaxis: false, hovertemplate: "%{x}: %{text}<extra>" + name + "</extra>", ...extra });
+        Plotly.react("wf", [
+          { type: "bar", x, y: base, marker: { color: "rgba(0,0,0,0)" }, hoverinfo: "skip", showlegend: false },
+          mk("Total", tot, c0), mk("Raises", up, up_), mk("Lowers", dn, dn_)],
+          DS.layout({ barmode: "stack", transition: { duration: S.rolling ? 0 : 280 }, xaxis: { title: "", tickangle: 0 }, yaxis: { title: "Weddings expected that day", rangemode: "tozero" }, margin: { t: 30 } }), DS.config);
+      }, "wf");
+      DS.table(table1, ["Step", "Effect (weddings)", "Running total"], (() => { let r = 0; return st.st.map(s => { r = s.total ? s.v : r + s.v; return [s.name, s.total ? "" : (s.v >= 0 ? "+" : "−") + nf(Math.abs(s.v), 1), nf(r, 1)]; }); })());
+    }
+    function setDate(s, instant) { S.date = s; document.getElementById("dt").value = s; renderToy(instant); }
+    document.getElementById("dt").addEventListener("input", (e) => { if (e.target.value) setDate(e.target.value); });
+    const chipsEl = document.getElementById("chips");
+    [["2026-06-26", "26-06-2026 (the question)"], ["2007-07-07", "07-07-2007"], ["2012-12-12", "12-12-2012"], ["2022-02-22", "22-02-2022 (Tuesday)"], ["2024-12-24", "24-12-2024"], ["2013-09-07", "07-09-2013 (the mystery)"], ["2026-06-25", "25-06-2026 (no rule)"]]
+      .forEach(([v, t]) => { const b = document.createElement("button"); b.textContent = t; b.onclick = () => setDate(v); chipsEl.appendChild(b); });
+
+    // delight: slot-machine roll through random dates, landing on a pretty one
+    const POOL = [];
+    for (let y = 2007; y <= 2030; y++) for (let m = 1; m <= 12; m++) for (let d = 1; d <= dim(y, m); d++) { const f = flags(y, m, d); if (f.dm || f.dy || f.my || f.pal) { if (y <= 2025 ? actual(y, m, d) > 200 : wdOf(y, m, d) >= 4) POOL.push(`${y}-${pad(m)}-${pad(d)}`); } }
+    const rnd = DS.rng(Date.now() & 0xffff);
+    const pick = (a) => a[Math.floor(rnd() * a.length)];
+    const rb = document.getElementById("roll");
+    rb.onclick = () => {
+      const final = pick(POOL), reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduce) { setDate(final, true); return; }
+      S.rolling = true; rb.classList.add("rolling"); let i = 0; const n = 14;
+      const tick = () => {
+        i++;
+        if (i >= n) { S.rolling = false; rb.classList.remove("rolling"); setDate(final); return; }
+        const y = 2007 + Math.floor(rnd() * 24), m = 1 + Math.floor(rnd() * 12), dd = 1 + Math.floor(rnd() * dim(y, m));
+        setDate(`${y}-${pad(m)}-${pad(dd)}`, true);
+        setTimeout(tick, 50 + i * i * 4);
+      };
+      tick();
+    };
+
+    // ---- data charts ----
+    const all = [];
+    for (const ys of Object.keys(W.counts)) { const y = +ys; for (let m = 1; m <= 12; m++) for (let d = 1; d <= dim(y, m); d++) { const n = actual(y, m, d); if (n != null) { const f = flags(y, m, d); all.push({ y, m, d, n, wd: wdOf(y, m, d), hol: isHol(y, m, d), pretty: f.dm || f.dy || f.my || f.pal, f }); } } }
+    const med = (a) => { const s = a.slice().sort((p, q) => p - q), k = s.length; return k % 2 ? s[(k - 1) / 2] : (s[k / 2 - 1] + s[k / 2]) / 2; };
+    const ordSat = med(all.filter(r => !r.pretty && !r.hol && r.wd === 5).map(r => r.n));
+    const ordWk = med(all.filter(r => !r.pretty && !r.hol && r.wd < 5).map(r => r.n));
+    const top = all.slice().sort((a, b) => b.n - a.n).slice(0, 15);
+    const lbl = (r) => `${dstr(r.y, r.m, r.d)} ${DAY[r.wd].slice(0, 3)}`;
+    const nPretty = top.filter(r => r.pretty).length;
+    document.getElementById("t2").textContent = `Pretty dates take ${nPretty} of the 15 busiest wedding days since 2007; the rest are August Saturdays and one mystery`;
+    DS.onRender(() => {
+      const cp = DS.series(0), co = DS.colors().text2, t = top.slice().reverse();
+      Plotly.react("top", [
+        { type: "bar", orientation: "h", y: t.filter(r => r.pretty).map(lbl), x: t.filter(r => r.pretty).map(r => r.n), marker: { color: cp }, name: "Matches a pretty-date rule", hovertemplate: "%{y}: %{x:,} weddings<extra></extra>" },
+        { type: "bar", orientation: "h", y: t.filter(r => !r.pretty).map(lbl), x: t.filter(r => !r.pretty).map(r => r.n), marker: { color: co }, name: "Matches no rule", hovertemplate: "%{y}: %{x:,} weddings<extra></extra>" }],
+        DS.layout({ barmode: "overlay", xaxis: { title: "Weddings registered that day", separatethousands: true }, yaxis: { type: "category", categoryorder: "array", categoryarray: t.map(lbl), title: "" }, margin: { l: 120 } }), DS.config);
+    }, "top");
+    DS.table(table2, ["Date", "Weekday", "Weddings", "Pretty rule matched", "Model's prediction"], top.map(r => [dstr(r.y, r.m, r.d), DAY[r.wd], nf(r.n), r.pretty ? Object.keys(r.f).filter(k => r.f[k]).map(k => FLAGTXT[k]).join(", ") : "none", nf(pred(r.y, r.m, r.d))]));
+
+    const wk = all.filter(r => r.wd < 5 && !r.hol).sort((a, b) => b.n - a.n).slice(0, 10), wkr = wk.slice().reverse();
+    const beat = wk.filter(r => r.n > ordSat).length;
+    document.getElementById("t3").textContent = `${beat} pretty weekday dates beat the median Saturday (${nf(ordSat)} weddings)`;
+    DS.onRender(() => {
+      const c = DS.series(0), c2 = DS.colors().text2;
+      Plotly.react("wk", [{ type: "bar", orientation: "h", y: wkr.map(lbl), x: wkr.map(r => r.n), marker: { color: c }, hovertemplate: "%{y}: %{x:,} weddings<extra></extra>", showlegend: false }],
+        DS.layout({ xaxis: { title: "Weddings registered that day", separatethousands: true }, yaxis: { type: "category", categoryorder: "array", categoryarray: wkr.map(lbl), title: "" }, margin: { l: 120, t: 24 },
+          shapes: [{ type: "line", yref: "paper", y0: 0, y1: 1, x0: ordSat, x1: ordSat, line: { color: c2, width: 1.5, dash: "dash" } }, { type: "line", yref: "paper", y0: 0, y1: 1, x0: ordWk, x1: ordWk, line: { color: c2, width: 1.5, dash: "dot" } }],
+          annotations: [{ x: ordSat, y: 1.0, yref: "paper", text: "median ordinary Saturday", showarrow: false, xanchor: "left", yanchor: "bottom", font: { size: 11, color: c2 } }, { x: ordWk, y: 1.0, yshift: -16, yref: "paper", text: "ordinary weekday", showarrow: false, xanchor: "left", yanchor: "bottom", font: { size: 11, color: c2 } }] }), DS.config);
+    }, "wk");
+    DS.table(table3, ["Date", "Weekday", "Weddings", "Rule matched"], wk.map(r => [dstr(r.y, r.m, r.d), DAY[r.wd], nf(r.n), r.pretty ? Object.keys(r.f).filter(k => r.f[k]).map(k => FLAGTXT[k]).join(", ") : "none"]));
+
+    const xm = W.years.map(y => ({ y, n: actual(y, 12, 24) }));
+    const xmAvg = xm.reduce((s, r) => s + r.n, 0) / xm.length, xmMax = xm.reduce((a, b) => b.n > a.n ? b : a);
+    document.getElementById("t4").textContent = `Christmas Eve averages ${nf(xmAvg)} weddings a year, except ${xmMax.y}: ${xmMax.n}`;
+    DS.onRender(() => {
+      const c0 = DS.series(0), c1 = DS.series(1);
+      Plotly.react("xmas", [{ type: "bar", x: xm.map(r => r.y), y: xm.map(r => r.n), marker: { color: xm.map(r => r.n === xmMax.n ? c1 : c0) }, hovertemplate: "24 Dec %{x}: %{y} weddings<extra></extra>", showlegend: false }],
+        DS.layout({ xaxis: { title: "Year", dtick: 2 }, yaxis: { title: "Weddings on 24 December", rangemode: "tozero" } }), DS.config);
+    }, "xmas");
+    DS.table(table4, ["Year", "Weddings on 24 Dec", "Weekday"], xm.map(r => [r.y, r.n, DAY[wdOf(r.y, 12, 24)]]));
+
+    // ---- answer card, lede, deeper ----
+    const dflt = parse(DEFAULT), ds = steps(dflt.y, dflt.m, dflt.d), r = ds.final / ds.ordinary;
+    document.getElementById("lede-n").textContent = nf(ds.final);
+    document.getElementById("lede-x").textContent = nf(r, 1);
+    document.getElementById("ans-h").innerHTML = `Probably: about <em>${nf(ds.final)}</em> couples`;
+    document.getElementById("ans-p1").innerHTML = `Friday 26-06-2026 is a "dd = yy" date at the start of the summer wedding season. The model expects <strong>${nf(ds.final)}</strong> weddings registered in Denmark, <strong>${nf(r, 1)} times</strong> the ${nf(ds.ordinary)} of an ordinary June Friday, but still well short of the ${nf(ordSat)} of a median Saturday.`;
+    document.getElementById("ans-p2").innerHTML = `What would change this: the pretty rule is a blunt average, and the usual miss on a pretty day is about ${pc(CV.pretty_medAPE_pred_ge100)}. Statistics Denmark's 2026 figures will show whether 26-06-26 behaved like 24-08-24 or like 25-06-25.`;
+    const pr = all.filter(r => r.pretty), prn = pr.reduce((s, r) => s + r.n, 0), totn = all.reduce((s, r) => s + r.n, 0);
+    document.getElementById("k1").textContent = pc(prn / totn, 1);
+    document.getElementById("k1n").textContent = `${nf(prn)} of ${nf(totn)} weddings fall on ${pc(pr.length / all.length, 1)} of the dates`;
+    document.getElementById("k2").textContent = nf(CV.all_days_corr, 2);
+    document.getElementById("k3").textContent = "±" + pc(CV.ordinary_medAPE_pred_ge100);
+    document.getElementById("k3n").textContent = `median error, ${nf(CV.n_ordinary_pred_ge100)} days predicted ≥ 100`;
+    document.getElementById("k4").textContent = "±" + pc(CV.pretty_medAPE_pred_ge100);
+    document.getElementById("k4n").textContent = `median error, ${nf(CV.n_pretty_pred_ge100)} days predicted ≥ 100`;
+    const sq = Math.sqrt(MD.dispersion), mult = (b, se) => `×${nf(Math.exp(b), 2)} (${nf(Math.exp(b - 1.96 * se * sq), 2)}–${nf(Math.exp(b + 1.96 * se * sq), 2)})`;
+    DS.table(coef, ["Feature", "Multiplier (95 % interval)"], [
+      ["dd = mm (e.g. 10-10-20)", mult(MD.dm, MD.se.dm)], ["dd = yy (e.g. 18-08-18)", mult(MD.dy, MD.se.dy)], ["mm = yy (e.g. 08-08-08)", mult(MD.my, MD.se.my)],
+      ["Palindrome (e.g. 22-02-2022)", mult(MD.pal, MD.se.pal)], ["Public holiday", mult(MD.hol, MD.se.hol)],
+      ["Saturday vs Monday, in January", `×${nf(Math.exp(MD.wd[5]), 1)}`], ["Saturday vs Monday, in August", `×${nf(Math.exp(MD.wd[5] + MD.satmonth[7]), 1)}`]]);
+    const nx = [];
+    for (let y = 2027; y <= 2030; y++) for (let m = 1; m <= 12; m++) for (let d = 1; d <= dim(y, m); d++) nx.push({ y, m, d, p: pred(y, m, d) });
+    nx.sort((a, b) => b.p - a.p);
+    DS.table(next, ["Date", "Weekday", "Predicted weddings"], nx.slice(0, 10).map(r => [dstr(r.y, r.m, r.d), DAY[wdOf(r.y, r.m, r.d)], nf(r.p)]));
+    const pf = Math.exp(MD.dm);
+    document.getElementById("ins1").textContent = `On the model's scale a dd = mm date multiplies the count by ${nf(pf, 1)} and a dd = yy date by ${nf(Math.exp(MD.dy), 1)}; both together by ${nf(pf * Math.exp(MD.dy), 1)}. The jump from a normal Friday to a normal Saturday is about ${nf(med(all.filter(r => !r.pretty && !r.hol && r.wd === 5).map(r => r.n)) / med(all.filter(r => !r.pretty && !r.hol && r.wd === 4).map(r => r.n)), 1)} (medians). So a pretty date is worth roughly the weekday-to-Saturday upgrade, and 22-02-2022, a Tuesday, drew ${nf(actual(2022, 2, 22))} weddings.`;
+
+    setDate(DEFAULT, true);
+  })();
+  </script>
+</body>
+</html>

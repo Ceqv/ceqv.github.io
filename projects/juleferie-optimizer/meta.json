@@ -1,0 +1,31 @@
+{
+  "slug": "juleferie-optimizer",
+  "title": "How few vacation days buy you the longest juleferie?",
+  "category": "Danish Christmas",
+  "tagline": "A calendar optimiser for Danish public holidays: pick a year to 2040 and a number of feriedage and see which days to book, plus the whole-year best bridges.",
+  "oneliner": "Three feriedage give you anything from 6 to 12 days off over Christmas, depending on the year. I optimised every year until 2040.",
+  "tags": [
+    "calendar",
+    "optimisation",
+    "holidays",
+    "Danish Christmas",
+    "interactive"
+  ],
+  "keywords": [
+    "juleferie",
+    "feriedage",
+    "ferie",
+    "helligdage",
+    "brodage",
+    "bro-dag",
+    "kristi himmelfart",
+    "store bededag",
+    "påske",
+    "pinse",
+    "vacation days",
+    "bridge days",
+    "optimiser"
+  ],
+  "data": "curated",
+  "order": 11
+}

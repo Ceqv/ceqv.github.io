@@ -1,0 +1,32 @@
+{
+  "slug": "wedding-dates",
+  "title": "Did Danes stampede to the altar on 26-06-26?",
+  "category": "Free choice",
+  "tagline": "Every Danish wedding by calendar day 2007-2025 (Statistics Denmark): pretty dates like 07-07-07 and 12-12-12 pull in several times a normal day's couples. Pick any date up to 2030 and see the model's forecast, piece by piece.",
+  "oneliner": "On 12-12-12, a Wednesday, 1,382 couples married in Denmark. I fitted a model that predicts how many will say yes on any date, and then asked it about 26-06-26.",
+  "tags": [
+    "Statistics Denmark",
+    "StatBank",
+    "Poisson GLM",
+    "calendar effects",
+    "weddings",
+    "forecasting"
+  ],
+  "keywords": [
+    "wedding",
+    "bryllup",
+    "vielse",
+    "gift",
+    "brudepar",
+    "pæne datoer",
+    "12-12-12",
+    "07-07-07",
+    "Danmarks Statistik",
+    "Denmark",
+    "Danmark",
+    "pretty dates",
+    "Poisson regression"
+  ],
+  "data": "real",
+  "order": 25
+}

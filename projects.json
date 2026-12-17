@@ -319,6 +319,38 @@
   "thumb": "assets/thumbs/nissevenner-hat.webp"
  },
  {
+  "slug": "juleferie-optimizer",
+  "title": "How few vacation days buy you the longest juleferie?",
+  "category": "Danish Christmas",
+  "tagline": "A calendar optimiser for Danish public holidays: pick a year to 2040 and a number of feriedage and see which days to book, plus the whole-year best bridges.",
+  "oneliner": "Three feriedage give you anything from 6 to 12 days off over Christmas, depending on the year. I optimised every year until 2040.",
+  "tags": [
+   "calendar",
+   "optimisation",
+   "holidays",
+   "Danish Christmas",
+   "interactive"
+  ],
+  "keywords": [
+   "juleferie",
+   "feriedage",
+   "ferie",
+   "helligdage",
+   "brodage",
+   "bro-dag",
+   "kristi himmelfart",
+   "store bededag",
+   "påske",
+   "pinse",
+   "vacation days",
+   "bridge days",
+   "optimiser"
+  ],
+  "data": "curated",
+  "order": 11,
+  "thumb": "assets/thumbs/juleferie-optimizer.webp"
+ },
+ {
   "slug": "time-in-the-market",
   "title": "How long do you have to hold US stocks before losing money becomes unlikely?",
   "category": "Finance",
@@ -330,7 +362,7 @@
    "long-term investing"
   ],
   "data": "real",
-  "order": 11,
+  "order": 12,
   "oneliner": "I checked every start date since 1871 to see how long you have to hold stocks before you can't lose.",
   "keywords": [
    "time in the market",
@@ -360,7 +392,7 @@
    "regression"
   ],
   "data": "real",
-  "order": 12,
+  "order": 13,
   "oneliner": "CAPE says the market is expensive. I asked 150 years of data whether that has ever predicted weak returns.",
   "keywords": [
    "CAPE",
@@ -392,7 +424,7 @@
    "rebalancing"
   ],
   "data": "real",
-  "order": 13,
+  "order": 14,
   "oneliner": "Stocks, bonds, or 60/40? I rebalanced every month since 1871 to find out.",
   "keywords": [
    "60/40",
@@ -427,7 +459,7 @@
    "Statistics Denmark"
   ],
   "data": "mixed",
-  "order": 14,
+  "order": 15,
   "oneliner": "How much can you spend each year without running out of money? 8,000 simulated retirements, now with Danish taxes.",
   "keywords": [
    "4 % rule",
@@ -460,7 +492,7 @@
    "Statistics Denmark"
   ],
   "data": "mixed",
-  "order": 15,
+  "order": 16,
   "oneliner": "Would an F-kort have beaten a fixed-rate loan? I replayed every Danish mortgage since 2003, including 2022.",
   "keywords": [
    "F-kort",
@@ -479,6 +511,70 @@
   "thumb": "assets/thumbs/danish-mortgage.webp"
  },
  {
+  "slug": "flat-vs-stocks",
+  "title": "Would a Copenhagen flat have beaten Danish stocks?",
+  "category": "Finance",
+  "tagline": "Statistics Denmark property price indices for 17 areas raced against the OMXC stock index and inflation, from any start date, with an optional realkredit loan.",
+  "oneliner": "A Copenhagen flat rose about 15× since 1992. I raced it against the Danish stock market, with and without a realkredit loan.",
+  "tags": [
+   "StatBank",
+   "property",
+   "stocks",
+   "leverage",
+   "inflation",
+   "backtest"
+  ],
+  "keywords": [
+   "boligpriser",
+   "ejerlejlighed",
+   "aktier",
+   "OMXC",
+   "realkredit",
+   "belåning",
+   "København",
+   "sommerhus",
+   "inflation",
+   "housing",
+   "Copenhagen",
+   "leverage"
+  ],
+  "data": "real",
+  "order": 17,
+  "thumb": "assets/thumbs/flat-vs-stocks.webp"
+ },
+ {
+  "slug": "julerally",
+  "title": "Does the Danish stock market leave a present under the tree?",
+  "category": "Finance",
+  "tagline": "Thirty Decembers of the OMXC all-share index from Statistics Denmark: monthly returns, hit rates and an exact luck test for any set of months you pick.",
+  "oneliner": "December was the Danish stock market's most reliable month since 1996, up in 22 of 30 years. I checked whether that's a gift or a coincidence.",
+  "tags": [
+   "StatBank",
+   "seasonality",
+   "permutation test",
+   "OMXC",
+   "stocks",
+   "hypothesis testing"
+  ],
+  "keywords": [
+   "julerally",
+   "Santa rally",
+   "december effekt",
+   "aktier",
+   "C25",
+   "OMXC",
+   "sell in May",
+   "sæsonmønster",
+   "børsen",
+   "Christmas",
+   "luck test",
+   "permutation"
+  ],
+  "data": "real",
+  "order": 18,
+  "thumb": "assets/thumbs/julerally.webp"
+ },
+ {
   "slug": "candy-power-ranking",
   "title": "What makes a Halloween candy win, and can you design a better one?",
   "category": "Free choice",
@@ -492,7 +588,7 @@
    "interactive"
   ],
   "data": "real",
-  "order": 16,
+  "order": 19,
   "oneliner": "What makes a candy win a head-to-head duel, and can a regression design one that beats a Snickers?",
   "keywords": [
    "candy",
@@ -523,7 +619,7 @@
    "interactive"
   ],
   "data": "real",
-  "order": 17,
+  "order": 20,
   "oneliner": "Build a song with sliders and a model guesses its genre, and how sure it is.",
   "keywords": [
    "spotify",
@@ -555,7 +651,7 @@
    "interactive"
   ],
   "data": "real",
-  "order": 18,
+  "order": 21,
   "oneliner": "Pick two board games you love and get a well-rated third from 4,600 candidates.",
   "keywords": [
    "catan",
@@ -586,7 +682,7 @@
    "forecast"
   ],
   "data": "real",
-  "order": 19,
+  "order": 22,
   "oneliner": "Global warming took off around 1975. When do the models say we cross 1.5 °C?",
   "keywords": [
    "global warming",
@@ -618,7 +714,7 @@
    "archery"
   ],
   "data": "simulated",
-  "order": 20,
+  "order": 23,
   "oneliner": "Two archers, one target: the tight-but-off-centre one or the centred-but-shaky one: who hits more?",
   "keywords": [
    "kyudo",
@@ -633,5 +729,70 @@
    "japansk bueskydning"
   ],
   "thumb": "assets/thumbs/kyudo-simulator.webp"
+ },
+ {
+  "slug": "last-petrol-car",
+  "title": "When will the last petrol car leave Danish roads?",
+  "category": "Free choice",
+  "tagline": "A fleet-turnover model on real Statistics Denmark registrations and age data: when the Danish car fleet is half electric, and why the last petrol cars outlive the last petrol sale.",
+  "oneliner": "9 in 10 new cars sold in Denmark are now electric, yet the petrol fleet is barely smaller than in 2016. I modelled when the last one rolls off the road.",
+  "tags": [
+   "Statistics Denmark",
+   "cohort model",
+   "stock-flow",
+   "logistic fit",
+   "electric cars",
+   "simulation"
+  ],
+  "keywords": [
+   "benzinbil",
+   "elbil",
+   "last petrol car",
+   "bilpark",
+   "nyregistreringer",
+   "Danmark",
+   "Statistics Denmark",
+   "Danmarks Statistik",
+   "electric vehicles",
+   "fleet turnover",
+   "skrotning",
+   "fossilfri"
+  ],
+  "data": "mixed",
+  "order": 24,
+  "thumb": "assets/thumbs/last-petrol-car.webp"
+ },
+ {
+  "slug": "wedding-dates",
+  "title": "Did Danes stampede to the altar on 26-06-26?",
+  "category": "Free choice",
+  "tagline": "Every Danish wedding by calendar day 2007-2025 (Statistics Denmark): pretty dates like 07-07-07 and 12-12-12 pull in several times a normal day's couples. Pick any date up to 2030 and see the model's forecast, piece by piece.",
+  "oneliner": "On 12-12-12, a Wednesday, 1,382 couples married in Denmark. I fitted a model that predicts how many will say yes on any date, and then asked it about 26-06-26.",
+  "tags": [
+   "Statistics Denmark",
+   "StatBank",
+   "Poisson GLM",
+   "calendar effects",
+   "weddings",
+   "forecasting"
+  ],
+  "keywords": [
+   "wedding",
+   "bryllup",
+   "vielse",
+   "gift",
+   "brudepar",
+   "pæne datoer",
+   "12-12-12",
+   "07-07-07",
+   "Danmarks Statistik",
+   "Denmark",
+   "Danmark",
+   "pretty dates",
+   "Poisson regression"
+  ],
+  "data": "real",
+  "order": 25,
+  "thumb": "assets/thumbs/wedding-dates.webp"
  }
 ]

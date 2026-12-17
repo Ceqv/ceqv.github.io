@@ -1,0 +1,31 @@
+{
+  "slug": "last-petrol-car",
+  "title": "When will the last petrol car leave Danish roads?",
+  "category": "Free choice",
+  "tagline": "A fleet-turnover model on real Statistics Denmark registrations and age data: when the Danish car fleet is half electric, and why the last petrol cars outlive the last petrol sale.",
+  "oneliner": "9 in 10 new cars sold in Denmark are now electric, yet the petrol fleet is barely smaller than in 2016. I modelled when the last one rolls off the road.",
+  "tags": [
+    "Statistics Denmark",
+    "cohort model",
+    "stock-flow",
+    "logistic fit",
+    "electric cars",
+    "simulation"
+  ],
+  "keywords": [
+    "benzinbil",
+    "elbil",
+    "last petrol car",
+    "bilpark",
+    "nyregistreringer",
+    "Danmark",
+    "Statistics Denmark",
+    "Danmarks Statistik",
+    "electric vehicles",
+    "fleet turnover",
+    "skrotning",
+    "fossilfri"
+  ],
+  "data": "mixed",
+  "order": 24
+}

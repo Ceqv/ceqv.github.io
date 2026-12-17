@@ -1,0 +1,31 @@
+{
+  "slug": "julerally",
+  "title": "Does the Danish stock market leave a present under the tree?",
+  "category": "Finance",
+  "tagline": "Thirty Decembers of the OMXC all-share index from Statistics Denmark: monthly returns, hit rates and an exact luck test for any set of months you pick.",
+  "oneliner": "December was the Danish stock market's most reliable month since 1996, up in 22 of 30 years. I checked whether that's a gift or a coincidence.",
+  "tags": [
+    "StatBank",
+    "seasonality",
+    "permutation test",
+    "OMXC",
+    "stocks",
+    "hypothesis testing"
+  ],
+  "keywords": [
+    "julerally",
+    "Santa rally",
+    "december effekt",
+    "aktier",
+    "C25",
+    "OMXC",
+    "sell in May",
+    "sæsonmønster",
+    "børsen",
+    "Christmas",
+    "luck test",
+    "permutation"
+  ],
+  "data": "real",
+  "order": 18
+}

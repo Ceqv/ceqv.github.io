@@ -1,0 +1,31 @@
+{
+  "slug": "flat-vs-stocks",
+  "title": "Would a Copenhagen flat have beaten Danish stocks?",
+  "category": "Finance",
+  "tagline": "Statistics Denmark property price indices for 17 areas raced against the OMXC stock index and inflation, from any start date, with an optional realkredit loan.",
+  "oneliner": "A Copenhagen flat rose about 15× since 1992. I raced it against the Danish stock market, with and without a realkredit loan.",
+  "tags": [
+    "StatBank",
+    "property",
+    "stocks",
+    "leverage",
+    "inflation",
+    "backtest"
+  ],
+  "keywords": [
+    "boligpriser",
+    "ejerlejlighed",
+    "aktier",
+    "OMXC",
+    "realkredit",
+    "belåning",
+    "København",
+    "sommerhus",
+    "inflation",
+    "housing",
+    "Copenhagen",
+    "leverage"
+  ],
+  "data": "real",
+  "order": 17
+}

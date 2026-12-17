@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How few vacation days buy you the longest juleferie? · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>
+.controls .control select{width:100%}
+.toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:22px;align-items:start}
+.toy-side{display:flex;flex-direction:column;gap:14px}
+.toy .kpi.hero-kpi .value{font-size:3.2rem}
+.verdict{font-family:var(--display);font-style:italic;font-size:1.05rem;min-height:3.6em;color:var(--text-secondary)}
+.checks{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:.9rem;color:var(--text-secondary)}
+.checks label{display:flex;gap:7px;align-items:center;cursor:pointer}
+.playrow{display:flex;gap:12px;align-items:center;margin-top:12px}
+#play{height:44px;padding:0 18px;border-radius:99px;font-size:.95rem}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .dh{font-family:var(--mono);font-size:.66rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;text-align:center;padding-bottom:2px}
+.cal .d{position:relative;min-height:46px;border-radius:9px;border:1px solid var(--border);background:var(--surface-1);padding:4px 5px;font-variant-numeric:tabular-nums;font-size:.85rem;line-height:1.1;transition:background .25s,border-color .25s,color .25s}
+.cal .d small{display:block;font-family:var(--mono);font-size:.58rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.04em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal .d.we{background:var(--surface-2);color:var(--text-secondary)}
+.cal .d.hol{background:color-mix(in srgb,var(--series-2) 30%,var(--surface-1))}
+.cal .d.usual{border-style:dashed;border-color:var(--text-secondary);background:color-mix(in srgb,var(--series-2) 14%,var(--surface-1))}
+.cal .d.out{opacity:.45}
+.cal .d.book{background:var(--cat);border-color:var(--cat);color:#fff;font-weight:700}
+.cal .d.book small{color:#fff}
+.cal .d.run::after{content:"";position:absolute;left:3px;right:3px;bottom:2px;height:4px;border-radius:3px;background:var(--ink)}
+.cal .d.pop2{animation:pop .35s ease}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.78rem;color:var(--text-secondary);margin-top:10px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid var(--border);vertical-align:-2px;margin-right:5px}
+.legend i.we{background:var(--surface-2)}.legend i.hol{background:color-mix(in srgb,var(--series-2) 30%,var(--surface-1))}
+.legend i.usual{border:1px dashed var(--text-secondary);background:color-mix(in srgb,var(--series-2) 14%,var(--surface-1))}
+.legend i.book{background:var(--cat);border-color:var(--cat)}.legend i.run{height:4px;background:var(--ink);border:0;vertical-align:2px}
+.table-scroll td.num,.table-scroll th.num{text-align:right}
+@media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 14px}.cal .d{min-height:40px;font-size:.78rem;padding:3px}.cal .d small{display:none}}
+@media (prefers-reduced-motion:reduce){.cal .d{transition:none}.cal .d.pop2{animation:none}}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Danish Christmas / Juleferie optimiser</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/juleferie-optimizer">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Danish Christmas · <span class="badge">Computed from calendar rules</span></div>
+      <h1>How few <em>vacation days</em> buy you the longest juleferie?</h1>
+      <p class="question">Anyone with a few feriedage left in December asks it, and the answer depends far more on which weekday 24 December lands on than on how many days you have.</p>
+      <p class="lede">In 2026, <strong id="lede-n">3</strong> feriedage (Mon 28 to Wed 30 December) give you <strong id="lede-d">11</strong> days off in a row, 24 December to 3 January, if 24 and 31 December are days off at your workplace. Pick any year to 2040 below.</p>
+    </section>
+
+    <section class="toy">
+      <div class="controls">
+        <div class="control"><label for="yr">Year of the juleferie</label><select id="yr"></select></div>
+        <div class="control"><label for="kd">Feriedage you will spend <span class="val" id="kd-val"></span></label><input type="range" id="kd" min="0" max="10" step="1" value="3"></div>
+        <div class="control"><label>Days your workplace gives you off</label>
+          <div class="checks"><label><input type="checkbox" id="x24" checked> 24 Dec</label><label><input type="checkbox" id="x31" checked> 31 Dec</label></div></div>
+      </div>
+      <div class="toy-grid">
+        <div>
+          <h2 id="t1" style="font-size:1.05rem;margin:0 0 4px">Your juleferie</h2>
+          <div class="sub" id="t1s">Each square is a day. Filled squares are the feriedage to book; the bar under a square marks the run of days off that contains 25 December.</div>
+          <div id="cal" class="cal" role="grid" aria-label="Calendar around Christmas"></div>
+          <div class="legend"><span><i class="book"></i>book this day</span><span><i class="hol"></i>public holiday</span><span><i class="usual"></i>usual day off (toggle)</span><span><i class="we"></i>weekend</span><span><i class="run"></i>your run of days off</span></div>
+          <div class="playrow"><button id="play" class="primary" aria-label="Book my days">▶ Book my days</button><span class="small muted" id="playnote"></span></div>
+        </div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label" id="hk-label">Days off in a row</div><div class="value" id="hk">–</div><div class="note" id="hk-note"></div></div>
+          <div class="verdict" id="verdict"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-label">What the calendar says</div>
+    <div class="grid cols-2">
+      <div class="card">
+        <h2 id="t2">Years compared</h2>
+        <div class="sub" id="t2s">Longest run of days off containing 25 December, by year (days). Bars are labelled with the weekday of 24 December; the dark bar is your year.</div>
+        <div id="c1" class="chart" style="height:380px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t3">What each feriedag buys</h2>
+        <div class="sub" id="t3s">Days off in a row against feriedage spent (0 to 10), for your year and the next one.</div>
+        <div id="c2" class="chart" style="height:380px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table2"></div></details>
+      </div>
+    </div>
+
+    <section class="answer" style="margin-top:22px">
+      <div class="q">So, how few vacation days buy the longest juleferie?</div>
+      <h2 id="ans-h">Three days buy 11 days off in 2026</h2>
+      <p id="ans-p1"></p>
+      <p id="ans-p2"></p>
+    </section>
+
+    <div class="section-label">Going deeper</div>
+    <div class="grid cols-4">
+      <div class="kpi"><div class="label">Doing nothing</div><div class="value" id="k1">–</div><div class="note" id="k1n"></div></div>
+      <div class="kpi"><div class="label">Best year to 2040</div><div class="value" id="k2">–</div><div class="note" id="k2n"></div></div>
+      <div class="kpi"><div class="label">Worst year to 2040</div><div class="value" id="k3">–</div><div class="note" id="k3n"></div></div>
+      <div class="kpi"><div class="label">Python parity</div><div class="value" id="k4">–</div><div class="note" id="k4n"></div></div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <h2 id="ty">The whole year: where else do feriedage pay off?</h2>
+      <div class="sub">Same optimiser, applied to Easter, store bededag (until 2023), Kristi himmelfart, pinse and (if you tick it) 5 June, plus the juleferie. The budget is split across them to give the most extra days off. Store bededag was abolished from 2024.</div>
+      <div class="controls" style="margin:6px 0 10px">
+        <div class="control"><label for="ky">Feriedage to spend across the whole year <span class="val" id="ky-val"></span></label><input type="range" id="ky" min="0" max="15" step="1" value="6"></div>
+        <div class="control"><label>Also off</label><div class="checks"><label><input type="checkbox" id="x5" > 5 June (Grundlovsdag)</label></div></div>
+      </div>
+      <div class="table-scroll" id="ytab"></div>
+      <div class="sub" id="ynote" style="margin-top:8px"></div>
+    </div>
+
+    <section class="card" style="margin-top:22px">
+      <div class="insight"><b>The weekday of 24 December is the whole story.</b> <span id="in1"></span></div>
+      <div class="insight"><b>Feriedage do not have diminishing returns.</b> <span id="in2"></span></div>
+      <div class="insight"><b>Your employer matters as much as the calendar.</b> <span id="in3"></span></div>
+    </section>
+
+    <div class="section-label">How it works</div>
+    <section class="card method">
+      <h2>Method &amp; data</h2>
+      <p><b>No data set, just rules.</b> Danish public holidays are computed from the law: Nytårsdag, skærtorsdag, langfredag, påskedag, 2. påskedag, Kristi himmelfartsdag (Easter + 39 days), pinsedag (+ 49), 2. pinsedag (+ 50), 1. and 2. juledag, and store bededag (4th Friday after Easter) up to and including 2023: the law abolishing it took effect in 2024. Easter Sunday uses the Anonymous Gregorian algorithm. <code>analysis/build.py</code> cross-checks every holiday date 2020 to 2042 against the PyPI <code>holidays</code> package (<span id="xchk">0 mismatches</span>) and writes <code>data/calendar.json</code>.</p>
+      <p><b>The optimiser.</b> Search every stretch of days between 1 December and 31 January that contains 25 December. A stretch costs the number of ordinary working days inside it (weekends, public holidays and the days you tick as off are free). It is feasible if the cost is at most your feriedage; the longest feasible stretch wins, ties go to the fewer days booked and then the earlier start. The page runs this live in JavaScript and checks itself against the Python reference table for every year, toggle combination and budget 0 to 10 (the "Python parity" tile).</p>
+      <p><b>Whole-year view.</b> Each holiday gets a window of up to 10 days either side (cut halfway to its neighbour, so no day is used twice). The same search runs inside each window for 0, 1, 2, … feriedage, and a small dynamic programme splits the budget to maximise total days off in a row, summed across holidays. It treats each holiday on its own: it does not look for one 20-day mega-break.</p>
+      <p><b>Caveats.</b> 24 December, 31 December and 5 June are not public holidays: they are common agreements or practice (on 5 June some workplaces give half a day). Many employers also close between Christmas and New Year, give <i>optional</i> mellemdage, or require the juleferie to be agreed in advance. Feriedage are counted as whole days, and the 5-week statutory holiday has rules on the timing of the main holiday that are not modelled. School vacation weeks and part-time schedules are ignored.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+  </main>
+  <script>
+  (async () => {
+    const CAL = await DS.loadJSON("data/calendar.json");
+    const MS = 86400000, WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const Y0 = 2020, Y1 = 2040, reduced = DS.reduced ? DS.reduced() : matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // day numbers = days since 1970-01-01 (UTC); weekday 0 = Monday
+    const dn = (y, m, d) => Math.round(Date.UTC(y, m - 1, d) / MS);
+    const ymd = (n) => { const x = new Date(n * MS); return [x.getUTCFullYear(), x.getUTCMonth() + 1, x.getUTCDate()]; };
+    const wd = (n) => ((n + 3) % 7 + 7) % 7;               // 1970-01-01 was a Thursday
+    const iso = (n) => { const [y, m, d] = ymd(n); return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`; };
+    const fromIso = (s) => dn(+s.slice(0, 4), +s.slice(5, 7), +s.slice(8, 10));
+    const fd = (n) => { const [, m, d] = ymd(n); return `${d} ${MO[m - 1]}`; };
+    const fdw = (n) => `${WD[wd(n)]} ${fd(n)}`;
+    const HOL = {}; Object.values(CAL.holidays).forEach(h => Object.entries(h).forEach(([k, v]) => HOL[fromIso(k)] = v));
+    const S = { year: 2026, k: 3, x24: true, x31: true, x5: false, ky: 6 };
+    const isOffFn = (y, o) => (n) => wd(n) >= 5 || HOL[n] !== undefined || (o.x24 && n === dn(y, 12, 24)) || (o.x31 && n === dn(y, 12, 31)) || (o.x5 && ymd(n)[1] === 6 && ymd(n)[2] === 5);
+
+    // longest feasible run containing `anchor` inside [lo, hi]; ties: fewest booked, then earliest start
+    function runBest(off, lo, hi, anchor, K) {
+      let best = null;
+      for (let a = lo; a <= anchor; a++) {
+        let cost = 0; for (let d = a; d < anchor; d++) if (!off(d)) cost++;
+        if (cost > K) continue;
+        for (let b = anchor; b <= hi; b++) {
+          if (!off(b)) cost++;
+          if (cost > K) break;
+          const n = b - a + 1;
+          if (!best || n > best.n || (n === best.n && (cost < best.cost || (cost === best.cost && a < best.a)))) best = { a, b, n, cost };
+        }
+      }
+      return best;
+    }
+    const xmasRun = (y, k, o) => runBest(isOffFn(y, { ...o, x5: false }), dn(y, 12, 1), dn(y + 1, 1, 31), dn(y, 12, 25), k);
+    const curve = (y, o) => Array.from({ length: 11 }, (_, k) => xmasRun(y, k, o).n);
+    const opts = () => ({ x24: S.x24, x31: S.x31 });
+    const booked = (r, off) => { const o = []; for (let d = r.a; d <= r.b; d++) if (!off(d)) o.push(d); return o; };
+    const dayWord = (n) => n === 1 ? "1 day" : n + " days";
+
+    // ---------- parity with the Python reference ----------
+    let par = 0, parBad = 0;
+    for (let y = Y0; y <= 2040; y++) for (const a of [0, 1]) for (const b of [0, 1]) {
+      const c = curve(y, { x24: !!a, x31: !!b }), ref = CAL.ref[`${y}-${a}${b}`];
+      c.forEach((n, k) => { par++; const r = xmasRun(y, k, { x24: !!a, x31: !!b }); if (n !== ref[k][0] || iso(r.a) !== ref[k][1] || iso(r.b) !== ref[k][2] || r.cost !== ref[k][3]) parBad++; });
+    }
+    document.getElementById("k4").textContent = parBad ? "MISMATCH" : "100 %";
+    document.getElementById("k4n").textContent = `${par.toLocaleString("da-DK")} year/toggle/budget cases match the Python table${parBad ? " except " + parBad : ""}`;
+    document.getElementById("xchk").textContent = CAL.crosscheck === "ok" ? "0 mismatches" : "cross-check " + CAL.crosscheck;
+
+    // ---------- calendar strip ----------
+    let anim = null, shown = Infinity;
+    function renderCal() {
+      const y = S.year, o = opts(), off = isOffFn(y, o), r = xmasRun(y, S.k, o), bk = new Set(booked(r, off));
+      const x24 = dn(y, 12, 24), x31 = dn(y, 12, 31);
+      let lo = Math.min(r.a, dn(y, 12, 8)), hi = Math.max(r.b, dn(y + 1, 1, 9));
+      lo -= wd(lo); hi += 6 - wd(hi);
+      const host = document.getElementById("cal"); let h = WD.map(w => `<div class="dh">${w}</div>`).join("");
+      const order = [...bk].sort((a, b) => a - b);
+      for (let d = lo; d <= hi; d++) {
+        const [, m, dd] = ymd(d), inRun = d >= r.a && d <= r.b, isBk = bk.has(d) && order.indexOf(d) < shown;
+        let cls = "d", lab = "";
+        if (isBk) { cls += " book"; lab = "book"; }
+        else if (HOL[d] !== undefined) { cls += " hol"; lab = HOL[d].replace(/^[12]\. /, "").slice(0, 9); }
+        else if (wd(d) >= 5) cls += " we";
+        else if ((S.x24 && d === x24) || (S.x31 && d === x31)) { cls += " usual"; lab = "usual"; }
+        if (inRun && (bk.has(d) ? isBk || shown === Infinity : true)) cls += " run";
+        if (!inRun) cls += " out";
+        const tag = (dd === 1 || d === lo) ? MO[m - 1] : lab;
+        h += `<div class="${cls}" role="gridcell" aria-label="${fdw(d)}${isBk ? ", book" : ""}${inRun ? ", in the run" : ""}">${dd}${tag ? `<small>${tag}</small>` : ""}</div>`;
+      }
+      host.innerHTML = h;
+      return { r, bk: order };
+    }
+
+    // ---------- headline pieces ----------
+    const phrase = (r, bk) => {
+      if (!bk.length) return `With no feriedage you are already off ${fdw(r.a)} to ${fdw(r.b)}.`;
+      const rng = []; let s = bk[0], p = bk[0];
+      for (let i = 1; i <= bk.length; i++) { if (bk[i] === p + 1 || (bk[i] !== undefined && [...Array(bk[i] - p - 1)].every((_, j) => wd(p + 1 + j) >= 5 || HOL[p + 1 + j] !== undefined))) { p = bk[i]; } else { rng.push([s, p]); s = bk[i]; p = bk[i]; } }
+      const names = rng.map(([a, b]) => a === b ? fdw(a) : `${fdw(a)} to ${fdw(b)}`).join(" and ");
+      return `Book ${names}, and you are off ${fdw(r.a)} to ${fdw(r.b)}.`;
+    };
+    function renderToy() {
+      const { r, bk } = renderCal(), y = S.year, c = curve(y, opts());
+      const hk = document.getElementById("hk");
+      DS.countUp("hk", r.n, x => Math.round(x) + " days");
+      document.getElementById("hk-label").textContent = `Days off in a row, ${y}`;
+      document.getElementById("hk-note").textContent = `for ${S.k} feriedag${S.k === 1 ? "" : "e"}${S.k > r.cost ? ` (${r.cost} needed: more would not lengthen it)` : ""}`;
+      document.getElementById("verdict").textContent = phrase(r, bk) + (r.cost < S.k ? ` You keep ${S.k - r.cost} feriedag${S.k - r.cost === 1 ? "" : "e"}.` : "");
+      document.getElementById("t1").textContent = `${S.k} feriedag${S.k === 1 ? "" : "e"} give you ${r.n} days off in ${y}`;
+      document.getElementById("playnote").textContent = bk.length ? `${bk.length} day${bk.length === 1 ? "" : "s"} to book` : "nothing to book: weekends and holidays already do the job";
+      document.getElementById("play").disabled = !bk.length;
+      return { r, bk, c };
+    }
+
+    // ---------- charts ----------
+    function renderCharts() {
+      const y = S.year, o = opts(), col = DS.colors(), c0 = DS.series(0), c1 = DS.series(1);
+      const rgba = (hex, a) => { const n = parseInt(hex.replace("#", ""), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+      // chart 1: value by year
+      const years = Array.from({ length: Y1 - Y0 + 1 }, (_, i) => Y0 + i), v = years.map(yy => xmasRun(yy, S.k, o).n), wk = years.map(yy => WD[wd(dn(yy, 12, 24))]);
+      const mn = Math.min(...v), mx = Math.max(...v);
+      document.getElementById("t2").textContent = mn === mx ? `Every year gives ${mx} days with ${S.k} feriedag${S.k === 1 ? "" : "e"}` : `${S.k} feriedag${S.k === 1 ? "" : "e"} give anything from ${mn} to ${mx} days, depending on the year`;
+      document.getElementById("t2s").textContent = `Longest run of days off containing 25 December, by year (days). Labels are the weekday of 24 December; the dark bar is ${y}.`;
+      Plotly.react("c1", [{ type: "bar", x: years, y: v, text: wk, textposition: "outside", cliponaxis: false, customdata: wk, marker: { color: years.map(yy => yy === y ? c0 : rgba(c0, .35)) }, name: "Days off in a row", hovertemplate: "%{x}: %{y} days off<br>24 Dec is a %{customdata}<extra></extra>" }],
+        DS.layout({ xaxis: { title: "Year", dtick: 2, tickangle: 0 }, yaxis: { title: "Days off in a row", range: [0, Math.max(mx + 3, 8)], rangemode: "tozero" }, bargap: .3, showlegend: false }), DS.config);
+      DS.table(document.getElementById("table1"), ["Year", "24 Dec is a", "Days off in a row", "Run"], years.map((yy, i) => { const r = xmasRun(yy, S.k, o); return [yy, wk[i], v[i], `${fd(r.a)} to ${fd(r.b)}`]; }));
+      // chart 2: curves
+      const ks = Array.from({ length: 11 }, (_, i) => i), cA = curve(y, o), nxt = y < Y1 ? y + 1 : y - 1, cB = curve(nxt, o);
+      const gains = cA.map((n, k) => k ? n - cA[k - 1] : 0), jk = gains.indexOf(Math.max(...gains));
+      const small = gains.slice(1).filter((_, i) => i + 1 !== jk);
+      document.getElementById("t3").textContent = Math.max(...gains) >= 3
+        ? `In ${y}, feriedag no. ${jk} is the jackpot: it adds ${gains[jk]} days off, the others add ${Math.min(...small)} to ${Math.max(...small)}`
+        : `In ${y}, every feriedag adds ${Math.min(...gains.slice(1))} to ${Math.max(...gains.slice(1))} days off`;
+      document.getElementById("t3s").textContent = `Days off in a row against feriedage spent (0 to 10), for ${y} and ${nxt}. Marker at your budget (${S.k}).`;
+      Plotly.react("c2", [
+        { x: ks, y: cA, mode: "lines+markers", line: { color: c0, width: 2 }, marker: { size: 9, color: c0 }, name: String(y), hovertemplate: `${y}: %{y} days off with %{x} feriedage<extra></extra>` },
+        { x: ks, y: cB, mode: "lines+markers", line: { color: c1, width: 2, dash: "dot" }, marker: { size: 8, color: c1 }, name: String(nxt), hovertemplate: `${nxt}: %{y} days off with %{x} feriedage<extra></extra>` },
+        { x: [S.k], y: [cA[S.k]], mode: "markers", marker: { size: 16, color: "rgba(0,0,0,0)", line: { color: col.text, width: 2 } }, showlegend: false, hoverinfo: "skip" }],
+        DS.layout({ xaxis: { title: "Feriedage spent", dtick: 1 }, yaxis: { title: "Days off in a row", rangemode: "tozero" } }), DS.config);
+      DS.table(document.getElementById("table2"), ["Feriedage", String(y), String(nxt)], ks.map(k => [k, cA[k], cB[k]]));
+      return { v, cA, gains, jk };
+    }
+    DS.onRender(() => { renderCharts(); }, "charts");
+
+    // ---------- answer, insights, tiles ----------
+    function renderText(toy, ch) {
+      const y = S.year, o = opts(), r = toy.r, k = S.k;
+      const all = {}, byK = (kk) => Array.from({ length: Y1 - Y0 + 1 }, (_, i) => xmasRun(Y0 + i, kk, o).n);
+      const v0 = byK(0), v = ch.v, mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+      const yrs = Array.from({ length: Y1 - Y0 + 1 }, (_, i) => Y0 + i);
+      const iMax = v.indexOf(Math.max(...v)), iMin = v.indexOf(Math.min(...v));
+      DS.countUp("k1", toy.c[0], x => Math.round(x) + " days"); document.getElementById("k1n").textContent = `${y}: weekends and holidays alone${S.x24 || S.x31 ? "" : ", with no usual days off"}`;
+      document.getElementById("k2").textContent = Math.max(...v) + " days"; document.getElementById("k2n").textContent = `with ${k} feriedag${k === 1 ? "" : "e"}, e.g. ${yrs[iMax]} (${yrs.filter((_, i) => v[i] === Math.max(...v)).length} of ${yrs.length} years)`;
+      document.getElementById("k3").textContent = Math.min(...v) + " days"; document.getElementById("k3n").textContent = `with ${k} feriedag${k === 1 ? "" : "e"}, e.g. ${yrs[iMin]} (${yrs.filter((_, i) => v[i] === Math.min(...v)).length} of ${yrs.length} years)`;
+      // weekday-of-24-Dec table at this budget
+      const byWd = WD.map((w, i) => { const a = yrs.map((yy, j) => wd(dn(yy, 12, 24)) === i ? v[j] : null).filter(x => x !== null); return { w, m: a.length ? mean(a) : null }; });
+      const ok = byWd.filter(x => x.m !== null).sort((a, b) => b.m - a.m), best = ok[0], worst = ok[ok.length - 1];
+      const bestW = ok.filter(x => x.m === best.m).map(x => x.w), worstW = ok.filter(x => x.m === worst.m).map(x => x.w);
+      const list = (a) => a.length === 1 ? a[0] : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+      document.getElementById("ans-h").textContent = `${k} feriedag${k === 1 ? "" : "e"} buy${k === 1 ? "s" : ""} ${r.n} days off in ${y}`;
+      document.getElementById("ans-p1").innerHTML = `${phrase(r, toy.bk)} That is <strong>${r.n} days</strong> in a row for ${r.cost} booked, against ${toy.c[0]} with none. The same budget gives ${Math.min(...v)} to ${Math.max(...v)} days across 2020 to 2040: the weekday of 24 December decides (best: ${list(bestW)}, ${best.m.toFixed(1).replace(".0", "")} days on average; worst: ${list(worstW)}, ${worst.m.toFixed(1).replace(".0", "")}).`;
+      document.getElementById("ans-p2").innerHTML = `<strong>What would change this:</strong> a workplace that closes between Christmas and New Year, 24 or 31 December not being a day off for you (tick them off above and watch the number fall), or a juleferie that must be agreed by your employer in advance.`;
+      document.getElementById("in1").textContent = `With ${k} feriedag${k === 1 ? "" : "e"}, a year with 24 December on ${list(bestW)} gives about ${best.m.toFixed(0)} days off, one on ${list(worstW)} only about ${worst.m.toFixed(0)}. With no feriedage the range is ${Math.min(...v0)} to ${Math.max(...v0)} days, so placement, not budget, sets the baseline.`;
+      const g = ch.gains, big = Math.max(...g);
+      document.getElementById("in2").textContent = `In ${y}, the extra days off from feriedag 1 to 10 are ${g.slice(1).join(", ")}. ${big >= 3 ? `Feriedag no. ${ch.jk} adds ${big} days at once, because it closes the gap to a weekend or holiday on the other side.` : "No single day closes a big gap this year, so each day adds a little."} Spend days in bridges: the second to last day of a bridge is worth little, the last one is worth a lot.`;
+      const o2 = { x24: false, x31: false }, nb = xmasRun(y, k, o2).n;
+      document.getElementById("in3").textContent = `If neither 24 nor 31 December is a day off at your workplace, ${k} feriedag${k === 1 ? "" : "e"} give ${nb} days in ${y} instead of ${xmasRun(y, k, { x24: true, x31: true }).n}. Those two "usual" days are not public holidays: check your overenskomst.`;
+      document.getElementById("lede-n").textContent = "3";
+      return;
+    }
+
+    // ---------- whole-year table ----------
+    function anchorsFor(y) {
+      const list = [];
+      Object.entries(CAL.holidays[y]).forEach(([k, name]) => { if (["Påskedag", "Store bededag", "Kristi himmelfartsdag", "Pinsedag"].includes(name)) list.push({ name: name === "Påskedag" ? "Easter" : name === "Store bededag" ? "Store bededag" : name === "Pinsedag" ? "Pinse (Whitsun)" : "Kristi himmelfart (Ascension)", day: fromIso(k) }); });
+      if (S.x5) list.push({ name: "Grundlovsdag, 5 June", day: dn(y, 6, 5) });
+      list.push({ name: "Juleferie", day: dn(y, 12, 25), xmas: true });
+      return list.sort((a, b) => a.day - b.day);
+    }
+    function renderYear() {
+      const y = S.year, o = { x24: S.x24, x31: S.x31, x5: S.x5 }, off = isOffFn(y, o), K = S.ky, A = anchorsFor(y);
+      A.forEach((a, i) => {
+        if (a.xmas) { a.lo = dn(y, 12, 1); a.hi = dn(y + 1, 1, 31); a.lo = Math.max(a.lo, i ? Math.floor((A[i - 1].day + a.day) / 2) + 1 : a.lo); return; }
+        a.lo = a.day - 10; a.hi = a.day + 10;
+        if (i) a.lo = Math.max(a.lo, Math.floor((A[i - 1].day + a.day) / 2) + 1);
+        if (i < A.length - 1) a.hi = Math.min(a.hi, Math.floor((a.day + A[i + 1].day) / 2));
+        if (a.lo > a.day) a.lo = a.day;
+      });
+      A.forEach(a => { a.opt = Array.from({ length: K + 1 }, (_, c) => runBest(off, a.lo, a.hi, a.day, c)); });
+      // knapsack: maximise total run length with total budget <= K
+      const NEG = -1e9, dp = [Array(K + 1).fill(0)], pick = [];
+      A.forEach((a, i) => { const nd = Array(K + 1).fill(NEG), pk = Array(K + 1).fill(0);
+        for (let b = 0; b <= K; b++) for (let c = 0; c <= b; c++) { const val = dp[i][b - c] + a.opt[c].n; if (val > nd[b] || (val === nd[b] && c < pk[b])) { nd[b] = val; pk[b] = c; } }
+        dp.push(nd); pick.push(pk); });
+      let b = K; const alloc = Array(A.length).fill(0);
+      for (let i = A.length - 1; i >= 0; i--) { alloc[i] = pick[i][b]; b -= alloc[i]; }
+      const rows = A.map((a, i) => { const r = a.opt[alloc[i]], bk = booked(r, off), r0 = a.opt[0];
+        return [a.name, `${fdw(r.a)} to ${fdw(r.b)}`, bk.length, r.n, r0.n, r.n - r0.n]; });
+      const used = rows.reduce((s, r) => s + r[2], 0), gain = rows.reduce((s, r) => s + r[5], 0);
+      DS.table(document.getElementById("ytab"), ["Break", "Days off from to", "Feriedage booked", "Days off in a row", "Without booking", "Gained"], rows);
+      document.querySelectorAll("#ytab td:nth-child(n+3), #ytab th:nth-child(n+3)").forEach(e => e.classList.add("num"));
+      document.getElementById("ty").textContent = K ? `${y}: spend ${K} feriedag${K === 1 ? "" : "e"} well and you add ${gain} days off across ${A.length} breaks` : `${y}: with no feriedage, weekends and holidays give these breaks`;
+      document.getElementById("ynote").textContent = `${used} of ${K} feriedage used. "Days off in a row" counts the run containing the holiday (Easter Sunday, Ascension Thursday, Whitsun Sunday, 25 December). Each break is optimised separately within up to 10 days either side.`;
+    }
+
+    // ---------- play animation ----------
+    const play = document.getElementById("play");
+    function stopAnim() { if (anim) { clearInterval(anim); anim = null; } shown = Infinity; play.textContent = "▶ Book my days"; }
+    play.addEventListener("click", () => {
+      if (anim) { stopAnim(); renderCal(); return; }
+      const bk = renderCal().bk;
+      if (!bk.length) return;
+      if (reduced) { renderCal(); play.classList.add("pop"); setTimeout(() => play.classList.remove("pop"), 400); return; }
+      shown = 0; renderCal(); play.textContent = "❚❚ Stop";
+      anim = setInterval(() => {
+        shown++; const cells = renderCal();
+        const el = document.querySelectorAll("#cal .d.book"); if (el.length) el[el.length - 1].classList.add("pop2");
+        if (shown >= bk.length) { stopAnim(); renderCal(); document.getElementById("hk").classList.remove("pop"); void document.getElementById("hk").offsetWidth; document.getElementById("hk").classList.add("pop"); }
+      }, 380);
+    });
+
+    // ---------- wiring ----------
+    const sel = document.getElementById("yr");
+    for (let y = Y0; y <= Y1; y++) sel.add(new Option(String(y), y));
+    sel.value = S.year;
+    function all() { stopAnim(); const toy = renderToy(), ch = renderCharts(); renderText(toy, ch); renderYear(); }
+    sel.addEventListener("change", () => { S.year = +sel.value; all(); });
+    const kd = document.getElementById("kd"), kdo = document.getElementById("kd-val"), ky = document.getElementById("ky"), kyo = document.getElementById("ky-val");
+    kd.addEventListener("input", () => { S.k = +kd.value; kdo.textContent = S.k; all(); });
+    ky.addEventListener("input", () => { S.ky = +ky.value; kyo.textContent = S.ky; renderYear(); });
+    for (const [id, key] of [["x24", "x24"], ["x31", "x31"], ["x5", "x5"]]) document.getElementById(id).addEventListener("change", e => { S[key] = e.target.checked; all(); });
+    kdo.textContent = S.k; kyo.textContent = S.ky;
+    all();
+  })();
+  </script>
+</body>
+</html>

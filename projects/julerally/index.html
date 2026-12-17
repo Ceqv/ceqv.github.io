@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Does the Danish stock market leave a present under the tree? · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>
+.toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:22px;align-items:start}
+.toy-side{display:flex;flex-direction:column;gap:14px}
+.toy .kpi.hero-kpi .value{font-size:3.2rem}
+.verdict{font-family:var(--display);font-style:italic;font-size:1.05rem;min-height:3.6em;color:var(--text-secondary)}
+.strip{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin:4px 0 12px}
+.strip button{justify-content:center;padding:10px 0;font-family:var(--mono);font-size:.82rem;border-radius:12px}
+.strip button[aria-pressed="true"]{background:var(--cat);border-color:var(--cat);color:#fff;font-weight:600}
+.strip button.spin{outline:2px solid var(--cat)}
+.presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.presets .lbl{font-family:var(--mono);font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--text-secondary)}
+#dice.rolling .die{display:inline-block;animation:spin .5s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#dice.rolling .die{animation:none}}
+@media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 14px}.strip{grid-template-columns:repeat(6,minmax(0,1fr))}}
+</style>
+</head>
+<body data-cat="finance">
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Finance / Julerally</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/julerally">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Finance · <span class="badge real">Real data (Statistics Denmark)</span></div>
+      <h1>Does the Danish stock market leave a <em>present</em> under the tree?</h1>
+      <p class="question">Thirty Decembers of the OMXC all-share index, 1996 to 2025, and one question: gift or coincidence?</p>
+      <p class="lede">December rose in <strong>22 of 30</strong> years, the best hit rate of any month, but if you had picked one month at random, the chance of one doing at least as well as December is <strong id="lede-n">25 %</strong>, and the toy below shows the same number at its default settings.</p>
+    </section>
+
+    <section class="toy">
+      <div class="presets"><span class="lbl">I only own Danish stocks in</span>
+        <button id="p-xmas">Only Christmas</button><button id="p-may">Sell in May</button><button id="p-summer">Summer only</button><button id="p-all">Always</button>
+        <button id="dice" class="primary" aria-label="Draw a random set of months of the same size"><span class="die">🎲</span>&nbsp;Draw random months</button>
+      </div>
+      <div class="strip" id="strip" role="group" aria-label="Months you own stocks in"></div>
+      <div class="controls">
+        <details class="more-knobs"><summary>More knobs</summary><div class="controls">
+          <div class="control"><label for="start">Start the experiment in <span class="val" id="start-val"></span></label><input type="range" id="start" min="1996" max="2015" value="1996"></div>
+        </div></details>
+      </div>
+      <div class="toy-grid">
+        <div>
+          <h2 id="t1" style="font-size:1.05rem;margin:0 0 4px">Wealth from 100 kr.</h2>
+          <div class="sub">Value of 100 kr. invested at the start, owning the OMXC all-share price index only in your months (cash earning nothing otherwise) against buy-and-hold. Log scale, month-end values.</div>
+          <div id="wealth" class="chart" style="height:380px"></div>
+          <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
+        </div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label">Chance luck alone does as well</div><div class="value" id="hero-p">–</div><div class="note" id="hero-note"></div></div>
+          <div class="verdict" id="verdict"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-label">What the data says</div>
+    <div class="grid cols-2">
+      <div class="card">
+        <h2 id="t2">December's average return is good, but not the best, and the error bars overlap</h2>
+        <div class="sub">Mean monthly log return of the OMXC price index, 1996 to 2025 (30 observations per month), whiskers are 95 % confidence intervals. Dark bars are your months.</div>
+        <div id="means" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table2"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t3">December is up more often than any other month</h2>
+        <div class="sub">Share of years in which the month closed higher, with 95 % Wilson intervals; the dashed line is the share across all 360 months.</div>
+        <div id="hits" class="chart"></div>
+      </div>
+      <div class="card span-2">
+        <h2 id="t4">The 30 Decembers ranked: a good month, with 2024 and 2008 as the cautionary tales</h2>
+        <div class="sub">Return of the OMXC price index in each December, best to worst. Blue = rise, red = fall.</div>
+        <div id="decs" class="chart" style="height:340px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table4"></div></details>
+      </div>
+    </div>
+
+    <div class="section-label">What the model says</div>
+    <div class="grid cols-2">
+      <div class="card span-2">
+        <h2 id="t5">Luck test: how your months compare with every possible choice</h2>
+        <div class="sub">Every way of picking the same number of months out of 12 (exactly enumerated, not sampled), scored by final wealth from 100 kr. Dark bars did at least as well as your choice.</div>
+        <div id="perm" class="chart" style="height:340px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table5"></div></details>
+      </div>
+    </div>
+
+    <section class="answer">
+      <div class="q">So, does the market leave a present under the tree?</div>
+      <h2 id="ans-h">A nice story, not a strategy</h2>
+      <p id="ans-p1"></p>
+      <p id="ans-p2"></p>
+    </section>
+
+    <div class="section-label">Going deeper</div>
+    <div class="grid cols-4">
+      <div class="kpi"><div class="label">December, mean log return</div><div class="value" id="k1">–</div><div class="note" id="k1n"></div></div>
+      <div class="kpi"><div class="label">Other eleven months</div><div class="value" id="k2">–</div><div class="note">average per month, same period</div></div>
+      <div class="kpi"><div class="label">Welch t-test, Dec vs rest</div><div class="value" id="k3">–</div><div class="note" id="k3n"></div></div>
+      <div class="kpi"><div class="label">December rank by mean</div><div class="value" id="k4">–</div><div class="note">out of 12 months</div></div>
+    </div>
+
+    <section class="card" style="margin-top:22px">
+      <div class="insight"><b>Reliable is not the same as large.</b> December closed up in 22 of 30 years, but January (21), April (21) and a handful of others are within a coin-toss of that hit rate, and the 95 % confidence intervals of all twelve monthly means overlap.</div>
+      <div class="insight"><b>The test asks the fair question.</b> A month chosen after looking at the data always looks good. The luck test compares your choice with every other choice of the same size, so it already accounts for the fact that you had twelve months to pick from.</div>
+      <div class="insight"><b>Thirty more Decembers would settle it.</b> With a standard deviation of about 3.8 % per month, a true December premium of 1 percentage point would still be buried in noise after three decades. This is what a small seasonal edge looks like: real or not, you cannot tell.</div>
+    </section>
+
+    <div class="section-label">How it works</div>
+    <section class="card method">
+      <h2>Method &amp; data</h2>
+      <p><b>Source:</b> Statistics Denmark, <a href="https://www.statbank.dk/MPK13">StatBank table MPK13</a> (share price indices), series <i>Total</i>, i.e. the OMXC all-share index, month-end values with end-December 1995 = 100, via the open API (<code>analysis/build.py</code> downloads and caches it). Months 1996M01 to 2025M12 are used: 30 complete years and 360 monthly returns; 2026 (through October) is left out so every month has the same number of observations.</p>
+      <p><b>Returns:</b> monthly log return = ln(level<sub>t</sub> / level<sub>t-1</sub>), with the 1995 base of 100 giving the first return. Wealth multiplies 100 kr. by exp(return) in the months you own stocks and by 1 in the other months (cash at 0 %). Amounts are shown in Danish format.</p>
+      <p><b>Luck test:</b> your strategy owns k of the 12 calendar months. There are C(12, k) possible choices of k months. For each we sum the monthly log returns over the chosen period and rank them. The reported number is the share of choices whose total is at least as high as yours: an exact permutation (enumeration) test, no sampling noise. Choosing 0 or all 12 months leaves nothing to compare. The Welch t-test (December against the other eleven months pooled) and the Wilson intervals for the hit rate are computed in <code>analysis/build.py</code>.</p>
+      <p><b>Caveats:</b> (1) The series is a <i>price</i> index without dividends, which understates what an investor earned in every month, roughly 2 % a year in dividends, concentrated in spring. (2) Month-end data cannot show a short "Santa rally" in the last trading days. (3) Index values are published as integers, so the earliest monthly returns (index near 100) carry rounding error of up to about half a percent. (4) No trading costs or tax; 30 observations per month is a small sample, and one extreme year (2008, 2024) moves a monthly mean noticeably. (5) Choosing the best month after the fact is the classic data-snooping trap, which is why the luck test compares against all possible month choices.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+  </main>
+  <script>
+  (async () => {
+    const D = await DS.loadJSON("data/omxc.json");
+    const MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const Y0 = D.years[0], Y1 = D.years[D.years.length - 1];
+    const S = { on: Array.from({ length: 12 }, (_, i) => i === 11), start: Y0 };
+    const SEP = ",.";
+    const nf = (x, d = 0) => x.toLocaleString("da-DK", { minimumFractionDigits: d, maximumFractionDigits: d });
+    const pc = (x, d = 1) => nf(x * 100, d) + " %";
+    const spc = (x, d = 1) => (x >= 0 ? "+" : "−") + nf(Math.abs(x) * 100, d) + " %";
+    const kr = (x) => nf(x, 0) + " kr.";
+    const rgba = (hex, a) => { const n = parseInt(hex.replace("#", ""), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const el = (id) => document.getElementById(id);
+    const popc = (m) => { let c = 0; while (m) { c += m & 1; m >>= 1; } return c; };
+    const maskOf = () => S.on.reduce((a, b, i) => a | (b ? 1 << i : 0), 0);
+
+    // month buttons
+    const strip = el("strip");
+    MN.forEach((m, i) => { const b = document.createElement("button"); b.textContent = m; b.setAttribute("aria-pressed", S.on[i]); b.addEventListener("click", () => { S.on[i] = !S.on[i]; renderAll(); }); strip.appendChild(b); });
+    const preset = (id, f) => el(id).addEventListener("click", () => { S.on = S.on.map((_, i) => f(i)); renderAll(); });
+    preset("p-xmas", i => i === 11); preset("p-may", i => i >= 10 || i <= 3); preset("p-summer", i => i >= 4 && i <= 9); preset("p-all", () => true);
+
+    function calc() {
+      const i0 = S.start - Y0, rows = D.r.slice(i0), ny = rows.length;
+      const tot = Array.from({ length: 12 }, (_, m) => rows.reduce((a, r) => a + r[m], 0));
+      const mask = maskOf(), k = popc(mask);
+      const sumOf = (mk) => { let s = 0; for (let m = 0; m < 12; m++) if (mk >> m & 1) s += tot[m]; return s; };
+      const mine = sumOf(mask), all = [];
+      for (let mk = 0; mk < 4096; mk++) if (popc(mk) === k) all.push(sumOf(mk));
+      const geq = all.filter(s => s >= mine - 1e-9).length, gt = all.filter(s => s > mine + 1e-9).length;
+      // wealth path
+      const dates = [`${S.start - 1}-12-31`], strat = [100], bh = [100]; let ws = 100, wb = 100;
+      rows.forEach((r, yi) => r.forEach((v, m) => { wb *= Math.exp(v); if (S.on[m]) ws *= Math.exp(v); dates.push(`${S.start + yi}-${String(m + 1).padStart(2, "0")}-28`); strat.push(ws); bh.push(wb); }));
+      return { rows, ny, tot, mask, k, mine, all, C: all.length, p: all.length > 1 ? geq / all.length : null, rank: gt + 1, dates, strat, bh, ws, wb, wealth: 100 * Math.exp(mine), allW: all.map(s => 100 * Math.exp(s)) };
+    }
+    const setDesc = () => { const on = MN.filter((_, i) => S.on[i]); if (!on.length) return "no months"; if (on.length === 12) return "all twelve months"; return on.length === 1 ? on[0] + " only" : on.length <= 6 ? on.join(", ") : on.length + " months"; };
+
+    let ledeSet = false, rolled = null;
+    function renderAll() {
+      strip.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", S.on[i]));
+      const A = calc(), col = DS.colors(), c1 = DS.series(0), c2 = DS.series(1), c3 = DS.series(2);
+      const desc = setDesc(), pTxt = A.p === null ? "n/a" : pc(A.p, 0);
+      DS.countUp("hero-p", A.p === null ? 0 : A.p, x => A.p === null ? "n/a" : pc(x, 0));
+      el("hero-note").textContent = A.p === null ? "Pick between 1 and 11 months to compare with other choices." : `${A.all.filter(s => s >= A.mine - 1e-9).length} of ${A.C} possible choices of ${A.k} month${A.k > 1 ? "s" : ""} do at least as well`;
+      let v;
+      if (A.p === null) v = A.k === 0 ? "All cash: nothing happens, nothing to test." : "Owning every month is just buy-and-hold: no choice, no luck to test.";
+      else v = `${desc}: ${kr(A.ws)} after ${A.ny} years against ${kr(A.wb)} for buy-and-hold. ` + (A.p < .05 ? "Hard to put down to luck." : A.p < .2 ? "Suggestive, but luck cannot be ruled out." : "Plenty of random choices do just as well.");
+      el("verdict").textContent = v;
+      if (!ledeSet) { ledeSet = true; el("lede-n").textContent = pTxt; }
+      el("t1").textContent = `${desc}: ${kr(A.ws)} from 100 kr. against ${kr(A.wb)} for buy-and-hold`;
+
+      Plotly.react("wealth", [
+        { x: A.dates, y: A.bh, mode: "lines", line: { color: col.text2, width: 2 }, name: "Buy and hold", customdata: A.bh.map(kr), hovertemplate: "%{x|%b %Y}: %{customdata}<extra>buy and hold</extra>" },
+        { x: A.dates, y: A.strat, mode: "lines", line: { color: c1, width: 2 }, name: "Your months", customdata: A.strat.map(kr), hovertemplate: "%{x|%b %Y}: %{customdata}<extra>your months</extra>" }],
+        DS.layout({ separators: SEP, xaxis: { title: "Month-end" }, yaxis: { title: "Value of 100 kr. (log scale)", type: "log", tickvals: [50, 100, 200, 500, 1000, 2000], ticktext: ["50", "100", "200", "500", "1.000", "2.000"] } }), DS.config);
+      const yrIdx = A.dates.map((d, i) => d.slice(5, 7) === "12" ? i : -1).filter(i => i >= 0);
+      DS.table(el("table1"), ["Year-end", "Your months (kr.)", "Buy and hold (kr.)"], yrIdx.map(i => [A.dates[i].slice(0, 4), nf(A.strat[i], 0), nf(A.bh[i], 0)]));
+
+      // monthly means
+      const M = D.months, barc = M.map((_, i) => S.on[i] ? c1 : rgba(c1, .3));
+      Plotly.react("means", [{ type: "bar", x: MN, y: M.map(m => m.mean * 100), error_y: { type: "data", symmetric: false, array: M.map(m => (m.hi - m.mean) * 100), arrayminus: M.map(m => (m.mean - m.lo) * 100), color: col.text2, thickness: 1.5, width: 4 }, marker: { color: barc }, customdata: M.map(m => [spc(m.mean), spc(m.lo), spc(m.hi)]), hovertemplate: "%{x}: %{customdata[0]}<br>95 % CI %{customdata[1]} to %{customdata[2]}<extra></extra>", showlegend: false }],
+        DS.layout({ separators: SEP, xaxis: { title: "Calendar month" }, yaxis: { title: "Mean monthly log return (%)", dtick: 1, zeroline: true } }), DS.config);
+      DS.table(el("table2"), ["Month", "Mean", "95 % CI", "Std. dev.", "Up in"], M.map((m, i) => [MN[i], spc(m.mean), `${spc(m.lo)} to ${spc(m.hi)}`, pc(m.sd), `${m.pos} of ${m.n} years`]));
+      // hit rate
+      const allUp = M.reduce((a, m) => a + m.pos, 0) / M.reduce((a, m) => a + m.n, 0);
+      Plotly.react("hits", [{ type: "bar", x: MN, y: M.map(m => m.hit * 100), error_y: { type: "data", symmetric: false, array: M.map(m => (m.hit_hi - m.hit) * 100), arrayminus: M.map(m => (m.hit - m.hit_lo) * 100), color: col.text2, thickness: 1.5, width: 4 }, marker: { color: barc }, customdata: M.map(m => [m.pos, m.n, pc(m.hit, 0)]), hovertemplate: "%{x}: up in %{customdata[0]} of %{customdata[1]} years (%{customdata[2]})<extra></extra>", showlegend: false }],
+        DS.layout({ separators: SEP, xaxis: { title: "Calendar month" }, yaxis: { title: "Years the month closed up (%)", range: [0, 100] }, shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: allUp * 100, y1: allUp * 100, line: { color: col.text2, width: 1.5, dash: "dash" } }] }), DS.config);
+      const best = M.slice().sort((a, b) => b.hit - a.hit)[0];
+      el("t3").textContent = best.m === 12 ? `December is up more often than any other month: ${M[11].pos} of ${M[11].n} years` : "Hit rates look alike across months";
+
+      // decembers ranked
+      const dec = D.years.map((y, i) => ({ y, r: D.r[i][11] })).sort((a, b) => b.r - a.r);
+      Plotly.react("decs", [{ type: "bar", x: dec.map(d => String(d.y)), y: dec.map(d => d.r * 100), marker: { color: dec.map(d => d.r >= 0 ? col.div[2] : col.div[0]) }, customdata: dec.map(d => spc(d.r)), hovertemplate: "December %{x}: %{customdata}<extra></extra>", showlegend: false }],
+        DS.layout({ separators: SEP, xaxis: { title: "Year, ranked by December return", type: "category", tickangle: -60 }, yaxis: { title: "December log return (%)", zeroline: true } }), DS.config);
+      DS.table(el("table4"), ["Rank", "Year", "December return"], dec.map((d, i) => [i + 1, d.y, spc(d.r)]));
+      const nUp = dec.filter(d => d.r >= 0).length;
+      el("t4").textContent = `${nUp} of ${dec.length} Decembers rose; the ${dec.length - nUp} that fell include ${dec.slice(-2).map(d => d.y).reverse().join(" and ")}`;
+
+      // permutation histogram
+      const w = A.allW, lo = Math.min(...w, A.wealth), hi = Math.max(...w, A.wealth), nb = Math.min(36, Math.max(6, Math.round(Math.sqrt(A.C) * 1.6))), bw = (hi - lo) / nb || 1;
+      const cnt = Array(nb).fill(0), cge = Array(nb).fill(0);
+      w.forEach(x => { const b = Math.min(nb - 1, Math.floor((x - lo) / bw)); cnt[b]++; });
+      const ctr = cnt.map((_, b) => lo + (b + .5) * bw);
+      const isGe = ctr.map((c) => (c + bw / 2) > A.wealth + 1e-9 || Math.abs(c - A.wealth) < bw / 2);
+      Plotly.react("perm", [{ type: "bar", x: ctr, y: cnt, width: bw * .92, marker: { color: ctr.map((c, b) => (lo + (b + 1) * bw) - 1e-9 >= A.wealth ? c1 : rgba(c1, .3)) }, customdata: cnt.map((c, b) => [nf(lo + b * bw, 0), nf(lo + (b + 1) * bw, 0)]), hovertemplate: "%{y} choices ended between %{customdata[0]} and %{customdata[1]} kr.<extra></extra>", showlegend: false }],
+        DS.layout({ separators: SEP, xaxis: { title: "Final wealth from 100 kr., kr." }, yaxis: { title: `Choices of ${A.k} month${A.k === 1 ? "" : "s"} (of ${A.C})` }, bargap: .08,
+          shapes: [{ type: "line", xref: "x", yref: "paper", x0: A.wealth, x1: A.wealth, y0: 0, y1: 1, line: { color: c2, width: 2.5 } }],
+          annotations: [{ x: A.wealth, y: 1, xref: "x", yref: "paper", text: "yours: " + kr(A.wealth), showarrow: false, yanchor: "bottom", font: { color: col.text } }] }), DS.config);
+      el("t5").textContent = A.p === null ? "Luck test: nothing to compare when you own none or all of the months" : `${desc} ranks ${A.rank} of ${A.C} possible choices: luck matches it ${pTxt} of the time`;
+      DS.table(el("table5"), ["Final wealth from (kr.)", "to (kr.)", "Choices"], cnt.map((c, b) => [nf(lo + b * bw, 0), nf(lo + (b + 1) * bw, 0), c]));
+
+      // answer
+      const Dm = D.months[11], word = A.p === null ? "Nothing to test" : A.p < .05 ? "Probably a real effect" : A.p < .2 ? "Suggestive, not conclusive" : "A nice story, not a strategy";
+      el("ans-h").innerHTML = A.p === null ? word : `${word}: luck alone does as well <em>${pTxt}</em> of the time`;
+      el("ans-p1").innerHTML = `Over 1996 to 2025 December returned <strong>${spc(Dm.mean)}</strong> a month against <strong>${spc(Dm.other_mean)}</strong> for the other eleven, and was up in <strong>${Dm.pos} of ${Dm.n}</strong> years. But the gap has a Welch t-statistic of only ${nf(Dm.welch_t, 2)} (p = ${nf(Dm.welch_p, 2)}), and two months (${D.months.slice().sort((a, b) => b.mean - a.mean).slice(0, 2).map(m => MN[m.m - 1]).join(" and ")}) had a higher average.`;
+      el("ans-p2").innerHTML = `<strong>What would change this answer:</strong> more Decembers (about thirty more would shrink the error bars by roughly 30 %), dividends (the index excludes them) or daily data that could isolate a true last-week-of-December effect. Your current choice, ${desc}, would have turned 100 kr. into ${kr(A.ws)} over ${A.ny} years; buy-and-hold made ${nf(A.wb)} kr.`;
+      // kpis
+      DS.countUp("k1", Dm.mean, x => spc(x)); el("k1n").textContent = `up in ${Dm.pos} of ${Dm.n} years`;
+      DS.countUp("k2", Dm.other_mean, x => spc(x));
+      DS.countUp("k3", Dm.welch_t, x => "t = " + nf(x, 2)); el("k3n").textContent = `p = ${nf(Dm.welch_p, 2)}, not significant at 5 %`;
+      el("k4").textContent = D.dec_rank_by_mean + " of 12";
+    }
+    DS.onRender(renderAll);
+
+    // delight: roll the dice for a random set of months of the same size
+    const dice = el("dice"); let busy = false;
+    dice.addEventListener("click", () => {
+      if (busy) return;
+      let k = S.on.filter(Boolean).length; if (k === 0 || k === 12) k = 1;
+      const pick = () => { const idx = [...Array(12).keys()].sort(() => Math.random() - .5).slice(0, k); return Array.from({ length: 12 }, (_, i) => idx.includes(i)); };
+      const final = pick();
+      if (reduced) { S.on = final; renderAll(); return; }
+      busy = true; dice.classList.add("rolling"); let n = 0;
+      const t = setInterval(() => {
+        n++; S.on = n < 12 ? pick() : final;
+        strip.querySelectorAll("button").forEach((b, i) => { b.setAttribute("aria-pressed", S.on[i]); b.classList.toggle("spin", n < 12 && S.on[i]); });
+        if (n >= 12) { clearInterval(t); busy = false; dice.classList.remove("rolling"); strip.querySelectorAll("button").forEach(b => b.classList.remove("spin")); renderAll(); }
+      }, 75);
+    });
+    DS.bind("start", v => { S.start = +v; renderAll(); });
+  })();
+  </script>
+</body>
+</html>

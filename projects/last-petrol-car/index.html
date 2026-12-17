@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>When will the last petrol car leave Danish roads? · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>.controls .control select{width:100%}
+.toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:22px;align-items:start}
+.toy-side{display:flex;flex-direction:column;gap:14px}
+.toy .kpi.hero-kpi .value{font-size:3.2rem}
+.mini-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mini-kpis .kpi{padding:10px 14px}.mini-kpis .kpi .value{font-size:1.7rem}
+.verdict{font-family:var(--display);font-style:italic;font-size:1.05rem;min-height:3.6em;color:var(--text-secondary)}
+.playrow{display:flex;gap:12px;align-items:center;margin:10px 0 0}
+#play{width:44px;height:44px;border-radius:50%;justify-content:center;padding:0;font-size:1rem;flex:none}
+.yr-big{font-family:var(--display);font-size:2.6rem;font-variant-numeric:tabular-nums;line-height:1;color:var(--cat);min-width:4.2ch}
+.waffle{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;max-width:230px}
+.waffle i{aspect-ratio:1;border-radius:3px;background:var(--grid);transition:background .3s}
+.wlegend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.78rem;color:var(--text-secondary);margin-top:6px}
+.wlegend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.kpi.pulse{animation:pulse .9s ease-out}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--cat) 55%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+@media (prefers-reduced-motion:reduce){.kpi.pulse{animation:none}.waffle i{transition:none}}
+@media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 16px}}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Free choice / Last petrol car</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/last-petrol-car">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Free choice · <span class="badge real">Real data (Statistics Denmark) + projection</span></div>
+      <h1>When will the <em>last petrol car</em> leave Danish roads?</h1>
+      <p class="question">About 9 in 10 new cars sold in Denmark are electric, yet <span id="q-pet">1,6 mio.</span> petrol cars still drive here: this is how long a fleet takes to turn over.</p>
+      <p class="lede">Not before the 2040s: on today's trends, petrol cars under 25 years old fall below 100.000 in <strong id="lede-n">2044</strong>, and the toy below gives the same year at its default settings.</p>
+    </section>
+
+    <section class="toy">
+      <div class="controls">
+        <div class="control"><label for="cap">Long-run electric share of new cars <span class="val" id="cap-val"></span></label><input type="range" id="cap" min="50" max="100" step="1" value="98"></div>
+        <div class="control"><label for="speed">Scrappage speed <span class="val" id="speed-val"></span></label><input type="range" id="speed" min="60" max="140" step="5" value="100"></div>
+        <div class="control"><label for="growth">Fleet growth per year <span class="val" id="growth-val"></span></label><input type="range" id="growth" min="-10" max="30" step="1" value="14"></div>
+        <details class="more-knobs"><summary>More knobs</summary><div class="controls">
+          <div class="control"><label for="ban">New petrol &amp; diesel sales stop in</label><select id="ban"><option value="0">Never (follow the trend)</option><option value="2030">2030</option><option value="2035">2035</option><option value="2040">2040</option></select></div>
+          <div class="control"><label for="imp">Used electric cars imported <span class="val" id="imp-val"></span></label><input type="range" id="imp" min="0" max="100" step="5" value="45"></div>
+        </div></details>
+      </div>
+      <div class="toy-grid">
+        <div>
+          <h2 id="t1" style="font-size:1.05rem;margin:0 0 4px">The fleet turns over slowly</h2>
+          <div class="sub">Passenger cars on the road by fuel, 1 January each year (millions). 2011–2026 is observed, the shaded part is the model. The dashed line is the year you are looking at.</div>
+          <div id="area" class="chart" style="height:400px"></div>
+          <div class="playrow">
+            <button id="play" class="primary" aria-label="Play">▶</button>
+            <div class="control" style="flex:1"><label for="year">Look at the fleet in <span class="val" id="year-val"></span></label><input type="range" id="year" min="2026" max="2060" value="2035"></div>
+          </div>
+          <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
+        </div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi" id="hero-card"><div class="label">Everyday petrol cars below 100.000</div><div class="value" id="hero-n">–</div><div class="note" id="hero-note"></div></div>
+          <div class="mini-kpis">
+            <div class="kpi"><div class="label">Half electric</div><div class="value" id="k50">–</div></div>
+            <div class="kpi"><div class="label">90 % electric</div><div class="value" id="k90">–</div></div>
+          </div>
+          <div class="verdict" id="verdict"></div>
+          <div>
+            <div class="yr-big" id="yr-big">2035</div>
+            <div class="small muted" style="margin:2px 0 8px">100 cars on the road</div>
+            <div class="waffle" id="waffle" aria-label="Fleet composition, 100 cars"></div>
+            <div class="wlegend" id="wlegend"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-label">What the data says</div>
+    <div class="grid cols-2">
+      <div class="card">
+        <h2 id="t2">Electric went from niche to normal in five years</h2>
+        <div class="sub" id="s2">Electric share of new passenger cars registered each month; dots are data, the line is a logistic S-curve fitted to them.</div>
+        <div id="scurve" class="chart" style="height:360px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table2"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t3">Sales switched, the road has not</h2>
+        <div class="sub">Electric share of new registrations versus electric share of all cars on the road, monthly. The fleet lags the showroom by about a car's lifetime.</div>
+        <div id="lag" class="chart" style="height:360px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table3"></div></details>
+      </div>
+      <div class="card span-2">
+        <h2 id="t4">Petrol sales collapsed, the petrol fleet barely moved</h2>
+        <div class="sub" id="s4">New petrol registrations per year (bars) and the cars that left the petrol fleet that year, scrapped, exported or recoded (line). Same unit, one axis.</div>
+        <div id="exits" class="chart" style="height:360px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table4"></div></details>
+      </div>
+    </div>
+
+    <div class="section-label">What the model says</div>
+    <div class="grid cols-2">
+      <div class="card">
+        <h2 id="t5">The petrol fleet is middle-aged, so the exits come later</h2>
+        <div class="sub">Petrol cars by age on 1 January 2026 (data) and in the year you are looking at (model). Cars under 25 are "everyday cars"; the last bar is everything 25 and older.</div>
+        <div id="ages" class="chart" style="height:360px"></div>
+      </div>
+      <div class="card">
+        <h2 id="t6">Which lever moves the date most?</h2>
+        <div class="sub">Year everyday petrol cars (under 25 years) fall below 100.000, changing one thing at a time from your current settings.</div>
+        <div id="levers" class="chart" style="height:360px"></div>
+        <div class="sub" id="lev-note" style="margin-top:6px"></div>
+      </div>
+    </div>
+
+    <section class="answer">
+      <div class="q">So, when does the last petrol car leave?</div>
+      <h2 id="ans-h">Not before the 2040s: about <em>2044</em></h2>
+      <p id="ans-p1"></p>
+      <p id="ans-p2"></p>
+    </section>
+
+    <div class="section-label">Going deeper</div>
+    <div class="grid cols-4">
+      <div class="kpi"><div class="label">Median car life (petrol)</div><div class="value" id="g1">–</div><div class="note" id="g1n"></div></div>
+      <div class="kpi"><div class="label">Cars registered per year needed</div><div class="value" id="g2">–</div><div class="note" id="g2n"></div></div>
+      <div class="kpi"><div class="label">Old-timers (25+) in 2050</div><div class="value" id="g3">–</div><div class="note" id="g3n"></div></div>
+      <div class="kpi"><div class="label">Model error, petrol one year ahead</div><div class="value" id="g4">–</div><div class="note" id="g4n"></div></div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <h2>Does the model hold up on data it has not seen?</h2>
+      <div class="sub">Each row calibrates scrappage only on January snapshots before the forecast year, then predicts the next 1 January from the cars registered in between.</div>
+      <div id="bt-tab"></div>
+      <div class="sub" id="nowcast" style="margin-top:10px"></div>
+    </div>
+
+    <section class="card" style="margin-top:22px">
+      <div class="insight"><b>The date depends on the last petrol sale, not on the average.</b> While even 2 in 100 new cars are not electric, a small petrol fleet keeps being refilled: the model settles at a few tens of thousands of everyday petrol cars (27.000 to 47.000 between 2050 and 2100) rather than zero. Set the long-run electric share to 100 % (or stop sales in the extra knobs) and the fleet drains instead.</div>
+      <div class="insight"><b>The last petrol cars are old-timers.</b> Cars older than 25 years have scrapped far less in the data (about 3 % a year, against about 30 % for 24-year-olds), probably because many are kept as classics. So a few tens of thousands of petrol cars will stay on the road long after the everyday fleet has gone.</div>
+      <div class="insight"><b>Scrappage is already faster than its 2011–2025 average.</b> Matching the 11 months of 2026 data needs hazards about 22 % above the long-run average; the "100 %" on the slider means this observed 2026 pace.</div>
+    </section>
+
+    <div class="section-label">How it works</div>
+    <section class="card method">
+      <h2>Method &amp; data</h2>
+      <p><b>Sources (Statistics Denmark, StatBank, all passenger cars):</b> <a href="https://www.statbank.dk/BIL51">BIL51</a> new registrations by fuel (monthly, 2011M01 to <span id="m-last">2026M11</span>), <a href="https://www.statbank.dk/BIL52">BIL52</a> stock by fuel (monthly), <a href="https://www.statbank.dk/BIL10">BIL10</a> stock on 1 January by fuel (1993-2026) and <a href="https://www.statbank.dk/BIL21">BIL21</a> stock on 1 January by age and fuel (2011-2026). <code>analysis/build.py</code> downloads them from the StatBank API (cached in <code>analysis/.cache/</code>) and writes <code>data/lpc.json</code>.</p>
+      <p><b>Model:</b> an annual cohort model with four fuel classes (electric, petrol, diesel, plug-in hybrid &amp; other) and ages 0 to 24 plus a 25+ bucket. Each January a cohort of age a keeps a share s(a) of its cars, calibrated from cohort-to-cohort ratios in BIL21 over 2011-2025 (hazard forced to be non-decreasing with age; diesel has its own curve, electric and plug-in cars borrow petrol's). Scrappage here means everything that makes a car leave the count: scrapping, export, de-registration. The 25+ bucket has its own constant survival. The fleet follows a growth path (slider); new registrations are whatever fills the gap to that path. The electric share of new cars follows the fitted S-curve up to the long-run cap; 2026 uses the observed 83 % year-to-date share.</p>
+      <p><b>Calibration:</b> the scrappage speed (factor <span id="m-sp">1,22</span> on the 2011-2025 hazards) and the used-electric-car import rate (<span id="m-imp">45 %</span> of new electric registrations, added at ages 1-4) are chosen so that the model, started on 1 January 2026, reproduces the November 2026 stock of petrol plus diesel and of electric cars exactly. Everything else (survival curves, entry factors, age structure) is fitted before that. The table above shows genuine one-year-ahead errors for earlier years.</p>
+      <p><b>Caveats:</b> (1) Fuel codes follow registration: plug-in hybrids sit in their own stock class (BIL10/BIL21) but most are coded petrol or diesel at registration (BIL51), so only about 64 % of new non-electric registrations show up in the fleet on 1 January (the rest are re-exported or recoded), a factor measured from 2024-2025. Plug-in hybrids still burn petrol; they are not counted as "petrol cars" here. (2) Used-car imports and exports are not modelled separately; they are folded into survival, except used electric imports. (3) Scrappage hazards are held constant over time and across fuels; a scrappage premium, tax change or MOT rule would move the dates. (4) The 25+ survival is extrapolated: the cohorts that will enter it in the 2030s are far larger than today's, and keepers may be a minority. (5) The S-curve plateau is not identified by the data (the fit hits 100 %); the 98 % default is an assumption. (6) Fleet growth is a straight exponential and ignores saturation. (7) "Everyday petrol cars" means petrol cars younger than 25 on 1 January.</p>
+      <p><b>Not modelled:</b> fuel prices, policy, the second-hand market abroad, vans and trucks, or what a plug-in hybrid owner actually pours in the tank.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+  </main>
+  <script>
+  (async () => {
+    const D = await DS.loadJSON("data/lpc.json");
+    const CL = ["EV", "Petrol", "Diesel", "Plug"], NAME = { EV: "Electric", Petrol: "Petrol", Diesel: "Diesel", Plug: "Plug-in hybrid & other" };
+    const IDX = { EV: 0, Petrol: 1, Diesel: 2, Plug: 3 };
+    const P = D.params, Y0 = D.y0, YMAX = 2100, LG = D.logistic;
+    const nf = (x) => Math.round(x).toLocaleString("da-DK"), pc = (x, d = 0) => (x * 100).toFixed(d).replace(".", ",") + " %", mio = (x, d = 1) => (x / 1e6).toFixed(d).replace(".", ",");
+    const SEP = ",.";
+    const S = { cap: 98, speed: 100, growth: 14, imp: 45, ban: 0, year: 2035, playing: false };
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const logi = (t) => LG.L / (1 + Math.exp(-LG.k * (t - LG.t0)));
+    const rgba = (hex, a) => { const n = parseInt(hex.replace("#", ""), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+
+    // ---- the model (Python reference: analysis/build.py, simulate) ----
+    function simulate(o) {
+      const sp = o.speed * P.speed0, st = {};
+      CL.forEach(c => st[c] = Float64Array.from(D.stock_age[c]));
+      const sum = (a) => a.reduce((x, y) => x + y, 0);
+      let T = CL.reduce((s, c) => s + sum(st[c]), 0);
+      const tot = CL.reduce((m, c) => (m[c] = [sum(st[c])], m), {}), pet25 = [sum(st.Petrol.subarray(0, 25))], N = [], petAges = [Float64Array.from(st.Petrol)];
+      for (let y = Y0; y < YMAX; y++) {
+        let ee = y === Y0 ? D.e_ytd : Math.min(o.cap, logi(y - 2011 + .5));
+        if (o.ban && y >= o.ban) ee = 1;
+        T *= 1 + o.growth;
+        const nw = {}; let surv = 0;
+        CL.forEach(c => {
+          const x = st[c], n = new Float64Array(26), h = P.haz[c];
+          for (let a = 0; a < 24; a++) n[a + 1] = x[a] * Math.exp(-h[a] * sp);
+          n[25] = x[24] * Math.exp(-h[23] * sp) + x[25] * Math.pow(P.tail[c], sp);
+          nw[c] = n; for (let a = 1; a < 26; a++) surv += n[a];
+        });
+        const perReg = ee * (P.q_ev + o.imp) + (1 - ee) * P.q_non, Nn = Math.max(0, (T - surv) / perReg); N.push(Nn);
+        nw.EV[0] = Nn * ee * P.q_ev; for (let a = 1; a <= 4; a++) nw.EV[a] += Nn * ee * o.imp / 4;
+        ["Petrol", "Diesel", "Plug"].forEach((c, i) => nw[c][0] = Nn * (1 - ee) * P.q_non * P.mix[i]);
+        CL.forEach(c => { st[c] = nw[c]; tot[c].push(sum(nw[c])); });
+        pet25.push(sum(nw.Petrol.subarray(0, 25))); petAges.push(Float64Array.from(nw.Petrol));
+      }
+      const share = tot.EV.map((e, i) => e / CL.reduce((s, c) => s + tot[c][i], 0));
+      const first = (f) => { const i = f(); return i < 0 ? null : Y0 + i; };
+      return { tot, pet25, N, petAges, share,
+        ev50: first(() => share.findIndex(v => v >= .5)), ev90: first(() => share.findIndex(v => v >= .9)),
+        pet100: first(() => pet25.findIndex(v => v < 1e5)), pet10: first(() => pet25.findIndex(v => v < 1e4)) };
+    }
+    const opts = (over = {}) => Object.assign({ cap: S.cap / 100, speed: S.speed / 100, growth: S.growth / 1000, imp: S.imp / 100, ban: +S.ban }, over);
+    const yr = (v) => v === null ? "after 2100" : String(v);
+    function medLife(sp) { const h = P.haz.Petrol, a = [1]; for (let i = 0; i < 24; i++) a.push(a[i] * Math.exp(-h[i] * sp * P.speed0)); const i = a.findIndex(v => v < .5); return i < 0 ? null : i - 1 + (a[i - 1] - .5) / (a[i - 1] - a[i]); }
+
+    // ---- history helpers ----
+    const A = D.annual, M = D.monthly, mDate = (m, d = 15) => m.slice(0, 4) + "-" + m.slice(5) + "-" + d;
+    const M_ = M.months.map(m => mDate(m.replace("M", "M"), 15).replace("M", ""));
+    const evShareReg = M.reg_ev.map((v, i) => v / M.reg_total[i]), evShareStock = M.stock_ev.map((v, i) => v / M.stock_total[i]);
+    const last3 = D.e_last3;
+    document.getElementById("q-pet").textContent = mio(M.stock_petrol[M.stock_petrol.length - 1]) + " mio.";
+    document.getElementById("m-last").textContent = D.last_month;
+    document.getElementById("m-sp").textContent = P.speed0.toFixed(2).replace(".", ",");
+    document.getElementById("m-imp").textContent = Math.round(P.imp * 100) + " %";
+
+    let R = null, ledeSet = false;
+    const COLORS = () => ({ EV: DS.series(0), Plug: DS.series(3), Diesel: DS.series(2), Petrol: DS.series(1) });
+
+    // ---- waffle ----
+    const wEl = document.getElementById("waffle"); for (let i = 0; i < 100; i++) wEl.appendChild(document.createElement("i"));
+    function renderWaffle() {
+      const i = S.year - Y0, col = COLORS(), tot = CL.map(c => R.tot[c][i]), T = tot.reduce((a, b) => a + b, 0);
+      const order = ["EV", "Plug", "Diesel", "Petrol"], raw = order.map(c => R.tot[c][i] / T * 100), cnt = raw.map(Math.floor);
+      let rem = 100 - cnt.reduce((a, b) => a + b, 0); raw.map((v, k) => [v - Math.floor(v), k]).sort((a, b) => b[0] - a[0]).slice(0, rem).forEach(([, k]) => cnt[k]++);
+      let k = 0; const cells = wEl.children; order.forEach((c, j) => { for (let n = 0; n < cnt[j]; n++) cells[k++].style.background = col[c]; });
+      document.getElementById("wlegend").innerHTML = order.map((c, j) => `<span><b style="background:${col[c]}"></b>${NAME[c].replace(" & other", "")} ${Math.round(raw[j])} %</span>`).join("");
+      document.getElementById("yr-big").textContent = S.year;
+    }
+
+    let lastMsg = "";
+    function verdict() {
+      const i = S.year - Y0, sh = R.share[i], p25 = R.pet25[i], el = document.getElementById("verdict");
+      const old = R.petAges[i][25];
+      let msg = `${S.year}: ${pc(sh)} of cars are electric; ${nf(p25 / 1000)}.000 everyday petrol cars left` + (old > 0 ? `, plus ${nf(old / 1000)}.000 old-timers.` : ".");
+      msg = `${S.year}: ${pc(sh)} of cars are electric, ${nf(Math.round(p25 / 1000) * 1000)} everyday petrol cars remain, plus ${nf(Math.round(old / 1000) * 1000)} old-timers.`;
+      if (R.pet100 !== null && S.year >= R.pet100) msg = "🪦 " + msg; else if (R.ev50 !== null && S.year >= R.ev50) msg = "🔌 " + msg;
+      el.textContent = msg;
+    }
+
+    function renderAll() {
+      R = simulate(opts());
+      const col = COLORS(), c = DS.colors(), o = opts();
+      // KPIs
+      DS.countUp("hero-n", R.pet100 ?? 0, x => R.pet100 === null ? "after 2100" : String(Math.round(x)), S.playing ? 120 : 500);
+      if (R.pet100 === null) document.getElementById("hero-n").textContent = "after 2100";
+      document.getElementById("k50").textContent = R.ev50 ?? "after 2100"; document.getElementById("k90").textContent = R.ev90 ?? "after 2100";
+      const i100 = R.pet100 === null ? null : R.pet100 - Y0, old = i100 === null ? null : R.petAges[i100][25];
+      document.getElementById("hero-note").textContent = R.pet100 === null ? `The petrol fleet under 25 years never drops below 100.000 before 2100: ${nf(R.pet25[R.pet25.length - 1] / 1000)}.000 left in 2100.` : `Petrol cars under 25 years old, from ${nf(R.pet25[0])} today. About ${nf(Math.round(old / 1000) * 1000)} old-timers (25+) remain then.`;
+      const ml = medLife(o.speed);
+      document.getElementById("speed-val").textContent = `${S.speed} % of observed (median life ${ml === null ? "25+" : ml.toFixed(0)} years)`;
+      if (!ledeSet) { ledeSet = true; document.getElementById("lede-n").textContent = yr(R.pet100); }
+      document.getElementById("ans-h").innerHTML = R.pet100 === null ? `Not this century: <em>after 2100</em>` : `${R.pet100 < 2040 ? "Sooner than you think" : "Not before the 2040s"}: about <em>${R.pet100}</em>`;
+      const rep = Math.round(R.N[0] / 1000) * 1000;
+      document.getElementById("ans-p1").innerHTML = `With electric cars at ${S.cap} % of new sales in the long run and scrappage at ${S.speed} % of the observed pace, the fleet is half electric in <strong>${yr(R.ev50)}</strong> and ${pc(R.share[2050 - Y0])} electric by 2050. Everyday petrol cars (under 25 years) fall from ${nf(R.pet25[0] / 1000)}.000 today to below 100.000 in <strong>${yr(R.pet100)}</strong>${R.pet10 === null ? ", and never below 10.000 while some new cars are still not electric" : ` and below 10.000 in ${R.pet10}`}. The fleet lags the showroom because a car lives about ${ml === null ? "25+" : ml.toFixed(0)} years.`;
+      renderLevers();
+      document.getElementById("ans-p2").innerHTML = LEV_TXT;
+      // chart 1: area
+      const yrs = []; for (let y = 2011; y <= 2060; y++) yrs.push(y);
+      const val = (cl, y) => y <= Y0 ? A[cl][y - 2011] : R.tot[cl][y - Y0];
+      const order = ["EV", "Plug", "Diesel", "Petrol"];
+      const sc = (S.year);
+      Plotly.react("area", order.map(cl => ({ x: yrs, y: yrs.map(y => val(cl, y) / 1e6), type: "scatter", mode: "lines", stackgroup: "f", name: NAME[cl], line: { width: 1, color: col[cl] }, fillcolor: rgba(col[cl], .75), hovertemplate: `%{x}: %{y:.2f} mio.<extra>${NAME[cl]}</extra>` })),
+        DS.layout({ separators: SEP, hovermode: "x unified", xaxis: { title: "1 January", range: [2011, 2060], dtick: 5 }, yaxis: { title: "Passenger cars (millions)", rangemode: "tozero", tickformat: ".1f" },
+          shapes: [{ type: "rect", xref: "x", yref: "paper", x0: Y0, x1: 2060, y0: 0, y1: 1, fillcolor: c.text2, opacity: .08, line: { width: 0 }, layer: "below" },
+            { type: "line", xref: "x", yref: "paper", x0: sc, x1: sc, y0: 0, y1: 1, line: { color: c.text, width: 1.5, dash: "dash" } }],
+          annotations: [{ x: Y0 + 1, y: 1, xref: "x", yref: "paper", text: "model →", showarrow: false, xanchor: "left", yanchor: "top", font: { color: c.text2, size: 11 } }] }), DS.config);
+      document.getElementById("t1").textContent = R.pet100 === null ? "Petrol never fully leaves under these settings" : `Petrol fades from ${pc(A.Petrol[Y0 - 2011] / (A.EV[Y0 - 2011] + A.Petrol[Y0 - 2011] + A.Diesel[Y0 - 2011] + A.Plug[Y0 - 2011]))} of the fleet to a rump by the ${Math.floor(R.pet100 / 10) * 10}s`;
+      DS.table(document.getElementById("table1"), ["Year", "Electric", "Petrol", "Diesel", "Plug-in & other", "Electric share", "Source"], yrs.map(y => { const t = CL.reduce((s, k) => s + val(k, y), 0); return [y, nf(val("EV", y)), nf(val("Petrol", y)), nf(val("Diesel", y)), nf(val("Plug", y)), pc(val("EV", y) / t, 1), y <= Y0 ? "data" : "model"]; }));
+      // chart 5: ages
+      const ageX = Array.from({ length: 26 }, (_, a) => a < 25 ? String(a) : "25+"), a0 = D.stock_age.Petrol, a1 = R.petAges[S.year - Y0];
+      Plotly.react("ages", [
+        { type: "bar", x: ageX, y: a0, name: "1 Jan 2026 (data)", marker: { color: c.text2 }, opacity: .55, hovertemplate: "age %{x}: %{y:,.0f}<extra>2026, data</extra>" },
+        { type: "bar", x: ageX, y: Array.from(a1), name: `1 Jan ${S.year} (model)`, marker: { color: col.Petrol }, hovertemplate: `age %{x}: %{y:,.0f}<extra>${S.year}, model</extra>` }],
+        DS.layout({ separators: SEP, barmode: "group", bargap: .15, xaxis: { title: "Age of the car (years)", type: "category", dtick: 2 }, yaxis: { title: "Petrol cars", tickformat: ",.0f" } }), DS.config);
+      verdict(); renderWaffle();
+      document.getElementById("t5").textContent = S.year === Y0 ? "The petrol fleet is middle-aged, so the exits come later" : `By ${S.year} the petrol fleet is ${pc(R.pet25[S.year - Y0] / R.pet25[0])} of today's size`;
+    }
+
+    // ---- levers ----
+    let LEV_TXT = "";
+    function renderLevers() {
+      const c = DS.colors(), base = R.pet100;
+      const sc = [
+        ["Electric share 100 %", { cap: 1 }], ["Electric share 90 %", { cap: .9 }],
+        ["Scrappage 30 % faster", { speed: Math.min(2, opts().speed * 1.3) }], ["Scrappage 30 % slower", { speed: opts().speed * .7 }],
+        ["Fleet stops growing", { growth: 0 }], ["Fleet grows 2,5 % a year", { growth: .025 }],
+        ["No new petrol/diesel from 2030", { ban: 2030 }], ["No new petrol/diesel from 2035", { ban: 2035 }]];
+      const rows = sc.map(([n, ov]) => ({ n, y: simulate(opts(ov)).pet100 })).concat([{ n: "Your settings", y: base }]);
+      const v = (y) => y === null ? 2100 : y;
+      rows.sort((a, b) => v(b.y) - v(a.y));
+      Plotly.react("levers", [{ type: "bar", orientation: "h", y: rows.map(r => r.n), x: rows.map(r => v(r.y)), marker: { color: rows.map(r => r.n === "Your settings" ? DS.series(1) : rgba(DS.series(1), .35)) },
+        text: rows.map(r => r.y === null ? "after 2100" : r.y), textposition: "outside", cliponaxis: false, hovertemplate: "%{y}: %{text}<extra></extra>" }],
+        DS.layout({ margin: { l: 190, r: 70, t: 10, b: 44 }, xaxis: { title: "Year below 100.000 everyday petrol cars", range: [2026, 2112], dtick: 10 }, yaxis: { automargin: true }, bargap: .25, showlegend: false }), DS.config);
+      const byName = Object.fromEntries(rows.map(r => [r.n, r.y]));
+      const best = rows.filter(r => r.n !== "Your settings").sort((a, b) => Math.abs(v(b.y) - v(base)) - Math.abs(v(a.y) - v(base)))[0];
+      document.getElementById("lev-note").textContent = `Bars that reach the right edge never get there before 2100. Biggest mover in this list: ${best ? best.n + " (" + (best.y === null ? "after 2100" : best.y) + ")" : "none"}.`;
+      const f = (n) => yr(byName[n]);
+      LEV_TXT = `<strong>What would change this answer:</strong> the last petrol <em>sale</em>, not the average. Pushing the electric share to 100 % gives ${f("Electric share 100 %")}, stopping new petrol and diesel sales in 2030 gives ${f("No new petrol/diesel from 2030")}, scrappage 30 % faster gives ${f("Scrappage 30 % faster")} and 30 % slower ${f("Scrappage 30 % slower")}. Old-timers (25+ years) are not counted and will probably stay as classics.`;
+    }
+
+    // ---- fixed charts ----
+    function renderData() {
+      const c = DS.colors(), col = COLORS(), n = M.months.length;
+      // S-curve
+      const fx = [], fy = []; for (let i = 0; i < 25 * 12; i++) { const y = 2011 + Math.floor(i / 12), m = (i % 12) + 1; fx.push(`${y}-${String(m).padStart(2, "0")}-15`); fy.push(logi((i + .5) / 12)); }
+      const lastDate = M_[n - 1], cut = fx.findIndex(d => d > lastDate);
+      const proj = fx.slice(cut - 1), projY = fy.slice(cut - 1).map(v => Math.min(v, S.cap / 100));
+      Plotly.react("scurve", [
+        { x: M_, y: evShareReg, mode: "markers", marker: { size: 8, color: col.EV, opacity: .75 }, name: "Monthly share (data)", hovertemplate: "%{x|%b %Y}: %{y:.0%}<extra>data</extra>" },
+        { x: fx.slice(0, cut), y: fy.slice(0, cut), mode: "lines", line: { width: 2, color: c.text }, name: "Logistic fit", hovertemplate: "%{x|%b %Y}: %{y:.0%}<extra>fit</extra>" },
+        { x: proj, y: projY, mode: "lines", line: { width: 2, color: c.text, dash: "dot" }, name: `Model path (cap ${S.cap} %)`, hovertemplate: "%{x|%b %Y}: %{y:.0%}<extra>model path</extra>" }],
+        DS.layout({ separators: SEP, xaxis: { title: "Month", range: ["2011-01-01", "2035-12-31"] }, yaxis: { title: "Electric share of new cars", tickformat: ".0%", range: [0, 1.04] } }), DS.config);
+      const e21 = M.reg_ev.slice(120, 132).reduce((a, b) => a + b, 0) / M.reg_total.slice(120, 132).reduce((a, b) => a + b, 0);
+      document.getElementById("t2").textContent = `Electric went from ${pc(e21)} of new cars in 2021 to ${pc(last3)} in the last three months`;
+      document.getElementById("s2").textContent = `Electric share of new passenger cars registered each month; dots are data, the line is a logistic S-curve (midpoint ${Math.floor(LG.midpoint)}, plateau fixed at 100 %), the dotted part is the model's path up to your cap.`;
+      DS.table(document.getElementById("table2"), ["Month", "New cars", "Electric", "Electric share"], M.months.map((m, i) => [m, nf(M.reg_total[i]), nf(M.reg_ev[i]), pc(evShareReg[i], 1)]).reverse());
+      // lag
+      Plotly.react("lag", [
+        { x: M_, y: evShareReg, mode: "lines", line: { width: 2, color: col.EV }, name: "Share of new registrations", hovertemplate: "%{x|%b %Y}: %{y:.0%}<extra>new cars</extra>" },
+        { x: M_, y: evShareStock, mode: "lines", line: { width: 2, color: c.text }, name: "Share of all cars on the road", hovertemplate: "%{x|%b %Y}: %{y:.0%}<extra>fleet</extra>" }],
+        DS.layout({ separators: SEP, xaxis: { title: "Month" }, yaxis: { title: "Electric share", tickformat: ".0%", range: [0, 1] } }), DS.config);
+      document.getElementById("t3").textContent = `${pc(last3)} of new cars are electric, but only ${pc(evShareStock[n - 1])} of cars on the road`;
+      DS.table(document.getElementById("table3"), ["Month", "Electric share of new cars", "Electric share of fleet", "Fleet size"], M.months.map((m, i) => [m, pc(evShareReg[i], 1), pc(evShareStock[i], 1), nf(M.stock_total[i])]).reverse());
+      // exits
+      const R_ = D.regs_annual, E = D.petrol_exits, ys = R_.years, full = ys.map((y) => y);
+      const ann = D.regs_annual.months_in_last_year;
+      Plotly.react("exits", [
+        { type: "bar", x: ys, y: R_.Petrol, name: "New petrol registrations", marker: { color: ys.map(y => y === Y0 ? rgba(col.Petrol, .45) : col.Petrol) }, hovertemplate: `%{x}: %{y:,.0f} new petrol cars<extra></extra>` },
+        { x: E.years, y: E.exits, mode: "lines+markers", line: { width: 2, color: col.Diesel === col.Petrol ? c.text : c.text }, marker: { size: 8, color: c.text }, name: "Cars leaving the petrol fleet", hovertemplate: "%{x}: %{y:,.0f} left the petrol fleet<extra></extra>" }],
+        DS.layout({ separators: SEP, xaxis: { title: "Year", dtick: 1, tickangle: -45 }, yaxis: { title: "Cars per year", tickformat: ",.0f", rangemode: "tozero" } }), DS.config);
+      const p19 = R_.Petrol[ys.indexOf(2019)], p25 = R_.Petrol[ys.indexOf(2025)], s19 = A.Petrol[2019 - 2011], s26 = A.Petrol[Y0 - 2011];
+      document.getElementById("t4").textContent = `Petrol sales fell ${pc(1 - p25 / p19)} from 2019 to 2025, the petrol fleet only ${pc(1 - s26 / s19)}`;
+      document.getElementById("s4").textContent = `New petrol registrations per year (bars; ${Y0} covers ${ann} months, so it is faded) and the cars that left the petrol fleet that year, scrapped, exported or recoded (line). Same unit, one axis. Petrol stock 1 January 2019: ${nf(s19)}, 2026: ${nf(s26)}.`;
+      DS.table(document.getElementById("table4"), ["Year", "New petrol registrations", "Petrol stock 1 Jan", "Left the petrol fleet"], ys.map((y, i) => [y, nf(R_.Petrol[i]), nf(A.Petrol[i]), i < E.exits.length ? nf(E.exits[i]) : ""]));
+    }
+
+    // ---- going deeper (static) ----
+    function renderDeep() {
+      const ml = medLife(1), ref = D.ref;
+      document.getElementById("g1").textContent = ml.toFixed(1).replace(".", ",") + " years"; document.getElementById("g1n").textContent = `Diesel ${String(D.median_life.Diesel).replace(".", ",")} years; both at the observed 2026 pace`;
+      const base = simulate(opts({}));
+      document.getElementById("g2").textContent = nf(Math.round(base.N[1] / 1000) * 1000); document.getElementById("g2n").textContent = `needed in ${Y0 + 1}; the last 12 months saw ${nf(Math.round(M.reg_total.slice(-12).reduce((a, b) => a + b, 0) / 1000) * 1000)}`;
+      document.getElementById("g3").textContent = nf(Math.round(base.petAges[2050 - Y0][25] / 1000) * 1000); document.getElementById("g3n").textContent = `${nf(Math.round(D.stock_age.Petrol[25] / 1000) * 1000)} today`;
+      const b = D.backtest.filter(r => r.fuel === "Petrol"), mae = b.reduce((s, r) => s + Math.abs(r.err), 0) / b.length;
+      document.getElementById("g4").textContent = pc(mae, 1); document.getElementById("g4n").textContent = "mean absolute error, 2024-2026 forecasts";
+      DS.table(document.getElementById("bt-tab"), ["Forecast", "Fuel", "Predicted", "Actual", "Error"], D.backtest.map(r => [`1 Jan ${r.from} → ${r.to}`, r.fuel, nf(r.pred), nf(r.actual), (r.err >= 0 ? "+" : "−") + pc(Math.abs(r.err), 1)]));
+      const nc = D.nowcast; document.getElementById("nowcast").textContent = `Calibration check: started on 1 January 2026, the model gives ${nf(nc.predicted.Petrol)} petrol, ${nf(nc.predicted.Diesel)} diesel and ${nf(nc.predicted.EV)} electric cars for ${D.last_month} (actual ${nf(nc.actual.Petrol)}, ${nf(nc.actual.Diesel)}, ${nf(nc.actual.EV)}). Electric and the petrol+diesel total are matched by construction (that is how the two calibration constants were set); the petrol/diesel split is not.`;
+    }
+
+    // ---- wiring ----
+    const wire = (id, key, fmt) => { const el = document.getElementById(id), o = document.getElementById(id + "-val"); const h = () => { S[key] = el.value; if (o && fmt) o.textContent = fmt(el.value); stop(); renderAll(); if (key === "cap") renderData(); }; el.addEventListener("input", h); if (o && fmt) o.textContent = fmt(el.value); };
+    let timer = null; const play = document.getElementById("play"), ysl = document.getElementById("year");
+    const stop = () => { if (timer) { clearInterval(timer); timer = null; } S.playing = false; play.textContent = "▶"; play.setAttribute("aria-label", "Play"); };
+    wire("cap", "cap", v => v + " %"); wire("growth", "growth", v => (v / 10).toFixed(1).replace(".", ",") + " %"); wire("imp", "imp", v => v + " %"); wire("ban", "ban", null);
+    // speed label is written in renderAll (it needs the median life); year slider and play button below
+    const spEl = document.getElementById("speed"); spEl.addEventListener("input", () => { S.speed = spEl.value; stop(); renderAll(); });
+    ysl.addEventListener("input", () => { S.year = +ysl.value; document.getElementById("year-val").textContent = S.year; stop(); renderAll(); });
+    document.getElementById("year-val").textContent = S.year;
+    play.addEventListener("click", () => {
+      if (timer) { stop(); return; }
+      S.playing = true; play.textContent = "❚❚"; play.setAttribute("aria-label", "Pause");
+      if (S.year >= 2060) { S.year = Y0; }
+      const step = () => {
+        if (S.year >= 2060) { stop(); return; }
+        S.year++; ysl.value = S.year; document.getElementById("year-val").textContent = S.year;
+        const wasP = R.pet100 !== null && S.year === R.pet100, wasE = R.ev50 !== null && S.year === R.ev50;
+        renderAll();
+        if ((wasP || wasE) && !reduced) { const el = document.getElementById(wasP ? "hero-card" : "k50").closest(".kpi"); el.classList.remove("pulse"); void el.offsetWidth; el.classList.add("pulse"); }
+      };
+      timer = setInterval(step, reduced ? 450 : 260);
+    });
+    DS.onRender(() => { renderAll(); renderData(); }, "main");
+    renderDeep();
+    window.__lpc = { simulate, opts, D };
+  })();
+  </script>
+</body>
+</html>
