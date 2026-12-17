@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How much of your Christmas bonus do you keep, and does your kommune matter? · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>.controls .control select{width:100%}
+.toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:22px;align-items:start}
+.toy-side{display:flex;flex-direction:column;gap:14px}
+.toy .kpi.hero-kpi .value{font-size:3rem}
+.verdict{font-family:var(--display);font-style:italic;font-size:1.05rem;min-height:2.6em;color:var(--text-secondary)}
+#unwrap{display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.chk{display:flex;align-items:center;gap:8px;font-size:.92rem}
+.assump{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.assump .control input[type=number]{width:100%}
+.assump .control label{font-size:.8rem}
+.warn{font-size:.85rem;color:var(--text-secondary)}
+@media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 16px}}
+</style>
+</head>
+<body data-cat="finance">
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Finance / Julebonus tax</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/julebonus-tax">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Finance · <span class="badge">Real kommune rates + 2026 rules as assumptions</span></div>
+      <h1>How much of your <em>Christmas bonus</em> do you keep, and does your kommune matter?</h1>
+      <p class="question">For anyone about to see a julebonus on the December payslip: type your salary and kommune and see where every krone of the bonus goes.</p>
+      <p class="lede">With a 480.000 kr. salary in København you keep about <strong id="lede-n">12.307 kr.</strong> of a 20.000 kr. bonus (62 %); the toy below gives the same number at its default settings, and your kommune moves it by far less than your tax bracket does.</p>
+    </section>
+
+    <section class="toy">
+      <div class="controls">
+        <div class="control"><label for="sal">Annual gross salary <span class="val" id="sal-val"></span></label><input type="range" id="sal" min="200000" max="1500000" step="10000" value="480000"></div>
+        <div class="control"><label for="bon">Julebonus (gross) <span class="val" id="bon-val"></span></label><input type="range" id="bon" min="5000" max="100000" step="1000" value="20000"></div>
+        <div class="control"><label for="kom">Kommune</label><select id="kom"></select></div>
+        <div class="control"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="church" checked> Member of Folkekirken (pays church tax)</label></div>
+      </div>
+      <div class="toy-grid">
+        <div>
+          <h2 id="t1" style="font-size:1.05rem;margin:0 0 4px">Where the bonus goes</h2>
+          <div class="sub">Gross bonus, minus each tax in turn, in kr. Each tax is the extra tax paid on your year because of the bonus (2026 rules, see the assumptions below).</div>
+          <div id="wf" class="chart" style="height:380px"></div>
+          <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
+        </div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label">You keep, of the bonus</div><div class="value" id="hero-keep">–</div><div class="note" id="hero-note"></div></div>
+          <div class="verdict" id="verdict"></div>
+          <button id="unwrap" class="primary" type="button">▶ Unwrap the bonus</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-label">What the model says</div>
+    <div class="grid cols-2">
+      <div class="card span-2">
+        <h2 id="t2">Your bracket matters more than your address</h2>
+        <div class="sub">Tax on one extra krone of salary (marginal rate, %) against gross annual salary, 2026 rules. Lines: your kommune, the cheapest and the dearest of the 98. Dots mark your salary and salary plus bonus.</div>
+        <div id="marg" class="chart" style="height:400px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table2"></div></details>
+      </div>
+      <div class="card span-2">
+        <h2 id="t3">The 98 kommuner</h2>
+        <div class="sub">Kommuneskat plus church tax (if ticked) in %, 2026, one bar per kommune (Statistics Denmark, PSKAT); bars are sorted cheapest to dearest, your kommune is highlighted. Hover for the kr. cost on your bonus.</div>
+        <div id="rank" class="chart" style="height:380px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table3"></div></details>
+      </div>
+      <div class="card span-2">
+        <h2 id="t4">Rates over time</h2>
+        <div class="sub">Kommuneskat (plus church tax if ticked) in %, 2007 to 2027, your kommune against the national average (all kommuner, Statistics Denmark).</div>
+        <div id="time" class="chart" style="height:340px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table4"></div></details>
+      </div>
+    </div>
+
+    <section class="answer">
+      <div class="q">So, how much do you keep, and does the kommune matter?</div>
+      <h2 id="ans-h"></h2>
+      <p id="ans-p1"></p>
+      <p id="ans-p2"></p>
+    </section>
+
+    <div class="section-label">Going deeper</div>
+    <div class="grid cols-4">
+      <div class="kpi"><div class="label">Tax on the bonus</div><div class="value" id="k1">–</div><div class="note" id="k1n"></div></div>
+      <div class="kpi"><div class="label">Cheapest kommune</div><div class="value" id="k2" style="font-size:1.5rem">–</div><div class="note" id="k2n"></div></div>
+      <div class="kpi"><div class="label">Keep more there (bonus only)</div><div class="value" id="k3">–</div><div class="note" id="k3n"></div></div>
+      <div class="kpi"><div class="label">Keep more there (whole year)</div><div class="value" id="k4">–</div><div class="note" id="k4n"></div></div>
+    </div>
+
+    <section class="card" style="margin-top:22px">
+      <h2>The 2026 rules I assumed <span class="badge">verify at skat.dk</span></h2>
+      <p class="warn">The national rules are not in Statistics Denmark's tables, so they are editable assumptions, labelled 2026. I took them from <a href="https://skat.dk/hjaelp/bundskat-mellemskat-topskat-og-toptopskat">skat.dk</a> and a rate overview from themis.dk; please check them against skat.dk before relying on the output. Change a value and every chart above updates.</p>
+      <div class="assump" id="assump"></div>
+      <p style="margin-top:12px"><button id="reset" type="button">Reset to my 2026 values</button></p>
+    </section>
+
+    <section class="card" style="margin-top:22px">
+      <div class="insight"><b>Brackets beat postcodes.</b> Crossing the mellemskat line (641.200 kr. after AM-bidrag) adds 7,5 points to the marginal rate at once, while the gap between the cheapest and the dearest kommune is only about 3 to 4 points on the whole krone.</div>
+      <div class="insight"><b>Low earners are taxed less on a bonus than you may fear.</b> A big part of a modest salary sits below the mellemskat line, but the 8 % AM-bidrag is always taken first and there is no escape from it.</div>
+      <div class="insight"><b>The kommune gap is a flat add-on.</b> The dearest kommune costs roughly the same extra number of points at every salary, so it matters more in kroner for a big bonus than for a small one, but it never changes which bracket you are in.</div>
+    </section>
+
+    <div class="section-label">How it works</div>
+    <section class="card method">
+      <h2>Method &amp; data</h2>
+      <p><b>Real data:</b> kommuneskat and kirkeskat for all 98 kommuner, 2007 to 2027, from <a href="https://www.statbank.dk/PSKAT">Statistics Denmark StatBank table PSKAT</a> (API, loaded by <code>analysis/build.py</code>). Kommune names are shown in Danish (København for "Copenhagen"). The 2027 values are those published in the table.</p>
+      <p><b>Assumed rules, 2026:</b> AM-bidrag 8 %, bundskat 12,01 %, mellemskat 7,5 % above 641.200 kr., topskat 7,5 % above 777.900 kr., toptopskat 5 % above 2.592.700 kr. (thresholds apply to personal income after AM-bidrag, per skat.dk), personfradrag 54.100 kr., beskaeftigelsesfradrag 12,75 % up to 63.300 kr., skatteloft 44,57 % on kommune + bund + mellemskat and 52,07 % including topskat (excluding church tax). The skatteloft and personfradrag figures come from a secondary rate overview (themis.dk) and were not confirmed on skat.dk, so treat them as the softest numbers; all of them are editable above.</p>
+      <p><b>Model:</b> the tax on a salary is computed in full (AM-bidrag, bundskat, kommuneskat and kirkeskat on taxable income, mellem-/top-/toptopskat, skatteloft), once with and once without the bonus. The difference is the tax on the bonus, and the split between taxes is the waterfall. <span id="parity"></span></p>
+      <p><b>Caveats:</b> not tax advice. One person, the whole year in one kommune, all income is salary (A-income) and the bonus is taxed like salary. No jobfradrag, pension contributions, transport deduction, interest or other deductions; they change the result by a few hundred kroner. A bonus that is paid into a pension scheme instead is taxed differently. Calendar-year rules: next year's thresholds will differ.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+  </main>
+  <script>
+  (async () => {
+    const D = await DS.loadJSON("data/rates.json");
+    const Y = D.years, iy = Y.indexOf(2026);
+    const K = D.kom, SEP = ",.";
+    const kr = (x) => Math.round(x).toLocaleString("da-DK") + " kr.";
+    const num = (x) => Math.round(x).toLocaleString("da-DK");
+    const pc = (x, d = 1) => x.toFixed(d).replace(".", ",") + " %";
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const $ = (id) => document.getElementById(id);
+    const rgba = (hex, a) => { const n = parseInt(hex.replace("#", ""), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+    // ---- assumptions (2026) ----
+    const DEF = JSON.parse(JSON.stringify(D.assumptions));
+    const A = Object.assign({}, DEF);
+    const FIELDS = [["am", "AM-bidrag (%)", .01], ["bund", "Bundskat (%)", .01], ["mellem", "Mellemskat (%)", .01], ["top", "Topskat (%)", .01], ["toptop", "Toptopskat (%)", .01],
+      ["mellem_gr", "Mellemskat above (kr., after AM)", 100], ["top_gr", "Topskat above (kr., after AM)", 100], ["toptop_gr", "Toptopskat above (kr., after AM)", 100],
+      ["personfradrag", "Personfradrag (kr.)", 100], ["besk_pct", "Beskæftigelsesfradrag (%)", .01], ["besk_max", "Beskæftigelsesfradrag max (kr.)", 100],
+      ["loft_kbm", "Skatteloft kommune+bund+mellem (%)", .01], ["loft_all", "Skatteloft incl. topskat (%)", .01]];
+    // (build.py uses keys mellem_gr etc.)
+    function tax(g, k, c, a = A) {
+      const am = a.am / 100 * g, pi = g - am, besk = Math.min(a.besk_pct / 100 * pi, a.besk_max);
+      const ti = Math.max(0, pi - besk - a.personfradrag);
+      const bund = a.bund / 100 * Math.max(0, pi - a.personfradrag), kom = k / 100 * ti, kir = c / 100 * ti;
+      const m = Math.max(0, Math.min(a.mellem, a.loft_kbm - k - a.bund)), t = Math.max(0, Math.min(a.top, a.loft_all - k - a.bund - m));
+      const hoej = m / 100 * Math.max(0, pi - a.mellem_gr) + t / 100 * Math.max(0, pi - a.top_gr) + a.toptop / 100 * Math.max(0, pi - a.toptop_gr);
+      return { am, bund, kommune: kom, kirke: kir, hoej, total: am + bund + kom + kir + hoej };
+    }
+    // ---- state ----
+    const S = { sal: 480000, bon: 20000, kom: K.findIndex(r => r.name === "København"), church: true };
+    const rate = (i, yi = iy) => ({ k: K[i].k[yi], c: S.church ? K[i].c[yi] : 0 });
+    const tot = (i, yi = iy) => K[i].k[yi] + (S.church ? K[i].c[yi] : 0);
+    $("kom").innerHTML = K.map((r, i) => `<option value="${i}">${r.name}</option>`).join("");
+    $("kom").value = S.kom;
+    const A_ASSUMP = $("assump");
+    A_ASSUMP.innerHTML = FIELDS.map(([k, l, st]) => `<div class="control"><label for="a_${k}">${l} <span class="badge">2026</span></label><input type="number" id="a_${k}" step="${st}" value="${A[k]}"></div>`).join("");
+    function calc() {
+      const r = rate(S.kom), t0 = tax(S.sal, r.k, r.c), t1 = tax(S.sal + S.bon, r.k, r.c);
+      const d = { am: t1.am - t0.am, bund: t1.bund - t0.bund, kommune: t1.kommune - t0.kommune, kirke: t1.kirke - t0.kirke, hoej: t1.hoej - t0.hoej };
+      const taxB = t1.total - t0.total;
+      // cheapest / dearest by k + c
+      const ord = K.map((_, i) => i).sort((a, b) => tot(a) - tot(b)), cheap = ord[0], dear = ord[ord.length - 1];
+      const keepAt = (i) => { const q = rate(i); return S.bon - (tax(S.sal + S.bon, q.k, q.c).total - tax(S.sal, q.k, q.c).total); };
+      const year = (i) => { const q = rate(i); return tax(S.sal + S.bon, q.k, q.c).total; };
+      return { r, d, taxB, keep: S.bon - taxB, cheap, dear, keepCheap: keepAt(cheap), keepDear: keepAt(dear), yearSave: year(S.kom) - year(cheap), ord };
+    }
+    function verdictText(C) {
+      const p = C.taxB / S.bon;
+      return p > .5 ? "More than half goes to the taxman: you are in the high brackets." : p > .42 ? "A fair bite: you are over the mellemskat line." : p > .35 ? "Typical Danish: roughly a third to two fifths goes in tax." : "Light touch: most of it stays with you.";
+    }
+    let animStep = null, timer = null;
+    const STEPS = ["Bonus", "AM-bidrag", "Bundskat", "Kommuneskat", "Kirkeskat", "Mellem-/topskat", "You keep"];
+    function drawWF(C, upto) {
+      const c0 = DS.series(0), c1 = DS.series(1), col = DS.colors();
+      const vals = [S.bon, -C.d.am, -C.d.bund, -C.d.kommune, -C.d.kirke, -C.d.hoej, C.keep];
+      const base = [], h = []; let run = S.bon;
+      vals.forEach((v, i) => { if (i === 0) { base.push(0); h.push(v); } else if (i === vals.length - 1) { base.push(0); h.push(v); } else { run += v; base.push(run); h.push(-v); } });
+      const show = (i) => upto == null || i <= upto;
+      const lab = vals.map((v, i) => i === 0 || i === vals.length - 1 ? num(v) : (Math.round(-v) === 0 ? "0" : "−" + num(-v)));
+      Plotly.react("wf", [
+        { type: "bar", x: STEPS, y: base, marker: { color: "rgba(0,0,0,0)" }, hoverinfo: "skip", showlegend: false },
+        { type: "bar", x: STEPS, y: h.map((v, i) => show(i) ? v : 0), marker: { color: STEPS.map((_, i) => i === 0 || i === 6 ? c0 : c1) }, text: lab.map((t, i) => show(i) ? t : ""), textposition: "outside", cliponaxis: false, textfont: { color: col.text }, customdata: vals.map((v, i) => i === 0 || i === 6 ? "" : pc(-v / S.bon * 100) + " of the bonus"), hovertemplate: "%{x}: %{text} kr.<br>%{customdata}<extra></extra>", showlegend: false }],
+        DS.layout({ separators: SEP, barmode: "stack", bargap: .35, xaxis: { automargin: true }, yaxis: { title: "kr.", tickformat: ",d", range: [0, S.bon * 1.12] }, margin: { t: 20 } }), DS.config);
+    }
+    function render() {
+      const C = calc(), col = DS.colors(), c0 = DS.series(0), c1 = DS.series(1), c2 = DS.series(2);
+      const nm = K[S.kom].name, share = C.keep / S.bon;
+      $("sal-val").textContent = kr(S.sal); $("bon-val").textContent = kr(S.bon);
+      $("t1").textContent = `Of a ${num(S.bon)} kr. bonus in ${nm} you keep ${num(C.keep)} kr.`;
+      DS.countUp("hero-keep", C.keep, x => num(x) + " kr.");
+      $("hero-note").textContent = `${pc(share * 100, 0)} of ${num(S.bon)} kr. · tax on the bonus ${pc(C.taxB / S.bon * 100)}`;
+      $("verdict").textContent = verdictText(C);
+      if (animStep == null) drawWF(C, null);
+      DS.table($("table1"), ["Step", "kr."], STEPS.map((s, i) => [s, i === 0 ? num(S.bon) : i === 6 ? num(C.keep) : "−" + num([C.d.am, C.d.bund, C.d.kommune, C.d.kirke, C.d.hoej][i - 1])]));
+      // KPIs
+      DS.countUp("k1", C.taxB, x => num(x) + " kr."); $("k1n").textContent = `${pc(C.taxB / S.bon * 100)} of the bonus, AM-bidrag included`;
+      $("k2").textContent = K[C.cheap].name; $("k2n").textContent = `kommune + church ${pc(tot(C.cheap), 2)} vs ${pc(tot(S.kom), 2)} in ${nm}`;
+      DS.countUp("k3", C.keepCheap - C.keep, x => "+" + num(x) + " kr."); $("k3n").textContent = `on this bonus (${num(C.keepCheap)} kr. kept)`;
+      DS.countUp("k4", C.yearSave, x => "+" + num(x) + " kr."); $("k4n").textContent = "on salary plus bonus, per year";
+      // marginal curve
+      const gs = Array.from({ length: 321 }, (_, i) => i * 10000);
+      const marg = (i) => gs.map(g => { const q = rate(i); return (tax(g + 1000, q.k, q.c).total - tax(g, q.k, q.c).total) / 10; });
+      const mine = marg(S.kom), mc = marg(C.cheap), md = marg(C.dear);
+      const m0 = (g) => { const q = rate(S.kom); return (tax(g + 1000, q.k, q.c).total - tax(g, q.k, q.c).total) / 10; };
+      const mA = m0(S.sal), mB = m0(S.sal + S.bon);
+      const top = Math.max(...mine);
+      $("t2").textContent = `Your bracket matters more than your address: ${pc(mA, 0)} at your salary, ${pc(top, 0)} at the top`;
+      const gpl = (n, y, c, dash, w) => ({ x: gs, y, mode: "lines", line: { color: c, width: w || 2, dash }, name: n, hovertemplate: "%{x:,.0f} kr.: %{y:.1f} %<extra>" + n + "</extra>" });
+      Plotly.react("marg", [
+        gpl(`Cheapest (${K[C.cheap].name})`, mc, c2, "dot"), gpl(`Dearest (${K[C.dear].name})`, md, DS.colors().text2, "dash"), gpl(nm, mine, c0),
+        { x: [S.sal, S.sal + S.bon], y: [mA, mB], mode: "markers", marker: { size: 11, color: [c1, c1], line: { color: col.bg || "#fff", width: 2 } }, name: "Your salary / with bonus", hovertemplate: "%{x:,.0f} kr.: %{y:.1f} %<extra>you</extra>" }],
+        DS.layout({ separators: SEP, xaxis: { title: "Annual gross salary (kr.)", tickformat: ",d", range: [0, 3200000] }, yaxis: { title: "Tax on the next krone (%)", ticksuffix: " %", range: [0, 70] } }), DS.config);
+      const sel = [100000, 250000, 400000, 550000, 700000, 850000, 1000000, 1500000, 2000000, 3000000];
+      DS.table($("table2"), ["Gross salary", nm, "Cheapest", "Dearest"], sel.map(g => { const i = g / 10000; return [num(g) + " kr.", pc(mine[i]), pc(mc[i]), pc(md[i])]; }));
+      // ranking
+      const order = C.ord, spread = tot(C.dear) - tot(C.cheap);
+      $("t3").textContent = `Between the cheapest and the dearest kommune: ${pc(spread, 1)} points, about ${num(C.keepCheap - C.keepDear)} kr. on this bonus`;
+      Plotly.react("rank", [{ type: "bar", x: order.map(i => K[i].name), y: order.map(i => tot(i)), marker: { color: order.map(i => i === S.kom ? c1 : rgba(c0, .55)) },
+        customdata: order.map(i => { const q = rate(i); return [num(S.bon - (tax(S.sal + S.bon, q.k, q.c).total - tax(S.sal, q.k, q.c).total)), K[i].k[iy], S.church ? K[i].c[iy] : 0, tot(i, Y.indexOf(2027))]; }),
+        hovertemplate: "%{x}: %{y:.2f} % (kommune %{customdata[1]:.2f} + church %{customdata[2]:.2f})<br>you would keep %{customdata[0]} kr.<br>2027: %{customdata[3]:.2f} %<extra></extra>" }],
+        DS.layout({ separators: SEP, bargap: .2, xaxis: { tickangle: -90, automargin: true, tickfont: { size: 9 } }, yaxis: { title: "Kommune + church tax, 2026 (%)", ticksuffix: " %", range: [Math.floor(tot(C.cheap) - 1), Math.ceil(tot(C.dear) + .3)] }, showlegend: false }), DS.config);
+      DS.table($("table3"), ["Kommune", "Kommuneskat 2026 (%)", "Church (%)", "Total (%)", "Total 2027 (%)"], order.map(i => [K[i].name, K[i].k[iy].toFixed(2), K[i].c[iy].toFixed(2), tot(i).toFixed(2), tot(i, Y.indexOf(2027)).toFixed(2)]));
+      // time
+      const mineT = Y.map((_, j) => tot(S.kom, j)), natT = Y.map((_, j) => D.nat.k[j] + (S.church ? D.nat.c[j] : 0));
+      const diff = mineT[iy] - natT[iy];
+      $("t4").textContent = `${nm} is ${pc(Math.abs(diff), 2)} points ${diff < 0 ? "below" : "above"} the national average in 2026`;
+      Plotly.react("time", [
+        { x: Y, y: mineT, mode: "lines+markers", line: { color: c0, width: 2 }, marker: { size: 8 }, name: nm, hovertemplate: "%{x}: %{y:.2f} %<extra>" + nm + "</extra>" },
+        { x: Y, y: natT, mode: "lines+markers", line: { color: c2, width: 2, dash: "dash" }, marker: { size: 8 }, name: "National average", hovertemplate: "%{x}: %{y:.2f} %<extra>national average</extra>" }],
+        DS.layout({ separators: SEP, xaxis: { title: "Year", dtick: 2 }, yaxis: { title: "Kommune + church tax (%)", ticksuffix: " %" } }), DS.config);
+      DS.table($("table4"), ["Year", nm + " (%)", "National average (%)"], Y.map((y, j) => [y, mineT[j].toFixed(2), natT[j].toFixed(2)]));
+      // answer
+      $("ans-h").innerHTML = `You keep about <em>${num(C.keep)} kr.</em> of ${num(S.bon)} kr. (${pc(share * 100, 0)})`;
+      $("ans-p1").innerHTML = `With a ${num(S.sal)} kr. salary in ${nm}, the bonus is taxed at ${pc(C.taxB / S.bon * 100)}, AM-bidrag included, and your next krone is taxed at ${pc(mA, 0)}. The tax bracket is the big lever: the ${pc(spread, 1)} point gap between the cheapest (${K[C.cheap].name}) and dearest (${K[C.dear].name}) kommune moves this bonus by only <strong>${num(C.keepCheap - C.keepDear)} kr.</strong>, and moving to ${K[C.cheap].name} would leave you <strong>${num(C.yearSave)} kr.</strong> better off per year on salary and bonus.`;
+      $("ans-p2").innerHTML = `What would change this: other deductions (pension, commuting), a different tax year, or a change in the national rules above. Not tax advice.`;
+      const chk = document.getElementById("t1");
+    }
+    // delight: unwrap the bonus step by step
+    const btn = $("unwrap");
+    btn.addEventListener("click", () => {
+      const C = calc(); clearInterval(timer);
+      if (reduced) { animStep = null; drawWF(C, null); return; }
+      let i = 0; animStep = 0; btn.disabled = true;
+      timer = setInterval(() => { animStep = i; drawWF(calc(), i); i++; if (i >= STEPS.length) { clearInterval(timer); animStep = null; btn.disabled = false; drawWF(calc(), null); } }, 520);
+    });
+    DS.onRender(render, "render");
+    const on = (id, f) => $(id).addEventListener("input", () => { clearInterval(timer); animStep = null; btn.disabled = false; f(); DS.rerender(); });
+    on("sal", () => S.sal = +$("sal").value); on("bon", () => S.bon = +$("bon").value);
+    on("kom", () => S.kom = +$("kom").value); on("church", () => S.church = $("church").checked);
+    FIELDS.forEach(([k]) => $("a_" + k).addEventListener("input", (e) => { const v = parseFloat(e.target.value); if (isFinite(v)) { A[k] = v; DS.rerender(); } }));
+    $("reset").addEventListener("click", () => { Object.assign(A, DEF); FIELDS.forEach(([k]) => $("a_" + k).value = A[k]); DS.rerender(); });
+    // silent parity check against the Python reference
+    try {
+      const saved = Object.assign({}, A); Object.assign(A, DEF); let mx = 0;
+      D.ref.forEach(c => { const r = K.find(x => x.name === c.kommune); const k = r.k[iy], ch = c.church ? r.c[iy] : 0; const keep = c.bonus - (tax(c.sal + c.bonus, k, ch).total - tax(c.sal, k, ch).total); mx = Math.max(mx, Math.abs(keep - c.keep)); });
+      Object.assign(A, saved);
+      if (mx < 1) $("parity").textContent = `The page's JavaScript reproduces the Python reference on ${D.ref.length} test cases to within ${mx.toFixed(2).replace(".", ",")} kr.`;
+    } catch (e) {}
+  })();
+  </script>
+</body>
+</html>

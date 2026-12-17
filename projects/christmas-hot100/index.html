@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>When did Christmas songs take over the charts? · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>.controls .control select{width:100%}
+.toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
+.toy-side{display:flex;flex-direction:column;gap:14px}
+.toy .kpi.hero-kpi .value{font-size:3.2rem}
+.playrow{display:flex;gap:12px;align-items:center;flex:1;min-width:260px}
+#play{width:44px;height:44px;border-radius:50%;justify-content:center;padding:0;font-size:1rem}
+.verdict{font-family:var(--display);font-style:italic;font-size:1.05rem;min-height:2.6em;color:var(--text-secondary)}
+.yr-big{font-family:var(--display);font-size:2.6rem;font-variant-numeric:tabular-nums;line-height:1;color:var(--cat)}
+.chartlist{max-height:330px;overflow:auto;font-size:.85rem;margin-top:8px}
+@media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 16px}}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Free choice / Christmas on the Hot 100</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/christmas-hot100">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Free choice · <span class="badge real">Real data (US Billboard, to 2021)</span></div>
+      <h1>When did <em>Christmas songs</em> take over the charts?</h1>
+      <p class="question">Not a Danish chart: this is the US Billboard Hot 100, 1958 to May 2021 (the file ends there). It asks why every December now sounds like 1994.</p>
+      <p class="lede">Around <strong id="lede-n">2018</strong>: in Christmas week 2020 holiday songs filled 24 of the 100 slots, against fewer than one in a typical December chart from 1963 to 2011 (0,4 per week). The toy below shows the same 24 at its default settings.</p>
+    </section>
+
+    <section class="toy">
+      <div class="controls">
+        <div class="playrow"><button id="play" class="primary" aria-label="Play through the years" title="Play 1958 to 2020">▶</button>
+          <div class="control" style="flex:1"><label for="yr">Hot 100 of the season <span class="val" id="yr-val"></span></label><input type="range" id="yr" min="1958" max="2020" value="2020"></div></div>
+        <div class="control" style="flex:1;min-width:240px"><label for="wk">Chart week: <span class="val" id="wk-val"></span></label><input type="range" id="wk" min="0" max="9" value="7"></div>
+      </div>
+      <div class="toy-grid">
+        <div>
+          <h2 id="t1" style="font-size:1.05rem;margin:0 0 4px">Holiday songs in the Hot 100 for that week, every year</h2>
+          <div class="sub">Number of the 100 slots held by holiday recordings, in the chart week closest to the date chosen (about 20-26 Dec at the default). Year on the x-axis; the dark bar is the selected year. Seasons 1958-2020.</div>
+          <div id="bars" class="chart" style="height:360px"></div>
+          <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
+        </div>
+        <div class="toy-side">
+          <div class="yr-big" id="yr-big">2020</div>
+          <div class="kpi hero-kpi"><div class="label">Holiday songs in the Hot 100</div><div class="value" id="hero-n">–</div><div class="note" id="hero-note"></div></div>
+          <div class="verdict" id="verdict"></div>
+        </div>
+      </div>
+      <h2 style="font-size:1.05rem;margin:18px 0 4px" id="t-list">Which ones</h2>
+      <div class="chartlist" id="list"></div>
+    </section>
+
+    <div class="section-label">What the data says</div>
+    <div class="grid cols-2">
+      <div class="card span-2">
+        <h2 id="t2">Since 2018 December is mostly old songs</h2>
+        <div class="sub">Average holiday songs per December chart, split by years since the recording first reached the Hot 100 (a floor on its real age). Season on the x-axis.</div>
+        <div id="age" class="chart" style="height:380px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table2"></div></details>
+      </div>
+      <div class="card span-2">
+        <h2 id="t3">A song can wait decades and then return every year</h2>
+        <div class="sub">Best Hot 100 position per season for one recording (lower is better; blank = it did not chart). Pick a song.</div>
+        <div class="controls" style="margin:6px 0 10px"><div class="control"><label for="song">Song</label><select id="song"></select></div></div>
+        <div id="traj" class="chart" style="height:340px"></div>
+      </div>
+    </div>
+
+    <section class="answer">
+      <div class="q">So, when did Christmas songs take over the charts?</div>
+      <h2 id="ans-h">In 2018, not in 2012</h2>
+      <p id="ans-p1"></p>
+      <p id="ans-p2"></p>
+    </section>
+
+    <div class="section-label">Going deeper</div>
+    <div class="grid cols-4">
+      <div class="kpi"><div class="label">Holiday recordings found</div><div class="value" id="k1">–</div><div class="note">heuristic list, see Method</div></div>
+      <div class="kpi"><div class="label">Dec average, 1963-2011</div><div class="value" id="k2">–</div><div class="note">songs per weekly chart</div></div>
+      <div class="kpi"><div class="label">Dec average, 2012-2017</div><div class="value" id="k3">–</div><div class="note">after streams were counted</div></div>
+      <div class="kpi"><div class="label">Dec average, 2018-2020</div><div class="value" id="k4">–</div><div class="note">songs per weekly chart</div></div>
+    </div>
+    <div class="grid cols-2" style="margin-top:18px">
+      <div class="card span-2">
+        <h2 id="t4">The most-charted holiday recordings</h2>
+        <div class="sub">Total weeks in the Hot 100 during 1 Nov-10 Jan windows, 1958-2020.</div>
+        <div id="top"></div>
+      </div>
+    </div>
+
+    <section class="card" style="margin-top:22px">
+      <div class="insight"><b>There were two booms, not one.</b> Holiday songs were common in the Hot 100 of 1958-62 (5-8 per December week), then almost vanished from 1963 for half a century. The data cannot say why; I did not verify what Billboard's rules were in the 1960s.</div>
+      <div class="insight"><b>The jump is in 2018, not 2012.</b> Streams entered the Hot 100 in 2012, but December averages stayed near 1-2 songs until the 2017-18 season. Billboard also re-weighted its formula toward streams in 2018 (Forbes), which fits the timing, though this chart alone cannot separate rule changes from listening habits.</div>
+      <div class="insight"><b>Old songs, new streams.</b> Most 2020 entries are recordings first on the Hot 100 decades earlier. Mariah Carey's 1994 song only charted from 1999-2000, and is now back every season.</div>
+    </section>
+
+    <div class="section-label">How it works</div>
+    <section class="card method">
+      <h2>Method &amp; data</h2>
+      <p><b>Source:</b> weekly Billboard Hot 100 positions 2 Aug 1958 to 29 May 2021 (<a href="https://github.com/rfordatascience/tidytuesday/tree/master/data/2021/2021-09-14">tidytuesday 2021-09-14</a>) and the holiday-song list <a href="https://github.com/rfordatascience/tidytuesday/tree/master/data/2019/2019-12-24">tidytuesday 2019-12-24</a> (1958-2017). It is US data and says nothing about Denmark. Because the file ends in May 2021, the 2021 season is missing and 2020 is the last one.</p>
+      <p><b>What counts as a holiday song:</b> a recording (title + artist) whose title has a Christmas keyword and which spent at least 75 % of its chart weeks between 10 Nov and 5 Feb, or which is in the tidytuesday holiday list with at least 50 % of weeks there; eight obvious false positives (for example "Holiday" and "Amen") were removed by hand. This gives 126 recordings. Covers count separately, and songs that never use a keyword and were not in the 2019 list may be missed, so counts are slightly low, especially after 2017.</p>
+      <p><b>Seasons and weeks:</b> a season starts on 1 Nov and runs to 10 Jan (the chart week index is days since 1 Nov divided by 7). Holiday songs outside that window are ignored. "Years since debut" is the chart year minus the first year the recording ever appeared on the Hot 100, a floor on its actual age because no release year is in the data.</p>
+      <p><b>Rule history:</b> <a href="https://www.forbes.com/sites/conormurray/2023/12/05/holiday-songs-rarely-hit-the-hot-100-before-2012-heres-what-changed/">Forbes</a> reports that Billboard let non-physical singles chart in 1998, began counting streams in 2012 and weighted streams more heavily in 2018. I could not verify the rules that applied in the 1960s, so no cause is claimed for the 1963 drop.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+  </main>
+  <script>
+  (async () => {
+    const D = await DS.loadJSON("data/holiday.json");
+    const songs = D.songs, years = Object.keys(D.seasons).map(Number).sort((a, b) => a - b);
+    const S = { yr: 2020, wk: 7, playing: false };
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const $ = id => document.getElementById(id);
+    const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const dd = s => { const d = new Date(s + "T00:00:00Z"); return d.getUTCDate() + " " + MON[d.getUTCMonth()] + " " + d.getUTCFullYear(); };
+    const weekOf = (y, k) => D.seasons[y].find(w => w.k === k);
+    const cnt = (y, k) => { const w = weekOf(y, k); return w ? w.e.length : null; };
+    const decAvg = (y) => { const w = D.seasons[y].filter(w => w.d.slice(5, 7) === "12"); return w.reduce((s, x) => s + x.e.length, 0) / w.length; };
+    const avgOver = (a, b) => { const v = years.filter(y => y >= a && y <= b).map(decAvg); return v.reduce((s, x) => s + x, 0) / v.length; };
+    const f1 = x => x.toFixed(1).replace(".", ",");
+    const nfmt = x => x.toFixed(x < 10 ? 1 : 0).replace(".", ",");
+    function verdictText(y, n) {
+      if (n === 0) return `${y}: not a single holiday song in the top 100.`;
+      if (n < 4) return `${y}: ${n === 1 ? "one lonely holiday song" : n + " holiday songs"}, and a normal radio dial for the rest.`;
+      if (n < 12) return `${y}: ${n} holiday songs. The 1960s sound is back.`;
+      return `${y}: ${n} of the 100 are about Christmas. Santa has the charts.`;
+    }
+    let tw = 0;
+    function renderToy() {
+      const col = DS.colors(), c1 = DS.series(0);
+      const w = weekOf(S.yr, S.wk), n = w ? w.e.length : 0;
+      $("yr-val").textContent = S.yr; $("yr-big").textContent = S.yr;
+      const w0 = weekOf(S.yr, S.wk);
+      $("wk-val").textContent = w0 ? "chart of " + dd(w0.d) : "no chart";
+      DS.countUp("hero-n", n, x => Math.round(x), S.playing ? 120 : 500);
+      $("hero-note").textContent = `of 100 slots, Hot 100 dated ${w0 ? dd(w0.d) : "-"}`;
+      const msg = verdictText(S.yr, n), el = $("verdict"); clearInterval(tw);
+      if (reduced || S.playing) el.textContent = msg; else { let k = 0; el.textContent = ""; tw = setInterval(() => { el.textContent = msg.slice(0, ++k); if (k >= msg.length) clearInterval(tw); }, 18); }
+      $("t-list").textContent = n ? `The ${n} holiday song${n > 1 ? "s" : ""} in the chart of ${dd(w0.d)}` : `No holiday songs in the chart of ${w0 ? dd(w0.d) : "this week"}`;
+      DS.table($("list"), ["Position", "Song", "Artist", "Years since Hot 100 debut"], w ? w.e.map(e => { const s = songs[e[0]]; return [e[1], s.t, s.a, +w.d.slice(0, 4) - s.fy]; }) : []);
+      const ys = years, vals = ys.map(y => cnt(y, S.wk) ?? 0);
+      Plotly.react("bars", [{ type: "bar", x: ys, y: vals, marker: { color: ys.map(y => y === S.yr ? c1 : "rgba(0,0,0,0)"), line: { color: c1, width: 1.5 } }, hovertemplate: "%{x}: %{y} holiday songs<extra></extra>", showlegend: false }],
+        DS.layout({ xaxis: { title: "Season (year of the 1 Nov start)", dtick: 5 }, yaxis: { title: "Holiday songs in the top 100", rangemode: "tozero" }, transition: { duration: 0 } }), DS.config);
+      DS.table($("table1"), ["Season", "Holiday songs"], ys.map((y, i) => [y, vals[i]]));
+    }
+    function renderAge() {
+      const col = DS.colors();
+      const cls = [[0, 1, "Under 2 years since debut"], [2, 9, "2-9 years"], [10, 999, "10+ years"]];
+      const ser = cls.map(() => years.map(() => 0));
+      years.forEach((y, i) => { const ws = D.seasons[y].filter(w => w.d.slice(5, 7) === "12"); ws.forEach(w => w.e.forEach(e => { const a = +w.d.slice(0, 4) - songs[e[0]].fy; cls.forEach((c, j) => { if (a >= c[0] && a <= c[1]) ser[j][i] += 1 / ws.length; }); })); });
+      Plotly.react("age", cls.map((c, j) => ({ type: "bar", x: years, y: ser[j].map(v => +v.toFixed(2)), name: c[2], marker: { color: DS.series(j) }, hovertemplate: "%{x}: %{y:.1f} songs<extra>" + c[2] + "</extra>" })),
+        DS.layout({ barmode: "stack", xaxis: { title: "Season", dtick: 5 }, yaxis: { title: "Holiday songs per December chart" } }), DS.config);
+      DS.table($("table2"), ["Season", ...cls.map(c => c[2]), "Total"], years.map((y, i) => [y, ...ser.map(s => f1(s[i])), f1(ser.reduce((t, s) => t + s[i], 0))]));
+    }
+    // per-song stats
+    const weeksBy = songs.map(() => ({})), total = songs.map(() => 0);
+    years.forEach(y => D.seasons[y].forEach(w => w.e.forEach(e => { const m = weeksBy[e[0]]; (m[y] = m[y] || { best: 999, n: 0 }); m[y].best = Math.min(m[y].best, e[1]); m[y].n++; total[e[0]]++; })));
+    const multi = songs.map((_, i) => i).filter(i => Object.keys(weeksBy[i]).length >= 3).sort((a, b) => total[b] - total[a]);
+    const sel = $("song");
+    multi.forEach(i => { const o = document.createElement("option"); o.value = i; o.textContent = `${songs[i].t}, ${songs[i].a} (${Object.keys(weeksBy[i]).length} seasons)`; sel.appendChild(o); });
+    sel.value = multi.find(i => songs[i].t === "All I Want For Christmas Is You" && songs[i].a === "Mariah Carey");
+    function renderTraj() {
+      const i = +sel.value, m = weeksBy[i], c = DS.series(0), ys = years.filter(y => m[y]);
+      $("t3").textContent = `${songs[i].t}: charted in ${ys.length} seasons, best #${Math.min(...ys.map(y => m[y].best))}`;
+      Plotly.react("traj", [{ x: ys, y: ys.map(y => m[y].best), customdata: ys.map(y => m[y].n), mode: "lines+markers", line: { color: c, width: 2 }, marker: { size: 9, color: c }, hovertemplate: "%{x}: best #%{y}, %{customdata} weeks in window<extra></extra>", showlegend: false }],
+        DS.layout({ xaxis: { title: "Season", range: [Math.min(...ys) - 2, 2021], dtick: 5 }, yaxis: { title: "Best position (1 = top)", autorange: "reversed", range: [100, 0] } }), DS.config);
+    }
+    sel.addEventListener("change", renderTraj);
+    function renderStatic() {
+      const a = avgOver(1963, 2011), b = avgOver(2012, 2017), c = avgOver(2018, 2020);
+      $("k1").textContent = songs.length; $("k2").textContent = f1(a); $("k3").textContent = f1(b); $("k4").textContent = f1(c);
+      const e = avgOver(1958, 1962);
+      const last = D.seasons[2020].filter(w => w.d.slice(5, 7) === "12").flatMap(w => w.e.map(x => [songs[x[0]].fy, +w.d.slice(0, 4)]));
+      const old = last.filter(x => x[1] - x[0] >= 10).length / last.length;
+      $("ans-p1").innerHTML = `<strong>Around 2018.</strong> December averaged ${f1(a)} holiday songs per weekly chart in 1963-2011 and ${f1(b)} in 2012-2017, the years after streams were first counted, then ${f1(avgOver(2018, 2018))} in 2018, ${f1(avgOver(2019, 2019))} in 2019 and ${f1(avgOver(2020, 2020))} in 2020. In Christmas week 2020 it was ${cnt(2020, 7)} of 100.`;
+      $("ans-p2").innerHTML = `<strong>What would change this.</strong> ${Math.round(old * 100)} % of the December 2020 holiday entries were recordings that first reached the Hot 100 at least ten years earlier, so much of the jump is old songs finally being counted, not new songs being written. An earlier boom (${f1(e)} per December week in 1958-62) shows this is not new. My holiday list is a heuristic, so exact counts could be a little higher.`;
+      $("lede-n").textContent = "2018";
+      const ord = songs.map((_, i) => i).sort((p, q) => total[q] - total[p]).slice(0, 10);
+      DS.table($("top"), ["Recording", "Artist", "Seasons charted", "Total weeks", "First on Hot 100"], ord.map(i => [songs[i].t, songs[i].a, Object.keys(weeksBy[i]).length, total[i], songs[i].fy]));
+    }
+    renderStatic();
+    const renderAll = () => { renderToy(); renderAge(); renderTraj(); };
+    DS.onRender(renderAll);
+    DS.bind("yr", v => { S.yr = +v; renderToy(); });
+    DS.bind("wk", v => { S.wk = +v; renderToy(); });
+    $("play").addEventListener("click", () => {
+      if (S.playing) { S.playing = false; $("play").textContent = "▶"; return; }
+      if (reduced) { S.yr = 2020; $("yr").value = 2020; renderToy(); return; }
+      S.playing = true; $("play").textContent = "❚❚"; S.yr = 1957;
+      const t = setInterval(() => { if (!S.playing) { clearInterval(t); return; } S.yr++; $("yr").value = S.yr; renderToy(); if (S.yr >= 2020) { S.playing = false; $("play").textContent = "▶"; clearInterval(t); } }, 170);
+    });
+  })();
+  </script>
+</body>
+</html>

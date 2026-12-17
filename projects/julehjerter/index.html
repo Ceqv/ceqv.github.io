@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How many different flettede julehjerter can you weave, and which ones fall apart? · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>
+:root{--jh-red:#c8102e;--jh-paper:#fffaf0;--jh-line:#4a1c22;--jh-bg:#efe9dc}
+:root[data-theme="dark"]{--jh-red:#e23a52;--jh-paper:#ece4d3;--jh-line:#0c0b0a;--jh-bg:#262420}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){--jh-red:#e23a52;--jh-paper:#ece4d3;--jh-line:#0c0b0a;--jh-bg:#262420}}
+.toy-grid{display:grid;grid-template-columns:minmax(250px,320px) minmax(0,1fr) 260px;gap:26px;align-items:start}
+.toy-side{display:flex;flex-direction:column;gap:14px}
+.toy .kpi.hero-kpi .value{font-size:3rem}
+.toy-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.weave-grid{display:grid;gap:3px;align-items:center;justify-items:center;max-width:330px}
+.weave-grid .lab{font-family:var(--mono);font-size:.64rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.04em;text-align:center;line-height:1.15;min-height:2.3em;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.weave-grid .lab i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-bottom:2px;border:1px solid var(--jh-line)}
+.weave-grid .lab.row{flex-direction:row;justify-content:flex-end;gap:4px;min-height:0;width:100%}
+.weave-grid .lab.row i{margin:0}
+.weave-grid .lab.loose{color:#b4560a;font-weight:700}
+:root[data-theme="dark"] .weave-grid .lab.loose{color:#f5a45a}
+.cell{width:100%;aspect-ratio:1;padding:0;border:1px solid var(--border);border-radius:6px;background:var(--jh-bg);display:block;cursor:pointer;overflow:hidden}
+.cell svg{display:block;width:100%;height:100%}
+.cell:hover{border-color:var(--text-primary)}
+.heartbox svg{display:block;width:100%;height:auto;max-height:520px}
+.heartbox .hit{fill:transparent;cursor:pointer}
+.heartbox .hit:hover{fill:rgba(128,128,128,.25)}
+.verdict{font-family:var(--display);font-size:1.02rem;line-height:1.4;min-height:5.6em;color:var(--text-secondary)}
+.verdict b{color:var(--text-primary);font-style:normal}
+.verdict.ok b.tag{color:#0a7a1c}.verdict.bad b.tag{color:#b4350a}
+:root[data-theme="dark"] .verdict.ok b.tag{color:#5fd876}:root[data-theme="dark"] .verdict.bad b.tag{color:#ff8f6a}
+.mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tile{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--border);border-radius:14px;background:var(--surface-1);cursor:pointer;font:inherit;color:inherit;text-align:center;align-items:stretch}
+.tile svg{width:100%;height:auto;display:block}
+.tile .st{font-family:var(--mono);font-size:.68rem;letter-spacing:.05em;text-transform:uppercase}
+.tile.ok .st{color:#0a7a1c}.tile.bad .st{color:#b4350a}
+:root[data-theme="dark"] .tile.ok .st{color:#5fd876}:root[data-theme="dark"] .tile.bad .st{color:#ff8f6a}
+.formula{font-family:var(--mono);font-size:.84rem;background:var(--surface-2);border-radius:8px;padding:2px 7px}
+@media (max-width:1000px){.toy-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.toy-side{grid-column:1/-1}}
+@media (max-width:640px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 14px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-cat="christmas">
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Danish Christmas / Julehjerter</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/julehjerter">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Danish Christmas · <span class="badge">Exact maths, no data</span></div>
+      <h1>How many different <em>flettede julehjerter</em> can you weave, and which ones fall apart?</h1>
+      <p class="question">It is 17 December, the paper hearts are about to go on the tree, and every child who has cut one has wondered why some come out floppy.</p>
+      <p class="lede">With four strips on each side there are 65,536 ways to weave a heart, and exactly <strong id="lede-n">22,730</strong> of them hold together; the rest lose a strip or split into two pieces. The weaver below shows the same number at its default size.</p>
+    </section>
+
+    <section class="toy">
+      <div class="controls">
+        <div class="control"><label for="n">Strips per side <span class="val" id="n-val"></span></label><input type="range" id="n" min="2" max="6" step="1" value="4"></div>
+      </div>
+      <div class="toy-actions">
+        <button class="primary" id="b-rand" title="Weave a random heart"><span aria-hidden="true">🎲</span> Random heart</button>
+        <button id="b-check">Classic checkerboard</button>
+        <button id="b-sym">Mirror-symmetric heart</button>
+        <button id="b-loose">All red on top (falls apart)</button>
+      </div>
+      <div class="toy-grid">
+        <div>
+          <h2 style="font-size:1.05rem;margin:0 0 4px">Click a crossing</h2>
+          <div class="sub" style="margin-bottom:10px">Each square is one crossing. The strip drawn on top is the one that goes over. Click to swap.</div>
+          <div id="grid" class="weave-grid"></div>
+        </div>
+        <div class="heartbox">
+          <h2 style="font-size:1.05rem;margin:0 0 4px">The heart</h2>
+          <div class="sub" style="margin-bottom:6px">Same weave, drawn as the paper heart: red strips end in the right lobe, white in the left. Clicking works here too.</div>
+          <div id="heart"></div>
+        </div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label" id="hero-label">Hearts that hold, 4 strips a side</div><div class="value" id="hero-n">–</div><div class="note" id="hero-note"></div></div>
+          <div class="verdict" id="verdict" aria-live="polite"></div>
+          <div class="small muted" id="mirror-note"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-label">What the counting says</div>
+    <div class="grid cols-2">
+      <div class="card">
+        <h2 id="t1">Weaves explode, and most of them still hold</h2>
+        <div class="sub">Number of weaves per heart size, log scale. All patterns = 2<sup>n²</sup>; holds = no strip loose and no block that lifts off.</div>
+        <div id="c1" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="tab1"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t2">Nearly every failure is one strip that never switches</h2>
+        <div class="sub">Share of all patterns, per heart size: holds, falls apart as a block, or has a strip that never switches (it lies on top of, or under, everything it crosses).</div>
+        <div id="c2" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="tab2"></div></details>
+      </div>
+      <div class="card span-2">
+        <h2 id="t3">Mirror images halve the count of different designs</h2>
+        <div class="sub">Designs when a heart and its mirror image count as one, per heart size, log scale (Burnside's lemma: half of all patterns plus half of the mirror-symmetric ones).</div>
+        <div id="c3" class="chart" style="height:330px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="tab3"></div></details>
+      </div>
+    </div>
+
+    <section class="answer">
+      <div class="q">So, how many hearts can you weave, and which fall apart?</div>
+      <h2 id="ans-h"></h2>
+      <p id="ans-p1"></p>
+      <p id="ans-p2"></p>
+      <p id="ans-p3"></p>
+    </section>
+
+    <div class="section-label">Going deeper</div>
+    <div class="grid cols-4">
+      <div class="kpi"><div class="label">All patterns</div><div class="value" id="k1">–</div><div class="note" id="k1n"></div></div>
+      <div class="kpi"><div class="label">Every strip switches</div><div class="value" id="k2">–</div><div class="note" id="k2n"></div></div>
+      <div class="kpi"><div class="label">Holds together</div><div class="value" id="k3">–</div><div class="note" id="k3n"></div></div>
+      <div class="kpi"><div class="label">Designs that hold, mirror = same</div><div class="value" id="k4">–</div><div class="note" id="k4n"></div></div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <h2 id="gal-t">Twelve random hearts, pulled blind</h2>
+      <div class="sub">Every tile is a uniformly random weave of the current size. Click a tile to load it into the weaver.</div>
+      <div class="toy-actions"><button id="b-gal"><span aria-hidden="true">🎲</span> Twelve more</button></div>
+      <div id="gallery" class="mini"></div>
+    </div>
+
+    <section class="card" style="margin-top:22px">
+      <div class="insight"><b>Switching is almost the whole story.</b> The simple rule "every strip goes over at least once and under at least once" is necessary but not sufficient: from four strips on, a group of strips can lie entirely on top of the rest and lift off as one piece. At four strips that adds only 144 failures on top of 42,662 loose-strip failures.</div>
+      <div class="insight"><b>Bigger hearts hold more often.</b> With two strips only 2 of 16 weaves hold (the two checkerboards); with six, 68 % do. Each strip crosses more strips, so it is less likely to be on the same side every time.</div>
+      <div class="insight"><b>The checkerboard is the most balanced weave, not the only one.</b> At four strips, 90 hearts have every strip going over exactly twice and under exactly twice; the checkerboard is just 2 of them. All 90 hold.</div>
+    </section>
+
+    <div class="section-label">How it works</div>
+    <section class="card method">
+      <h2>Method &amp; data</h2>
+      <p><b>No data.</b> This page is exact counting; nothing is measured or simulated and I make no claim about where the julehjerte comes from. A <i>flettet julehjerte</i> is woven from two pieces of paper, each folded and cut into strips; one set of strips ends in the right lobe, the other in the left.</p>
+      <p><b>The model.</b> A heart with n strips per side has n × n crossings. At each crossing exactly one of the two strips is on top, so there are <span class="formula">2<sup>n²</sup></span> patterns: 65,536 for n = 4.</p>
+      <p><b>"Holds together."</b> Draw an arrow, at every crossing, from the strip on top to the strip underneath. A group of strips lifts off as a block exactly when every arrow between the group and the rest points out of the group. So a heart holds together exactly when the arrows form a <i>strongly connected</i> graph: from any strip you can follow arrows to any other. The page's verdict runs this test on your heart. A strip that never switches is the simplest way to fail, and it is reported first; the page then reports a liftable block if there is one.</p>
+      <p><b>Counting.</b> Hearts that hold are counted with an inclusion-exclusion recursion over "source groups" (groups nothing lies on top of) and then checked: against brute force over all 2<sup>16</sup> = 65,536 patterns for n ≤ 4, against the exact share on 100,000 random hearts each for n = 5 and 6, and against the closed form for "every strip switches". Designs up to mirror image use Burnside's lemma, with the mirror image being the transpose of the pattern: designs = (all patterns + mirror-symmetric patterns) / 2. Code and the exact integers: <code>analysis/build.py</code>, <code>data/counts.json</code>.</p>
+      <p><b>Caveats.</b> This is a model. Real strips are attached at the fold, stiff, and sometimes glued, so a heart that "falls apart" here may sag but stay in one piece in your hand, and the lobes are drawn schematically. Turning a heart over or rotating it could identify more designs; I only count mirror images, so the design counts are upper bounds under a wider notion of "the same".</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+  </main>
+  <script>
+  (async () => {
+    const C = (await DS.loadJSON("data/counts.json")).rows;
+    const row = (n) => C.find(r => r.n === n);
+    const f = (x) => Number(x).toLocaleString("en-US");
+    const pc = (x, d = 1) => (x * 100).toFixed(d) + " %";
+    const WORD = { 2: "two", 3: "three", 4: "four", 5: "five", 6: "six" };
+    const $ = (id) => document.getElementById(id);
+    const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let n = 4, M = [], timer = null, galSeed = 7, uid = 0;
+
+    // ---------- the maths in the page ----------
+    const checker = (k) => Array.from({ length: k }, (_, i) => Array.from({ length: k }, (_, j) => (i + j) & 1));
+    // arrow from the strip on top to the strip below at every crossing; nodes 0..n-1 red, n..2n-1 white
+    function reach(adj, s) { const seen = new Set([s]), st = [s]; while (st.length) { const u = st.pop(); adj[u].forEach(v => { if (!seen.has(v)) { seen.add(v); st.push(v); } }); } return seen; }
+    function arrows(Mx, k) {
+      const out = Array.from({ length: 2 * k }, () => []), inn = Array.from({ length: 2 * k }, () => []);
+      for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) { const [u, v] = Mx[i][j] ? [i, k + j] : [k + j, i]; out[u].push(v); inn[v].push(u); }
+      return { out, inn };
+    }
+    const sname = (s, k) => s < k ? `red ${s + 1}` : `white ${s - k + 1}`;
+    const join = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+    function analyse(Mx, k) {
+      const rs = Mx.map(r => r.reduce((a, b) => a + b, 0)), cs = Array.from({ length: k }, (_, j) => Mx.reduce((a, r) => a + r[j], 0));
+      const loose = [];   // {s, dir}
+      rs.forEach((v, i) => { if (v === k) loose.push({ s: i, dir: "over" }); else if (v === 0) loose.push({ s: i, dir: "under" }); });
+      cs.forEach((v, j) => { if (v === 0) loose.push({ s: k + j, dir: "over" }); else if (v === k) loose.push({ s: k + j, dir: "under" }); });
+      const { out, inn } = arrows(Mx, k), fw = reach(out, 0), bw = reach(inn, 0);
+      const strong = fw.size === 2 * k && bw.size === 2 * k;
+      let block = null;
+      if (!strong) {
+        if (fw.size < 2 * k) block = { set: [...fw], pos: "under" };      // everything reachable from strip 0 is below the rest
+        else block = { set: [...bw], pos: "over" };                     // everything that reaches strip 0 is above the rest
+        const other = Array.from({ length: 2 * k }, (_, s) => s).filter(s => !block.set.includes(s));
+        if (other.length < block.set.length) block = { set: other, pos: block.pos === "under" ? "over" : "under" };
+        block.set.sort((a, b) => a - b);
+      }
+      const pin = [...rs.map(v => Math.min(v, k - v)), ...cs.map(v => Math.min(v, k - v))];
+      return { rs, cs, loose, strong, block, t: Math.min(...pin), sym: Mx.every((r, i) => r.every((v, j) => v === Mx[j][i])), switches: loose.length === 0 };
+    }
+
+    // ---------- drawing ----------
+    function cellSVG(over) {   // flat glyph: red band horizontal, white band vertical, the top one drawn last
+      const red = `<rect x=".05" y=".28" width=".9" height=".44" fill="var(--jh-red)" stroke="var(--jh-line)" stroke-width=".03"/>`;
+      const wht = `<rect x=".28" y=".05" width=".44" height=".9" fill="var(--jh-paper)" stroke="var(--jh-line)" stroke-width=".03"/>`;
+      return `<svg viewBox="0 0 1 1" aria-hidden="true">${over ? wht + red : red + wht}</svg>`;
+    }
+    function heartSVG(Mx, k, hits) {
+      const r = k / 2, id = "hc" + (uid++), pts = [[0, 0], [k, 0], [0, k], [k, k]];
+      for (let a = -90; a <= 90; a += 15) pts.push([k + r * Math.cos(a * Math.PI / 180), k / 2 + r * Math.sin(a * Math.PI / 180)]);
+      for (let a = 0; a <= 180; a += 15) pts.push([k / 2 + r * Math.cos(a * Math.PI / 180), k + r * Math.sin(a * Math.PI / 180)]);
+      const X = pts.map(([j, i]) => j - i), Y = pts.map(([j, i]) => -(j + i)), pad = .15;
+      const x0 = Math.min(...X) - pad, x1 = Math.max(...X) + pad, y0 = Math.min(...Y) - pad, y1 = Math.max(...Y) + pad;
+      const L = k + r, sw = `stroke="var(--jh-line)" stroke-width="1" vector-effect="non-scaling-stroke"`;
+      let g = `<defs><clipPath id="${id}"><path d="M0 0 L${k} 0 A${r} ${r} 0 0 1 ${k} ${k} A${r} ${r} 0 0 1 0 ${k} Z"/></clipPath></defs>`;
+      g += `<g transform="matrix(1 -1 -1 -1 0 0)"><g clip-path="url(#${id})">`;
+      for (let j = 0; j < k; j++) g += `<rect x="${j}" y="0" width="1" height="${L}" fill="var(--jh-paper)" ${sw}/>`;
+      for (let i = 0; i < k; i++) g += `<rect x="0" y="${i}" width="${L}" height="1" fill="var(--jh-red)" ${sw}/>`;
+      for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) if (!Mx[i][j])
+        g += `<rect x="${j}" y="${i}" width="1" height="1" fill="var(--jh-paper)"/><path d="M${j} ${i}V${i + 1}M${j + 1} ${i}V${i + 1}" fill="none" ${sw}/>`;
+      g += `</g><path d="M0 0 L${k} 0 A${r} ${r} 0 0 1 ${k} ${k} A${r} ${r} 0 0 1 0 ${k} Z" fill="none" stroke="var(--jh-line)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+      if (hits) for (let i = 0; i < k; i++) for (let j = 0; j < k; j++)
+        g += `<rect class="hit" data-i="${i}" data-j="${j}" x="${j}" y="${i}" width="1" height="1"><title>red ${i + 1} × white ${j + 1}: ${Mx[i][j] ? "red" : "white"} on top</title></rect>`;
+      g += `</g>`;
+      return `<svg viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" role="img" aria-label="Woven heart with ${k} strips per side">${g}</svg>`;
+    }
+    function renderGrid(an) {
+      const looseSet = new Map(an.loose.map(l => [l.s, l.dir]));
+      let h = `<div></div>`;
+      for (let j = 0; j < n; j++) { const L = looseSet.get(n + j); h += `<div class="lab${L ? " loose" : ""}"><i style="background:var(--jh-paper)"></i>w${j + 1}${L ? `<span>${L === "over" ? "always over" : "always under"}</span>` : ""}</div>`; }
+      for (let i = 0; i < n; i++) {
+        const L = looseSet.get(i);
+        h += `<div class="lab row${L ? " loose" : ""}">${L ? `<span>${L === "over" ? "always over" : "always under"}</span>` : ""}r${i + 1}<i style="background:var(--jh-red)"></i></div>`;
+        for (let j = 0; j < n; j++) h += `<button class="cell" data-i="${i}" data-j="${j}" aria-label="red ${i + 1} crossing white ${j + 1}: ${M[i][j] ? "red" : "white"} on top, click to swap">${cellSVG(M[i][j])}</button>`;
+      }
+      const g = $("grid"); g.style.gridTemplateColumns = `minmax(2.4rem,auto) repeat(${n}, minmax(0,1fr))`; g.innerHTML = h;
+    }
+    function renderVerdict(an) {
+      const v = $("verdict");
+      if (an.strong) {
+        v.className = "verdict ok";
+        v.innerHTML = `<b class="tag">It holds.</b> Every strip is pinned: the weakest one goes over ${an.t} and under ${an.t} time${an.t > 1 ? "s" : ""} (the best any heart of this size can do is ${Math.floor(n / 2)}), and no group of strips can be lifted off.`;
+      } else if (an.loose.length) {
+        const l = an.loose[0], nm = sname(l.s, n);
+        v.className = "verdict bad";
+        v.innerHTML = `<b class="tag">It falls apart.</b> The ${nm} strip is ${l.dir === "over" ? "on top of" : "under"} every strip it crosses, so nothing pins it: lift it and it slides out.${an.loose.length > 1 ? ` (${an.loose.length} strips are loose in all.)` : ""}`;
+      } else {
+        const names = an.block.set.map(s => sname(s, n));
+        v.className = "verdict bad";
+        v.innerHTML = `<b class="tag">It falls apart.</b> Every strip switches, but ${join(names)} lie${an.block.set.length === 1 ? "s" : ""} entirely ${an.block.pos === "over" ? "on top of" : "under"} all the other strips: that group lifts off as one piece.`;
+      }
+      const mn = $("mirror-note");
+      mn.textContent = an.sym ? "This heart is its own mirror image." : "Its mirror image is a different pattern, but I count the two as one design.";
+    }
+    function renderTop() {
+      const an = analyse(M, n), R = row(n);
+      renderGrid(an); $("heart").innerHTML = heartSVG(M, n, true); renderVerdict(an);
+      return an;
+    }
+    function renderHero() {
+      const R = row(n);
+      $("hero-label").textContent = `Hearts that hold, ${n} strips a side`;
+      DS.countUp("hero-n", R.holds, x => f(Math.round(x)));
+      $("hero-note").textContent = `of ${f(R.total)} patterns (${pc(R.holds / R.total)})`;
+      DS.countUp("k1", R.total, x => f(Math.round(x))); $("k1n").textContent = `2^${n * n}: every crossing is a coin flip`;
+      DS.countUp("k2", R.switch, x => f(Math.round(x))); $("k2n").textContent = `${pc(R.switch / R.total)}: no strip always on top or always underneath`;
+      DS.countUp("k3", R.holds, x => f(Math.round(x))); $("k3n").textContent = `${pc(R.holds / R.total)}; ${f(R.switch - R.holds)} more fail as a liftable block`;
+      DS.countUp("k4", R.designs_holds, x => f(Math.round(x))); $("k4n").textContent = `${f(R.holds)} weaves, a heart and its mirror image counted once`;
+      $("ans-h").innerHTML = `<em>${f(R.holds)}</em> of the ${f(R.total)} ${WORD[n]}-strip hearts hold together`;
+      const lost = R.total - R.switch;
+      $("ans-p1").innerHTML = `Every crossing has one strip on top, so ${WORD[n]} strips a side give 2<sup>${n * n}</sup> = <strong>${f(R.total)}</strong> patterns. <strong>${f(lost)}</strong> of them (${pc(lost / R.total)}) have a strip that is on top of everything it crosses, or underneath everything: it is not woven, just laid there. ${R.switch - R.holds ? `Another <strong>${f(R.switch - R.holds)}</strong> have every strip switching but still split, because a group of strips sits entirely above the rest.` : `At this size no weave fails any other way: if every strip switches, the heart holds.`}`;
+      $("ans-p2").innerHTML = `Count a heart and its mirror image once and the ${f(R.holds)} become <strong>${f(R.designs_holds)}</strong> different designs. ${R.balanced ? `The classic checkerboard is the most balanced weave, but it is one of ${f(R.balanced)} hearts in which every strip goes over exactly ${n / 2} times${n === 4 ? " (all of them hold)" : ""}.` : `With an odd number of strips no weave can be perfectly balanced, so the checkerboard wins by one crossing.`}`;
+      $("ans-p3").innerHTML = `<span style="opacity:.8">What would change this:</span> real strips are glued or attached at the fold, which can rescue a weave my rule rejects, and counting rotations or turning the heart over as "the same" would shrink the design counts further.`;
+    }
+    function renderGallery() {
+      const r = DS.rng(galSeed), R = row(n); let okc = 0, h = "";
+      for (let t = 0; t < 12; t++) {
+        const G = Array.from({ length: n }, () => Array.from({ length: n }, () => r() < .5 ? 1 : 0)), an = analyse(G, n);
+        if (an.strong) okc++;
+        h += `<button class="tile ${an.strong ? "ok" : "bad"}" data-m="${G.map(q => q.join("")).join("")}" aria-label="Load this heart into the weaver">${heartSVG(G, n, false)}<span class="st">${an.strong ? "holds" : an.loose.length ? "loose strip" : "lifts off"}</span></button>`;
+      }
+      $("gallery").innerHTML = h;
+      $("gal-t").textContent = `Twelve random hearts, pulled blind: ${okc} hold, ${12 - okc} fall apart`;
+    }
+    // ---------- charts ----------
+    function charts() {
+      const col = DS.colors(), c0 = DS.series(0), c1 = DS.series(1), c2 = DS.series(2), c3 = DS.series(3);
+      const N = C.map(r => r.n), lab = N.map(x => `${x} × ${x}`);
+      const tv = [2, 1e3, 1e6, 1e9, 1e11], tt = ["2", "1,000", "1 million", "1 billion", "100 billion"];
+      const logY = (title) => ({ title, type: "log", tickvals: tv, ticktext: tt, range: [Math.log10(1), 11.3] });
+      const r6 = row(6), r4 = row(4);
+      $("t1").textContent = `${f(r4.total)} four-strip weaves, ${f(r6.total)} six-strip ones, and most of them hold`;
+      Plotly.react("c1", [
+        { type: "bar", x: lab, y: C.map(r => r.total), name: "All patterns", marker: { color: c0 }, hovertemplate: "%{x}: %{y:,} patterns<extra>all</extra>" },
+        { type: "bar", x: lab, y: C.map(r => r.holds), name: "Holds together", marker: { color: c2 }, hovertemplate: "%{x}: %{y:,} hold<extra>holds</extra>" }],
+        DS.layout({ barmode: "group", bargap: .3, xaxis: { title: "Strips per side" }, yaxis: logY("Number of weaves (log scale)") }), DS.config);
+      DS.table($("tab1"), ["Strips", "All patterns", "Every strip switches", "Holds together", "Share that holds"], C.map(r => [r.n, f(r.total), f(r.switch), f(r.holds), pc(r.holds / r.total)]));
+      const sh = (k) => C.map(r => 100 * k(r) / r.total);
+      $("t2").textContent = `Of the ${f(r4.total - r4.holds)} four-strip weaves that fail, ${pc((r4.total - r4.switch) / (r4.total - r4.holds), 1)} have a loose strip`;
+      Plotly.react("c2", [
+        { type: "bar", orientation: "h", y: lab, x: sh(r => r.holds), name: "Holds together", marker: { color: c2 }, hovertemplate: "%{y}: %{x:.2f} % hold<extra></extra>" },
+        { type: "bar", orientation: "h", y: lab, x: sh(r => r.switch - r.holds), name: "Falls apart as a block", marker: { color: c3 }, hovertemplate: "%{y}: %{x:.3f} % lift off as a block<extra></extra>" },
+        { type: "bar", orientation: "h", y: lab, x: sh(r => r.total - r.switch), name: "Has a loose strip", marker: { color: c0 }, hovertemplate: "%{y}: %{x:.2f} % have a loose strip<extra></extra>" }],
+        DS.layout({ barmode: "stack", bargap: .3, xaxis: { title: "Share of all patterns (%)", range: [0, 100] }, yaxis: { title: "Strips per side", autorange: "reversed" }, legend: { orientation: "h", y: -.3 } }), DS.config);
+      DS.table($("tab2"), ["Strips", "Holds", "Falls apart as a block", "Has a loose strip"], C.map(r => [r.n, pc(r.holds / r.total, 2), pc((r.switch - r.holds) / r.total, 3), pc((r.total - r.switch) / r.total, 2)]));
+      $("t3").textContent = `Counting mirror images once leaves ${f(r4.designs_holds)} four-strip designs that hold, about half of ${f(r4.holds)}`;
+      Plotly.react("c3", [
+        { type: "bar", x: lab, y: C.map(r => r.holds), name: "Weaves that hold", marker: { color: c2 }, hovertemplate: "%{x}: %{y:,} weaves<extra></extra>" },
+        { type: "bar", x: lab, y: C.map(r => r.designs_holds), name: "Designs (mirror image = same)", marker: { color: c1 }, hovertemplate: "%{x}: %{y:,} designs<extra></extra>" }],
+        DS.layout({ barmode: "group", bargap: .3, xaxis: { title: "Strips per side" }, yaxis: logY("Number (log scale)") }), DS.config);
+      DS.table($("tab3"), ["Strips", "Weaves that hold", "Mirror-symmetric weaves that hold", "Designs that hold", "Designs ÷ weaves"], C.map(r => [r.n, f(r.holds), f(r.sym_holds), f(r.designs_holds), pc(r.designs_holds / r.holds)]));
+    }
+
+    // ---------- interaction ----------
+    function setSize(k) { n = k; M = checker(k); $("n-val").textContent = `${k} × ${k}`; stop(); renderTop(); renderHero(); renderGallery(); }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    function weaveTo(target) {   // animate the weave cell by cell (instant if reduced motion)
+      stop();
+      if (reduced()) { M = target.map(r => r.slice()); renderTop(); return; }
+      let step = 0; const k = n;
+      timer = setInterval(() => {
+        if (n !== k) return stop();
+        const i = Math.floor(step / k), j = step % k; M[i][j] = target[i][j]; step++;
+        renderTop(); if (step >= k * k) stop();
+      }, 45);
+    }
+    const randHeart = () => Array.from({ length: n }, () => Array.from({ length: n }, () => Math.random() < .5 ? 1 : 0));
+    function flip(i, j) { stop(); M[i][j] ^= 1; renderTop(); }
+    for (const id of ["grid", "heart"]) $(id).addEventListener("click", e => { const t = e.target.closest("[data-i]"); if (t) flip(+t.dataset.i, +t.dataset.j); });
+    $("gallery").addEventListener("click", e => { const t = e.target.closest("[data-m]"); if (!t) return; stop(); const s = t.dataset.m; M = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => +s[i * n + j])); renderTop(); $("grid").scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" }); });
+    $("b-rand").onclick = () => weaveTo(randHeart());
+    $("b-check").onclick = () => weaveTo(checker(n));
+    $("b-sym").onclick = () => { const G = randHeart(); for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) G[i][j] = G[j][i]; weaveTo(G); };
+    $("b-loose").onclick = () => weaveTo(Array.from({ length: n }, () => Array(n).fill(1)));
+    $("b-gal").onclick = () => { galSeed++; renderGallery(); };
+    DS.bind("n", v => setSize(+v), v => `${v} × ${v}`);
+
+    DS.onRender(charts, "charts");
+    setSize(4);
+  })();
+  </script>
+</body>
+</html>

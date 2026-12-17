@@ -351,6 +351,37 @@
   "thumb": "assets/thumbs/juleferie-optimizer.webp"
  },
  {
+  "slug": "julehjerter",
+  "title": "How many different flettede julehjerter can you weave, and which ones fall apart?",
+  "category": "Danish Christmas",
+  "tagline": "Weave a paper heart cell by cell and see at once whether it holds. Exact counts, no data: 22,730 of the 65,536 four-strip weaves hold together.",
+  "tags": [
+   "combinatorics",
+   "Burnside",
+   "graph theory",
+   "inclusion-exclusion",
+   "interactive SVG"
+  ],
+  "keywords": [
+   "julehjerte",
+   "julehjerter",
+   "flettet julehjerte",
+   "flette",
+   "juletræspynt",
+   "papirhjerte",
+   "Christmas heart",
+   "paper heart",
+   "woven heart",
+   "combinatorics",
+   "kombinatorik",
+   "weaving"
+  ],
+  "data": "simulated",
+  "order": 12,
+  "oneliner": "With 4 strips per side there are 65,536 ways to weave a julehjerte. I counted exactly: 22,730 hold together.",
+  "thumb": "assets/thumbs/julehjerter.webp"
+ },
+ {
   "slug": "time-in-the-market",
   "title": "How long do you have to hold US stocks before losing money becomes unlikely?",
   "category": "Finance",
@@ -362,7 +393,7 @@
    "long-term investing"
   ],
   "data": "real",
-  "order": 12,
+  "order": 13,
   "oneliner": "I checked every start date since 1871 to see how long you have to hold stocks before you can't lose.",
   "keywords": [
    "time in the market",
@@ -392,7 +423,7 @@
    "regression"
   ],
   "data": "real",
-  "order": 13,
+  "order": 14,
   "oneliner": "CAPE says the market is expensive. I asked 150 years of data whether that has ever predicted weak returns.",
   "keywords": [
    "CAPE",
@@ -424,7 +455,7 @@
    "rebalancing"
   ],
   "data": "real",
-  "order": 14,
+  "order": 15,
   "oneliner": "Stocks, bonds, or 60/40? I rebalanced every month since 1871 to find out.",
   "keywords": [
    "60/40",
@@ -459,7 +490,7 @@
    "Statistics Denmark"
   ],
   "data": "mixed",
-  "order": 15,
+  "order": 16,
   "oneliner": "How much can you spend each year without running out of money? 8,000 simulated retirements, now with Danish taxes.",
   "keywords": [
    "4 % rule",
@@ -492,7 +523,7 @@
    "Statistics Denmark"
   ],
   "data": "mixed",
-  "order": 16,
+  "order": 17,
   "oneliner": "Would an F-kort have beaten a fixed-rate loan? I replayed every Danish mortgage since 2003, including 2022.",
   "keywords": [
    "F-kort",
@@ -539,7 +570,7 @@
    "leverage"
   ],
   "data": "real",
-  "order": 17,
+  "order": 18,
   "thumb": "assets/thumbs/flat-vs-stocks.webp"
  },
  {
@@ -571,8 +602,72 @@
    "permutation"
   ],
   "data": "real",
-  "order": 18,
+  "order": 19,
   "thumb": "assets/thumbs/julerally.webp"
+ },
+ {
+  "slug": "julebonus-tax",
+  "title": "How much of your Christmas bonus do you keep, and does your kommune matter?",
+  "category": "Finance",
+  "tagline": "A bonus calculator for the 2026 Danish tax rules: AM-bidrag, bundskat, kommune- and kirkeskat, mellem-/topskat, with real municipal rates for all 98 kommuner.",
+  "oneliner": "A 20.000 kr. julebonus leaves you about 12.300 kr. on a typical salary in København. I built the calculator and checked what your kommune changes.",
+  "tags": [
+   "tax",
+   "StatBank",
+   "Denmark",
+   "calculator",
+   "kommuneskat"
+  ],
+  "keywords": [
+   "julebonus",
+   "Christmas bonus",
+   "skat",
+   "kommuneskat",
+   "kirkeskat",
+   "topskat",
+   "mellemskat",
+   "AM-bidrag",
+   "bundskat",
+   "marginalskat",
+   "kommune",
+   "tax calculator"
+  ],
+  "data": "mixed",
+  "order": 20,
+  "thumb": "assets/thumbs/julebonus-tax.webp"
+ },
+ {
+  "slug": "salary-guess",
+  "title": "Can you guess what Danes earn?",
+  "category": "Finance",
+  "tagline": "A five-round guessing game on Statistics Denmark's 2025 hourly earnings for 230 occupations: score yourself against a blind guesser, see how compressed Danish pay is, and how the gender gap looks within the same job.",
+  "oneliner": "I guessed the hourly pay of a doctor, a cook and a software developer, then scored myself against StatBank.",
+  "tags": [
+   "StatBank",
+   "LONS20",
+   "DISCO-08",
+   "game",
+   "wages",
+   "gender pay gap"
+  ],
+  "keywords": [
+   "løn",
+   "timeløn",
+   "salary",
+   "hourly pay",
+   "Danmark",
+   "Denmark",
+   "Danmarks Statistik",
+   "StatBank",
+   "gender pay gap",
+   "lønforskel",
+   "erhverv",
+   "occupation",
+   "kr. per time"
+  ],
+  "data": "real",
+  "order": 21,
+  "thumb": "assets/thumbs/salary-guess.webp"
  },
  {
   "slug": "candy-power-ranking",
@@ -588,7 +683,7 @@
    "interactive"
   ],
   "data": "real",
-  "order": 19,
+  "order": 22,
   "oneliner": "What makes a candy win a head-to-head duel, and can a regression design one that beats a Snickers?",
   "keywords": [
    "candy",
@@ -619,7 +714,7 @@
    "interactive"
   ],
   "data": "real",
-  "order": 20,
+  "order": 23,
   "oneliner": "Build a song with sliders and a model guesses its genre, and how sure it is.",
   "keywords": [
    "spotify",
@@ -651,7 +746,7 @@
    "interactive"
   ],
   "data": "real",
-  "order": 21,
+  "order": 24,
   "oneliner": "Pick two board games you love and get a well-rated third from 4,600 candidates.",
   "keywords": [
    "catan",
@@ -682,7 +777,7 @@
    "forecast"
   ],
   "data": "real",
-  "order": 22,
+  "order": 25,
   "oneliner": "Global warming took off around 1975. When do the models say we cross 1.5 °C?",
   "keywords": [
    "global warming",
@@ -714,7 +809,7 @@
    "archery"
   ],
   "data": "simulated",
-  "order": 23,
+  "order": 26,
   "oneliner": "Two archers, one target: the tight-but-off-centre one or the centred-but-shaky one: who hits more?",
   "keywords": [
    "kyudo",
@@ -759,7 +854,7 @@
    "fossilfri"
   ],
   "data": "mixed",
-  "order": 24,
+  "order": 27,
   "thumb": "assets/thumbs/last-petrol-car.webp"
  },
  {
@@ -792,7 +887,71 @@
    "Poisson regression"
   ],
   "data": "real",
-  "order": 25,
+  "order": 28,
   "thumb": "assets/thumbs/wedding-dates.webp"
+ },
+ {
+  "slug": "christmas-hot100",
+  "title": "When did Christmas songs take over the charts?",
+  "category": "Free choice",
+  "tagline": "Every holiday song on the US Billboard Hot 100 from 1958 to 2020: near-zero for decades, then a sudden takeover. Real US chart data, ending in 2021.",
+  "oneliner": "I tracked 126 holiday recordings on the US Billboard Hot 100 since 1958: by Christmas week 2020 a quarter of the chart was Christmas.",
+  "tags": [
+   "Billboard",
+   "Hot 100",
+   "charts",
+   "streaming",
+   "music",
+   "US data"
+  ],
+  "keywords": [
+   "jul",
+   "julesange",
+   "julehits",
+   "Christmas songs",
+   "Billboard Hot 100",
+   "Mariah Carey",
+   "All I Want for Christmas Is You",
+   "streaming",
+   "hitliste",
+   "musik",
+   "charts",
+   "juletid"
+  ],
+  "data": "real",
+  "order": 29,
+  "thumb": "assets/thumbs/christmas-hot100.webp"
+ },
+ {
+  "slug": "coalition-builder",
+  "title": "How small a swing would have flipped the 2026 Folketing election?",
+  "category": "Free choice",
+  "tagline": "Rebuild the 2026 Danish seat count from StatBank vote totals (175 mainland seats, 2 % threshold, checked against the official result), group the parties yourself and find the smallest swing that gives a group 90 seats.",
+  "tags": [
+   "StatBank",
+   "elections",
+   "seat allocation",
+   "largest remainder",
+   "sensitivity",
+   "Denmark"
+  ],
+  "data": "real",
+  "order": 30,
+  "oneliner": "I rebuilt the 2026 seat count from the votes, checked it against the official result, and searched for the fewest voters who change whether a group reaches 90 seats.",
+  "keywords": [
+   "Folketingsvalg",
+   "valg 2026",
+   "Folketinget",
+   "mandater",
+   "spærregrænse",
+   "tillægsmandater",
+   "kredsmandater",
+   "flertal",
+   "Denmark election",
+   "seat allocation",
+   "largest remainder",
+   "StatBank"
+  ],
+  "thumb": "assets/thumbs/coalition-builder.webp"
  }
 ]

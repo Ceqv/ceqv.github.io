@@ -1,0 +1,30 @@
+{
+  "slug": "julehjerter",
+  "title": "How many different flettede julehjerter can you weave, and which ones fall apart?",
+  "category": "Danish Christmas",
+  "tagline": "Weave a paper heart cell by cell and see at once whether it holds. Exact counts, no data: 22,730 of the 65,536 four-strip weaves hold together.",
+  "tags": [
+    "combinatorics",
+    "Burnside",
+    "graph theory",
+    "inclusion-exclusion",
+    "interactive SVG"
+  ],
+  "keywords": [
+    "julehjerte",
+    "julehjerter",
+    "flettet julehjerte",
+    "flette",
+    "juletræspynt",
+    "papirhjerte",
+    "Christmas heart",
+    "paper heart",
+    "woven heart",
+    "combinatorics",
+    "kombinatorik",
+    "weaving"
+  ],
+  "data": "simulated",
+  "order": 12,
+  "oneliner": "With 4 strips per side there are 65,536 ways to weave a julehjerte. I counted exactly: 22,730 hold together."
+}

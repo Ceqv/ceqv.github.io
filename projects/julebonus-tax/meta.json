@@ -1,0 +1,30 @@
+{
+  "slug": "julebonus-tax",
+  "title": "How much of your Christmas bonus do you keep, and does your kommune matter?",
+  "category": "Finance",
+  "tagline": "A bonus calculator for the 2026 Danish tax rules: AM-bidrag, bundskat, kommune- and kirkeskat, mellem-/topskat, with real municipal rates for all 98 kommuner.",
+  "oneliner": "A 20.000 kr. julebonus leaves you about 12.300 kr. on a typical salary in København. I built the calculator and checked what your kommune changes.",
+  "tags": [
+    "tax",
+    "StatBank",
+    "Denmark",
+    "calculator",
+    "kommuneskat"
+  ],
+  "keywords": [
+    "julebonus",
+    "Christmas bonus",
+    "skat",
+    "kommuneskat",
+    "kirkeskat",
+    "topskat",
+    "mellemskat",
+    "AM-bidrag",
+    "bundskat",
+    "marginalskat",
+    "kommune",
+    "tax calculator"
+  ],
+  "data": "mixed",
+  "order": 20
+}

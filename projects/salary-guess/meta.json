@@ -1,0 +1,32 @@
+{
+  "slug": "salary-guess",
+  "title": "Can you guess what Danes earn?",
+  "category": "Finance",
+  "tagline": "A five-round guessing game on Statistics Denmark's 2025 hourly earnings for 230 occupations: score yourself against a blind guesser, see how compressed Danish pay is, and how the gender gap looks within the same job.",
+  "oneliner": "I guessed the hourly pay of a doctor, a cook and a software developer, then scored myself against StatBank.",
+  "tags": [
+    "StatBank",
+    "LONS20",
+    "DISCO-08",
+    "game",
+    "wages",
+    "gender pay gap"
+  ],
+  "keywords": [
+    "løn",
+    "timeløn",
+    "salary",
+    "hourly pay",
+    "Danmark",
+    "Denmark",
+    "Danmarks Statistik",
+    "StatBank",
+    "gender pay gap",
+    "lønforskel",
+    "erhverv",
+    "occupation",
+    "kr. per time"
+  ],
+  "data": "real",
+  "order": 21
+}
