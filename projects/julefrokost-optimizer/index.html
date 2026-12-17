@@ -27,7 +27,7 @@
     <section class="hero">
       <div class="kicker">Danish Christmas · <span class="badge">Curated approximations</span> · <span class="badge real">Real data (Statistics Denmark)</span> price index</div>
       <h1>Optimising the julefrokost plate</h1>
-      <p class="lede"><em>Julefrokost</em> (literally "Christmas lunch", usually a four-hour buffet marathon) forces a knapsack problem on every guest: herring first, then pork, then regret. Given 2,200 kcal and 250 kr., an integer program finds the most festive plate for about 148 kr.: calories run out long before kroner do, so the solver loves cheap, high-tradition sides and is surprisingly cold on the 45 kr. duck.</p>
+      <p class="lede"><em>Julefrokost</em> (literally "Christmas lunch", usually a four-hour buffet marathon) forces a knapsack problem on every guest: herring first, then pork, then regret. Given 2,200 kcal and 250 kr., an integer program finds the most festive plate for about 148 kr.: calories run out long before kroner do, so the solver loves cheap, high-tradition sides and is surprisingly cold on the 45 kr. duck. Re-solved at every December price vector since 2008, the optimum is remarkably stable: on a 110 kr. budget the re-optimised plate costs only +0.5% more in Nov 2026 than in 2008 while overall CPI rose 38%, because the solver quietly swaps smoked salmon, curry herring and frikadeller in and out (and loses about 7% festivity).</p>
     </section>
 
     <div class="controls">
@@ -112,6 +112,43 @@
       </div>
     </section>
 
+    <section id="evolve" style="margin-top:32px">
+      <h2 style="font-size:1.5rem;margin:0 0 6px">How the optimal plate changed, 2008 to 2026 <span class="badge real">Real price indices</span> <span class="badge">Curated dishes</span></h2>
+      <p class="muted" style="margin:0 0 12px">For every December price vector from 2008 (first year with detailed CPI items) to Nov 2026, the exact Python MILP was re-solved with each dish's price scaled by its CPI category. Dish nutrition and the 2025-level base prices stay curated assumptions, so this shows how <em>price movements alone</em> reshuffle the optimum.</p>
+      <div class="controls">
+        <div class="control"><label for="escen">Guest type</label><select id="escen"></select></div>
+        <div class="control"><label for="eyear">Year</label><input type="range" id="eyear" min="0" max="18" value="18"><span class="val" id="eyear-val"></span></div>
+        <div class="control"><label>&nbsp;</label><button id="eplay">Play</button></div>
+      </div>
+      <div class="grid cols-4" style="margin-top:12px">
+        <div class="kpi"><div class="label">Optimum cost, selected year</div><div class="value" id="ek1">–</div><div class="note" id="ek1n"></div></div>
+        <div class="kpi"><div class="label">Optimum cost vs 2008</div><div class="value" id="ek2">–</div><div class="note" id="ek2n"></div></div>
+        <div class="kpi"><div class="label">Overall CPI vs 2008</div><div class="value" id="ek3">–</div><div class="note">Statistics Denmark PRIS01</div></div>
+        <div class="kpi"><div class="label">Years the dish set changed</div><div class="value" id="ek4">–</div><div class="note" id="ek4n"></div></div>
+      </div>
+      <div class="grid cols-2" style="margin-top:16px">
+        <div class="card span-2">
+          <h2 id="et1">The optimal plate over time</h2>
+          <div class="sub">Portions of each dish in the exact optimum at each December's prices (last bar Nov 2026), coloured by course; segments are individual dishes (hover for the name). The dashed line marks the selected year.</div>
+          <div id="ec1" class="chart tall"></div>
+          <details class="table-view"><summary>Show data table</summary><div id="etable1"></div></details>
+        </div>
+        <div class="card">
+          <h2 id="et2">The selected year's plate</h2>
+          <div class="sub">Portions per dish in the selected year (blue) against 2008 (grey outline); dishes that entered or left are labelled in the title.</div>
+          <div id="ec2" class="chart"></div>
+          <details class="table-view"><summary>Show data table</summary><div id="etable2"></div></details>
+        </div>
+        <div class="card">
+          <h2 id="et3">Optimum cost against inflation</h2>
+          <div class="sub">Cost of the optimal plate (re-optimised each year) and overall CPI, both indexed to 100 in December 2008; one axis.</div>
+          <div id="ec3" class="chart"></div>
+          <details class="table-view"><summary>Show data table</summary><div id="etable3"></div></details>
+        </div>
+      </div>
+      <div class="insight card" style="margin-top:16px" id="eins"></div>
+    </section>
+
     <div class="card" style="margin-top:16px">
       <h2>The curated table <span class="badge">Curated approximations</span></h2>
       <div class="sub">Per typical serving. Approximate estimates, not measurements; tradition (0-10) is the author's subjective opinion.</div>
@@ -122,6 +159,7 @@
       <h2>Method & data</h2>
       <p><strong>Curated approximations, not measured data.</strong> The 25 dishes and drinks, their kcal, protein, fat, carbohydrate and price per serving are my rounded estimates, written in the style of <em>Frida</em>, the Danish Food Composition Database from DTU Fodevareinstituttet (the National Food Institute, DTU), and typical Danish supermarket prices for home cooking in DKK (restaurant buffets cost far more). They were not looked up value by value; treat each as plus or minus 20% or worse. Please check Frida for exact values.</p>
       <p><strong>Model.</strong> Binary variable per dish and portion number (1 to 3). Maximise sum of score x [1, 0.6, 0.3] (each extra portion is less festive) with score = w<sub>tradition</sub> x tradition + w<sub>protein</sub> x min(10, protein/2.5) + w<sub>cheap</sub> x max(0, 10 x (1 - price/45)). Constraints: kcal and kroner budgets, minimum protein, a cap on alcoholic drinks (snaps, beer, gloegg, wine), and at least one herring portion plus one risalamande. <code>analysis/build.py</code> solves it exactly with <code>scipy.optimize.milp</code> (HiGHS), precomputes 300 scenarios and the Pareto frontier. <code>solver.js</code> is a greedy plus local-search heuristic for the live sliders.</p>
+      <p><strong>Year-by-year re-solve.</strong> <code>analysis/yearly.py</code> re-solves the exact MILP for each December 2008 to Nov 2026 with dish prices scaled by the PRIS01 category index (prices feed both the budget and the &quot;cheap&quot; term of the score). The tight and thrifty guest types are my own scenarios; the real part is only the price movement, the dishes and base prices are curated.</p>
       <p class="small muted">Caveats: portion sizes are guesses, a guest rarely eats "1.6 portions of anything", the festivity score is a toy utility, and nothing here is dietary advice. Drinks aren't capped for driving, but please do.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
@@ -257,6 +295,66 @@
       };
       tick();
     }
+
+    // ===================== how the optimum changed =====================
+    const EV = { d: null, timer: null };
+    const cnt = (sol, ids) => Object.fromEntries(ids.map((id, i) => [id, sol.counts[i]]));
+    function evolve() {
+      const d = EV.d; if (!d) return;
+      const sc = $("escen").value, S = d.solutions[sc], ids = d.ids, L = d.labels, n = L.length, y = +$("eyear").value;
+      const C = S.map((s) => cnt(s, ids)), present = C.map((c) => new Set(ids.filter((i) => c[i] > 0)));
+      const diff = (a, b) => [ids.filter((i) => present[a].has(i) && !present[b].has(i)), ids.filter((i) => !present[a].has(i) && present[b].has(i))];
+      const nm = (i) => d.names[i];
+      const courses = [...new Set(ids.map((i) => d.courses[i]))], cidx = (i) => courses.indexOf(d.courses[i]);
+      const changed = present.filter((p, j) => j > 0 && (p.size !== present[j - 1].size || [...p].some((i) => !present[j - 1].has(i)))).length;
+      const ever = ids.filter((i) => present.some((p) => p.has(i)) && !present.every((p) => p.has(i)));
+      const costIdx = S.map((s) => 100 * s.cost / S[0].cost), cpiIdx = d.cpi.map((v) => 100 * v / d.cpi[0]);
+      $("eyear-val").textContent = L[y];
+      $("ek1").textContent = DS.fmt.kr(S[y].cost); $("ek1n").textContent = Math.round(S[y].kcal) + " kcal, festivity " + DS.fmt.num(S[y].festivity);
+      const g1 = costIdx[y] - 100, g2 = cpiIdx[y] - 100;
+      $("ek2").textContent = (g1 >= 0 ? "+" : "") + g1.toFixed(1) + " %"; $("ek2n").textContent = DS.fmt.kr(S[0].cost) + " in 2008 to " + DS.fmt.kr(S[y].cost) + " in " + L[y];
+      $("ek3").textContent = (g2 >= 0 ? "+" : "") + g2.toFixed(1) + " %";
+      $("ek4").textContent = changed + " of " + (n - 1); $("ek4n").textContent = ever.length + " dishes drift in and out (" + ever.map(nm).join(", ") + ")";
+      const [gone, came] = diff(0, y);
+      $("et1").textContent = ever.length ? "Only " + ever.length + " of 25 dishes ever enter or leave the optimum: " + ever.map(nm).slice(0, 4).join(", ") + (ever.length > 4 ? " ..." : "") : "The optimal dish set never changes, only the portions do";
+      $("et2").textContent = L[y] + " vs 2008: " + (came.length ? "in " + came.map(nm).join(", ") : "nothing new in") + "; " + (gone.length ? "out " + gone.map(nm).join(", ") : "nothing dropped");
+      $("et3").textContent = g1 < g2 ? "Re-optimising keeps the plate " + (g2 - g1).toFixed(0) + " points below inflation by " + L[y] : "The optimal plate rose " + (g1 - g2).toFixed(0) + " points faster than CPI by " + L[y];
+      DS.onRender(() => {
+        const c = DS.colors(), xs = L;
+        const tr = ids.map((i) => ({ x: xs, y: C.map((cc) => cc[i]), type: "bar", name: nm(i), legendgroup: d.courses[i], marker: { color: DS.series(cidx(i)), line: { color: c.surface, width: 1.5 }, opacity: ever.includes(i) ? 1 : 0.8 },
+          hovertemplate: "%{x}: %{y} x " + nm(i) + "<extra>" + d.courses[i] + "</extra>", showlegend: false }));
+        courses.forEach((cn, k) => tr.push({ x: [null], y: [null], type: "bar", name: cn, marker: { color: DS.series(k) }, legendgroup: cn, hoverinfo: "skip" }));
+        Plotly.react("ec1", tr, DS.layout({ barmode: "stack", bargap: 0.25, xaxis: { type: "category", tickangle: -45, title: "December (last bar: Nov 2026)" }, yaxis: { title: "Portions on the plate" },
+          shapes: [{ type: "line", xref: "x", yref: "paper", x0: y, x1: y, y0: 0, y1: 1, line: { dash: "dash", color: c.text2, width: 2 } }] }), DS.config);
+        const used = ids.filter((i) => C[y][i] > 0 || C[0][i] > 0), yl = used.map(nm);
+        Plotly.react("ec2", [
+          { y: yl, x: used.map((i) => C[0][i]), type: "bar", orientation: "h", name: "2008", marker: { color: "rgba(0,0,0,0)", line: { color: c.text2, width: 2 } }, hovertemplate: "%{y}: %{x} in 2008<extra></extra>" },
+          { y: yl, x: used.map((i) => C[y][i]), type: "bar", orientation: "h", name: L[y], marker: { color: DS.series(0) }, hovertemplate: "%{y}: %{x} in " + L[y] + "<extra></extra>" }],
+          DS.layout({ barmode: "group", bargap: 0.25, margin: { l: 130, t: 40 }, xaxis: { title: "Portions", dtick: 1 }, yaxis: { autorange: "reversed" } }), DS.config);
+        Plotly.react("ec3", [
+          { x: L, y: costIdx, mode: "lines+markers", name: "Optimal plate cost", line: { width: 2, color: DS.series(0) }, marker: { size: 8 }, customdata: S.map((s) => s.cost), hovertemplate: "%{x}: %{y:.0f} (%{customdata:.0f} kr.)<extra>Optimal plate</extra>" },
+          { x: L, y: cpiIdx, mode: "lines+markers", name: "Overall CPI", line: { width: 2, color: DS.series(1) }, marker: { size: 8 }, hovertemplate: "%{x}: %{y:.0f}<extra>Overall CPI</extra>" }],
+          DS.layout({ xaxis: { type: "category", tickangle: -45, dtick: 2, title: "December (last point Nov 2026)" }, yaxis: { title: "Index, Dec 2008 = 100" } }), DS.config);
+      });
+      DS.table($("etable1"), ["Year", "Cost kr.", "kcal", "Festivity", "Dishes (portions)"], L.map((l, j) => [l, S[j].cost.toFixed(0), S[j].kcal, S[j].festivity.toFixed(0), ids.filter((i) => C[j][i] > 0).map((i) => nm(i) + (C[j][i] > 1 ? " x" + C[j][i] : "")).join(", ")]));
+      DS.table($("etable2"), ["Dish", "2008", L[y]], ids.filter((i) => C[y][i] > 0 || C[0][i] > 0).map((i) => [nm(i), C[0][i], C[y][i]]));
+      DS.table($("etable3"), ["Year", "Optimal plate index", "CPI index"], L.map((l, j) => [l, costIdx[j].toFixed(1), cpiIdx[j].toFixed(1)]));
+      const ch = []; for (let j = 1; j < n; j++) { const [o, i2] = diff(j - 1, j); if (o.length || i2.length) ch.push(L[j] + (i2.length ? ": " + i2.map(nm).join(", ") + " in" : "") + (o.length ? (i2.length ? "; " : ": ") + o.map(nm).join(", ") + " out" : "")); }
+      $("eins").innerHTML = "<strong>" + (ch.length ? "Prices move the margin, not the menu." : "The menu never moves.") + "</strong> For the " + $("escen").selectedOptions[0].textContent.toLowerCase() + ", the optimum costs " + DS.fmt.kr(S[0].cost) + " in 2008 and " + DS.fmt.kr(S[n - 1].cost) + " in Nov 2026 (" + (costIdx[n - 1] - 100 >= 0 ? "+" : "") + (costIdx[n - 1] - 100).toFixed(0) + " % against CPI " + (cpiIdx[n - 1] - 100 >= 0 ? "+" : "") + (cpiIdx[n - 1] - 100).toFixed(0) + " %). " + (ch.length ? "Changes in the dish set: " + ch.join(" | ") + "." : "") + " Dishes sit on the knife edge of the budget and the 'cheap' score; the stable core (herring, rye bread, red cabbage, risalamande) is always there.";
+    }
+    function initEvolve(d) {
+      EV.d = d;
+      $("escen").innerHTML = '<option value="tight">Tight budget: 2,200 kcal, 110 kr.</option><option value="default">Default: 2,200 kcal, 250 kr., weights 6/4/4</option><option value="thrifty">Thrifty taste: cheap weight 9</option>';
+      $("eyear").max = d.labels.length - 1; $("eyear").value = d.labels.length - 1;
+      $("escen").addEventListener("input", evolve); $("eyear").addEventListener("input", evolve);
+      $("eplay").addEventListener("click", () => {
+        if (EV.timer) { clearInterval(EV.timer); EV.timer = null; $("eplay").textContent = "Play"; return; }
+        if (+$("eyear").value >= +$("eyear").max) $("eyear").value = 0; $("eplay").textContent = "Pause";
+        EV.timer = setInterval(() => { const v = +$("eyear").value + 1; $("eyear").value = Math.min(v, +$("eyear").max); evolve(); if (v >= +$("eyear").max) { clearInterval(EV.timer); EV.timer = null; $("eplay").textContent = "Play"; } }, 600);
+      });
+      evolve();
+    }
+    DS.loadJSON("data/yearly.json").then(initEvolve).catch((e) => console.error(e));
 
     ["kcal", "dkk", "wT", "wP", "wC", "drinks", "pmin"].forEach((id) => DS.bind(id, update, (v) => id === "dkk" ? v + " kr." : id === "kcal" ? DS.fmt.num(v) : id === "pmin" ? v + " g" : v));
     Promise.all([DS.loadJSON("data/dishes.json"), DS.loadJSON("data/pareto.json"), DS.loadJSON("data/milp_grid.json"), DS.loadJSON("data/prices.json")]).then(([d, p, g, pr]) => {

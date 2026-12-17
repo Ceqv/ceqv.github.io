@@ -11,6 +11,11 @@
     .sliders { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px 22px; flex: 1 1 100%; }
     .sliders input { width: 100%; }
     .row-ctl { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin-bottom: 8px; }
+    .nn-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; }
+    .nn { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--surface-1); font-size: .85rem; display: flex; flex-direction: column; gap: 3px; }
+    .nn .rk { font-size: .72rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .05em; }
+    .nn .ti { font-weight: 700; overflow-wrap: anywhere; } .nn .mut { color: var(--text-secondary); }
+    .nn .chip { align-self: flex-start; font-size: .75rem; padding: 1px 8px; border-radius: 999px; border: 2px solid var(--border); font-weight: 600; }
     @media (max-width: 800px) { .grid.cols-4, .grid.cols-2 { grid-template-columns: 1fr; } .span-2 { grid-column: auto; } }
   </style>
 </head>
@@ -48,6 +53,15 @@
         <div class="sub">Probability of each playlist genre from the multinomial logistic regression, evaluated live in your browser. Moving any slider changes the bars; the table below lists exact values. Predictions near 1/6 (17%) mean the song is ambiguous.</div>
         <div id="c-prob" class="chart short"></div>
         <details class="table-view"><summary>Show data table</summary><div id="table-prob"></div></details>
+      </div>
+      <div class="card span-2">
+        <h2 id="t-nn">Closest real songs</h2>
+        <div class="sub" id="s-nn">The 5 nearest songs to your slider settings, by Euclidean distance on the 11 standardized features, searched in a random sample of songs.</div>
+        <div class="nn-cards" id="nn-cards"></div>
+        <div id="c-map" class="chart tall"></div>
+        <div class="sub" style="margin-top:6px" id="s-map"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table-nn"></div></details>
+        <div class="insight" id="ins4" style="margin-top:12px"></div>
       </div>
       <div class="card">
         <h2 id="t-cm">Boosting finds structure that a linear model misses</h2>
@@ -93,6 +107,7 @@
       <h2>Method & data</h2>
       <p><b>Data.</b> <a href="https://github.com/rfordatascience/tidytuesday/tree/master/data/2020/2020-01-21">TidyTuesday 2020-01-21 spotify_songs.csv</a> (Spotify API audio features for songs sampled from playlists of six genres). Real data. The file has 32,833 rows; after de-duplicating by <code>track_id</code> there are <span id="m-n"></span>. A track on several genre playlists keeps its first label.</p>
       <p><b>Models.</b> Stratified 75/25 split. Multinomial logistic regression on standardised features (its coefficients and scaler are what the "Build a song" panel uses) versus <code>HistGradientBoostingClassifier</code>. Reported on the 25% test set: accuracy, macro F1, confusion matrix, permutation importance. <code>key</code> is excluded because it is a pitch class, not a magnitude.</p>
+      <p><b>Closest real songs.</b> A random sample of 8,000 de-duplicated songs (title, artist, playlist genre and subgenre) is shipped with its standardized features (same scaler as the logistic model). Your slider settings are standardized the same way and the 5 nearest songs by Euclidean distance are shown, all 11 features weighted equally (so duration and mode count as much as danceability). The map is a 2-component PCA of the sample, which keeps only part of the variance, so near on the map is not always near in feature space.</p>
       <p><b>Caveats.</b> The label is the <i>playlist</i> genre, which is noisy (playlists mix styles, and the sampling is not representative of all music). Mean z-scores are relative to the whole de-duplicated dataset. Slider ranges span the 1st to 99th percentile. Decade trends depend on which songs these playlists happen to contain, so older decades are thin. The probabilities are not calibrated beyond what logistic regression provides.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
@@ -106,7 +121,7 @@
   DS.loadJSON("data/spotify.json").then((D) => {
     const G = D.genres, F = D.features, CONT = F.filter((f) => f !== "mode");
     const gb = D.models.gboost, lr = D.models.logreg;
-    document.getElementById("lede").innerHTML = `Gradient boosting names the playlist genre of an unseen song correctly <b>${(gb.accuracy*100).toFixed(0)}%</b> of the time (macro F1 ${gb.macro_f1.toFixed(2)}), against ${(D.baseline*100).toFixed(0)}% for always guessing the biggest class; a logistic regression gets ${(lr.accuracy*100).toFixed(0)}%. Drag the sliders to build a song and watch the live genre probabilities.`;
+    document.getElementById("lede").innerHTML = `Gradient boosting names the playlist genre of an unseen song correctly <b>${(gb.accuracy*100).toFixed(0)}%</b> of the time (macro F1 ${gb.macro_f1.toFixed(2)}), against ${(D.baseline*100).toFixed(0)}% for always guessing the biggest class; a logistic regression gets ${(lr.accuracy*100).toFixed(0)}%. Drag the sliders to build a song, watch the live genre probabilities, and see the 5 real songs that sound most like it.`;
     document.getElementById("k-gb").textContent = (gb.accuracy*100).toFixed(1) + "%"; document.getElementById("k-gbn").textContent = "macro F1 " + gb.macro_f1.toFixed(3);
     document.getElementById("k-lr").textContent = (lr.accuracy*100).toFixed(1) + "%"; document.getElementById("k-lrn").textContent = "macro F1 " + lr.macro_f1.toFixed(3);
     document.getElementById("k-n").textContent = DS.fmt.num(D.n); document.getElementById("k-nn").textContent = `${DS.fmt.num(D.n_test)} held out for testing`;
@@ -137,12 +152,52 @@
       const m = Math.max(...lg), e = lg.map((v) => Math.exp(v - m)), s = e.reduce((a, b) => a + b, 0);
       return e.map((v) => v / s);
     }
+
+    // ---------- nearest real songs ----------
+    const S = D.songs, NS = S.z.length;
+    let nnIdx = [], nnDist = [], nnZ = [], mapKey = null;
+    function nearest() {
+      const x = F.map((c) => c === "mode" ? +document.getElementById("mode").value : +document.getElementById("s-" + c).value);
+      const z = x.map((v, j) => (v - D.lr.mean[j]) / D.lr.scale[j]); nnZ = z;
+      const d = new Float64Array(NS);
+      for (let i = 0; i < NS; i++) { let a = 0; const r = S.z[i]; for (let j = 0; j < z.length; j++) { const t = r[j] - z[j]; a += t * t; } d[i] = a; }
+      const idx = Array.from(d.keys()).sort((a, b) => d[a] - d[b]).slice(0, 5);
+      nnIdx = idx; nnDist = idx.map((i) => Math.sqrt(d[i]));
+      // 2-D position of the slider point via the PCA loadings (data are already standardized, PCA centred at ~0)
+      nnZ.pos = [0, 1].map((k) => z.reduce((a, v, j) => a + v * S.pca_load[k][j], 0));
+    }
+    function renderNN() {
+      nearest(); const k = probs.indexOf(Math.max(...probs)), gp = G[k];
+      const hit = nnIdx.filter((i) => S.g[i] === k).length;
+      document.getElementById("t-nn").textContent = `Closest real songs: ${hit} of 5 are ${GN[gp]}, like your prediction`;
+      document.getElementById("nn-cards").innerHTML = nnIdx.map((i, r) => `<div class="nn"><div class="rk">#${r + 1} &middot; distance ${nnDist[r].toFixed(2)}</div><div class="ti">${esc(S.title[i])}</div><div class="mut">${esc(S.artist[i])}${S.year[i] ? " &middot; " + S.year[i] : ""}</div><div class="chip" style="border-color:${GCOL(G[S.g[i]])}">${GN[G[S.g[i]]]} &middot; ${esc(S.sub[i])}</div></div>`).join("");
+      const mean = nnDist.reduce((a, b) => a + b, 0) / 5;
+      document.getElementById("s-map").textContent = `Map: PCA of ${DS.fmt.num(NS)} sampled songs (${(S.pca_var[0] * 100).toFixed(0)}% + ${(S.pca_var[1] * 100).toFixed(0)}% of variance). Colored = ${GN[gp]} (the logistic prediction); grey = all other genres; rings = your 5 nearest songs; axes are trimmed to the central 99% of songs; star = your slider settings. Mean distance to the 5 neighbours ${mean.toFixed(2)} (a typical song is about ${Math.sqrt(F.length).toFixed(1)} units from the average).`;
+      DS.table(document.getElementById("table-nn"), ["#", "Title", "Artist", "Genre", "Subgenre", "Year", "Distance"], nnIdx.map((i, r) => [r + 1, esc(S.title[i]), esc(S.artist[i]), GN[G[S.g[i]]], esc(S.sub[i]), S.year[i] || "", nnDist[r].toFixed(2)]));
+      const same = nnIdx.filter((i) => S.g[i] === k).length;
+      document.getElementById("ins4").innerHTML = `<b>Neighbours are a second opinion.</b> Right now ${same} of the 5 nearest real songs carry the playlist label ${GN[gp]}. Where they disagree, the logistic boundary and the local neighbourhood see the song differently, a sign of a genre-blurring mix of features.`;
+      drawMap();
+    }
+    const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    const rng = (a) => { const b = [...a].sort((x, y) => x - y); return [b[Math.floor(NS * .005)] - .3, b[Math.floor(NS * .995)] + .3]; };
+    function drawMap() {
+      const c = DS.colors(), k = probs.indexOf(Math.max(...probs)), key = k + "|" + (c.text);
+      const near = { type: "scatter", mode: "markers", name: "5 nearest songs", x: nnIdx.map((i) => S.px[i]), y: nnIdx.map((i) => S.py[i]),
+        text: nnIdx.map((i) => `${esc(S.title[i])}<br>${esc(S.artist[i])}`), marker: { size: 14, color: "rgba(0,0,0,0)", line: { color: c.text, width: 2.5 } }, hovertemplate: "<b>%{text}</b><extra>nearest</extra>" };
+      const you = { type: "scatter", mode: "markers", name: "Your slider settings", x: [nnZ.pos[0]], y: [nnZ.pos[1]], marker: { symbol: "star", size: 18, color: c.text, line: { color: c.surface, width: 1.5 } }, hovertemplate: "Your slider settings<extra></extra>" };
+      if (mapKey === key && document.getElementById("c-map").data) { Plotly.restyle("c-map", { x: [near.x, you.x], y: [near.y, you.y], text: [near.text, ["you"]] }, [2, 3]); return; }
+      mapKey = key;
+      const pi = [], oi = []; for (let i = 0; i < NS; i++) (S.g[i] === k ? pi : oi).push(i);
+      const base = (ix, name, col, op) => ({ type: "scatter", mode: "markers", name, x: ix.map((i) => S.px[i]), y: ix.map((i) => S.py[i]), text: ix.map((i) => `${esc(S.title[i])} - ${esc(S.artist[i])}<br>${GN[G[S.g[i]]]}`), marker: { size: 6, color: col, opacity: op }, hovertemplate: "%{text}<extra></extra>" });
+      Plotly.react("c-map", [base(oi, "Other genres", c.text2, .22), base(pi, GN[G[k]] + " (predicted)", GCOL(G[k]), .6), near, you],
+        DS.layout({ xaxis: { title: "PC1", zeroline: false, range: rng(S.px) }, yaxis: { title: "PC2", zeroline: false, range: rng(S.py) }, margin: { t: 28 }, legend: { y: 1.1 } }), DS.config);
+    }
     function update() {
       probs = predict(); const k = probs.indexOf(Math.max(...probs));
       document.getElementById("k-genre").textContent = GN[G[k]];
       document.getElementById("k-prob").textContent = `${(probs[k]*100).toFixed(0)}% probability`;
       document.getElementById("t-prob").textContent = `Your song sounds most like ${GN[G[k]]} (${(probs[k]*100).toFixed(0)}%)`;
-      drawProb();
+      drawProb(); renderNN();
     }
     function drawProb() {
       const c = DS.colors();
@@ -158,7 +213,7 @@
 
     DS.onRender(() => {
       const c = DS.colors(), dark = DS.isDark();
-      drawProb();
+      drawProb(); mapKey = null; if (nnIdx.length) drawMap();
       // confusion
       const cmk = document.getElementById("cm-model").value, M = D.models[cmk].confusion;
       const RS = M.map((r) => r.reduce((a, b) => a + b, 0)), R = M.map((r, i) => r.map((v) => v / RS[i]));

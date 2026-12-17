@@ -27,7 +27,7 @@
     <section class="hero">
       <div class="kicker">Finance · <span class="badge real">Real data</span></div>
       <h1>Time in the market vs timing the market</h1>
-      <p class="lede" id="lede">Since 1871, about 30% of one-year windows in the S&amp;P 500 lost money in real terms, but only about 11% of ten-year windows and virtually none of the twenty-year windows. Drag the sliders to see how the answer changes with era and holding period.</p>
+      <p class="lede" id="lede">Since 1871, about 30% of one-year windows in the S&amp;P 500 lost money in real terms, but only about 11% of ten-year windows and virtually none of the twenty-year windows. Missing just the 20 best months of those 150 years (about 1% of all months) would cut the real return from 7.1% to 5.3% a year. Drag the sliders to see how the answer changes with era, holding period and months missed.</p>
     </section>
 
     <div class="controls">
@@ -71,10 +71,28 @@
       </div>
     </div>
 
+    <div class="card" style="margin-top:16px" id="miss-card">
+      <h2 id="t-miss">Missing the best months</h2>
+      <div class="sub" id="s-miss">Growth of 1 in the selected window and terms.</div>
+      <div class="controls" style="margin:6px 0 12px">
+        <div class="control"><label for="missn">Months missed (N)</label><input type="range" id="missn" min="0" max="60" value="20"><span class="val" id="missn-val"></span></div>
+      </div>
+      <div class="grid cols-4" style="margin-bottom:12px">
+        <div class="kpi"><div class="label">Buy and hold</div><div class="value" id="mk-bh">–</div><div class="note">CAGR</div></div>
+        <div class="kpi"><div class="label">Miss N best</div><div class="value" id="mk-best">–</div><div class="note" id="mn-best"></div></div>
+        <div class="kpi"><div class="label">Miss N worst</div><div class="value" id="mk-worst">–</div><div class="note" id="mn-worst"></div></div>
+        <div class="kpi"><div class="label">Miss both</div><div class="value" id="mk-both">–</div><div class="note" id="mn-both"></div></div>
+      </div>
+      <div id="c-miss" class="chart tall"></div>
+      <details class="table-view"><summary>Show data table</summary><div id="table-miss"></div></details>
+      <div class="insight" id="miss-insight" style="margin-top:12px"></div>
+    </div>
+
     <div class="card" style="margin-top:16px">
       <div class="insight"><strong>Insight 1.</strong> The probability of loss collapses with horizon: in the full sample, real losses hit about 30% of 1-year windows, 19% of 5-year windows, 11% of 10-year windows and 0.1% of 20-year windows.</div>
       <div class="insight"><strong>Insight 2.</strong> The pain is real, but it is temporary: the 1929 crash cost 77% in real terms and took 7 years to recover; the 1973 bear market needed 12 years to recover, the 2000 bust about 12.8 years.</div>
       <div class="insight"><strong>Insight 3.</strong> Switch to nominal: inflation hides many real losses, so nominal loss probabilities look lower. The last chart always shows real and nominal side by side (the orange dot follows your holding period and toggle); the toggle also changes the KPIs, histogram and growth chart.</div>
+      <div class="insight"><strong>Insight 4.</strong> Timing is a bet on a handful of days that cluster together: skipping the 20 best months out of about 1,850 (the 1% best) cuts the real full-sample CAGR from 7.1% to about 5.3%, while skipping the 20 worst lifts it to 9.3%. Missing both ends gives back roughly the buy-and-hold answer (7.5%), so the cost of mistiming comes from being wrong about <em>which</em> months, not from the average month.</div>
     </div>
 
     <div class="card" style="margin-top:16px">
@@ -88,6 +106,7 @@
       <p><strong>Data:</strong> Robert Shiller's monthly S&amp;P 500 data (price, dividend, CPI, since 1871) via the <a href="https://github.com/datasets/s-and-p-500">datasets/s-and-p-500</a> repository. Real data, downloaded by <code>analysis/build.py</code>.</p>
       <p><strong>Total return:</strong> monthly return = (price<sub>t</sub> + dividend<sub>t</sub>/12) / price<sub>t-1</sub>, chained into an index (dividends reinvested, no taxes or fees). The real index divides by CPI. The most recent months lack a dividend estimate; the latest known dividend is carried forward.</p>
       <p><strong>N-year windows:</strong> for every start month s in the selected range with s + 12N inside it, the annualized return is (I<sub>s+12N</sub> / I<sub>s</sub>)<sup>1/N</sup> - 1. Windows overlap heavily, so they are not independent: 150 years contain only about 15 non-overlapping decades. Drawdown = index / running peak - 1 within the selected window.</p>
+      <p><strong>Miss the best/worst months:</strong> within the selected window and terms, rank the monthly returns; "missing" a month means that month earns 0% (cash at zero return in the chosen terms, which flatters the missed-months lines slightly in nominal terms and ignores real cash returns). Lines compound the remaining months; "CAGR lost" = buy-and-hold CAGR minus the CAGR with the N best months removed. Months are ranked with hindsight, which is exactly why this is an upper bound on the damage of mistiming: nobody knows the best months in advance, and in practice the best months tend to cluster inside the worst episodes.</p>
       <p><strong>Caveats:</strong> monthly averaged prices smooth out intra-month extremes, so true crash depths were somewhat worse. Survivorship: this is the history of the US, one of the most successful markets of the century. Past windows do not guarantee future ones. Not investment advice.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
@@ -161,7 +180,7 @@
         }
       }
       cache = { s, e, g, dd, wr, eps, probs, N, cagr, maxN, idx, sy, ey };
-      draw();
+      draw(); drawMiss();
       // data table: year-end values of both modes
       const rows = []; for (let i = s; i <= e; i += 12) rows.push([label(i), (real[i] / real[s]).toFixed(2), (S.tr[i] / S.tr[s]).toFixed(2), (dd[i - s] * 100).toFixed(1) + "%"]);
       DS.table($("table1"), ["Month", "Real growth of $1", "Nominal growth of $1", "Drawdown (" + term + ")"], rows);
@@ -206,6 +225,45 @@
       Plotly.react("c-prob", tr, DS.layout({ xaxis: { title: "Holding period (years)", range: [0, 30.5] }, yaxis: { title: "Windows with a loss", ticksuffix: "%", rangemode: "tozero" } }), DS.config);
     }
 
+
+    function drawMiss() {
+      if (!cache.g) return;
+      const { s, e, idx, sy, ey } = cache, N = +$("missn").value, c = DS.colors();
+      $("missn-val").textContent = N + (N === 1 ? " month" : " months");
+      const r = []; for (let i = s + 1; i <= e; i++) r.push(idx[i] / idx[i - 1] - 1);
+      const order = r.map((v, k) => k).sort((a, b) => r[a] - r[b]);
+      const worst = new Set(order.slice(0, N)), best = new Set(order.slice(r.length - N));
+      const lines = { bh: [1], best: [1], worst: [1], both: [1] };
+      r.forEach((v, k) => {
+        const L = (a) => a[a.length - 1];
+        lines.bh.push(L(lines.bh) * (1 + v));
+        lines.best.push(L(lines.best) * (best.has(k) ? 1 : 1 + v));
+        lines.worst.push(L(lines.worst) * (worst.has(k) ? 1 : 1 + v));
+        lines.both.push(L(lines.both) * (best.has(k) || worst.has(k) ? 1 : 1 + v));
+      });
+      const yrs = r.length / 12, cg = (a) => Math.pow(a[a.length - 1], 1 / yrs) - 1;
+      const cb = cg(lines.bh), cbest = cg(lines.best), cw = cg(lines.worst), cboth = cg(lines.both);
+      const pp = (x) => (x >= 0 ? "+" : "-") + Math.abs(x * 100).toFixed(1) + " pp";
+      $("mk-bh").textContent = pc(cb); $("mk-best").textContent = pc(cbest); $("mk-worst").textContent = pc(cw); $("mk-both").textContent = pc(cboth);
+      $("mn-best").textContent = N ? `CAGR lost ${((cb - cbest) * 100).toFixed(1)} pp` : "same as buy and hold";
+      $("mn-worst").textContent = N ? `${pp(cw - cb)} vs hold` : "same as buy and hold";
+      $("mn-both").textContent = N ? `${pp(cboth - cb)} vs hold` : "same as buy and hold";
+      const term = mode === "real" ? "real" : "nominal", pct = (N / r.length * 100).toFixed(1);
+      $("t-miss").textContent = N ? `Missing the ${N} best months (${pct}% of all months) cost ${((cb - cbest) * 100).toFixed(1)} points of CAGR` : "Pick N: how much do a few months matter?";
+      $("s-miss").textContent = `Growth of 1 in ${term} terms, ${sy}-${ey}, log scale. Skipped months earn 0%. Ranking uses hindsight.`;
+      const x = lines.bh.map((_, k) => yearOf(s + k)), lab = (k) => label(s + k);
+      const defs = [["bh", "Buy and hold", 0], ["best", `Miss ${N} best`, 1], ["worst", `Miss ${N} worst`, 2], ["both", `Miss both`, 3]];
+      Plotly.react("c-miss", defs.map(([k, nm, ci]) => ({ x, y: lines[k], type: "scatter", mode: "lines", name: nm, line: { width: 2, color: DS.series(ci), dash: k === "both" ? "dot" : "solid" },
+        customdata: x.map((_, j) => lab(j)), hovertemplate: "%{customdata}<br>" + nm + ": %{y:,.2f}x<extra></extra>" })),
+        DS.layout({ yaxis: { type: "log", title: "Growth of 1 (log)", tickformat: ",d" }, xaxis: { title: "" }, hovermode: "x unified" }), DS.config);
+      const rows = []; for (let k = 0; k < lines.bh.length; k += 12) rows.push([lab(k), ...["bh", "best", "worst", "both"].map((q) => lines[q][k].toFixed(2))]);
+      rows.push([lab(lines.bh.length - 1), ...["bh", "best", "worst", "both"].map((q) => lines[q][lines[q].length - 1].toFixed(2))]);
+      DS.table($("table-miss"), ["Month", "Buy and hold", `Miss ${N} best`, `Miss ${N} worst`, "Miss both"], rows);
+      const topk = order.slice(r.length - Math.min(N, 5)).reverse().map((k) => `${lab(k + 1)} (${pc(r[k], 0)})`).join(", ");
+      $("miss-insight").innerHTML = N ? `<strong>Best months in this window:</strong> ${topk}${N > 5 ? " and more" : ""}. Missing both tails ends at ${pc(cboth)} vs ${pc(cb)} for holding: the extremes largely cancel, but only if you miss both.` : "Slide N above zero to remove the best and worst months.";
+    }
+    DS.onRender(drawMiss);
+    $("missn").addEventListener("input", drawMiss);
     DS.onRender(draw);
     $("start").addEventListener("input", () => { fixRange("start"); update(); });
     $("end").addEventListener("input", () => { fixRange("end"); update(); });

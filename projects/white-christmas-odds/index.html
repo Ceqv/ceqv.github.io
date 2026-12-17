@@ -21,7 +21,7 @@
     <section class="hero">
       <div class="kicker">Danish Christmas · <span class="badge real">Real data (DMI)</span> <span class="badge">+ curated official list</span></div>
       <h1>Will it be a white Christmas in Denmark?</h1>
-      <p class="lede">In 55 years of DMI snow observations (1971–2025), only 4 Christmas mornings had snow on at least 90 % of reporting stations, 7 % of years, or one every 14 years. They are exactly the official years in that window (1981, 1995, 2009, 2010), and none has occurred since 2010. Near misses (2012: 88 %, 2021: 81 %) are why the odds depend so much on the threshold you pick.</p>
+      <p class="lede">In 55 years of DMI snow observations (1971–2025), only 4 Christmas mornings had snow on at least 90 % of reporting stations, 7 % of years, or one every 14 years. They are exactly the official years in that window (1981, 1995, 2009, 2010), and none has occurred since 2010. Near misses (2012: 88 %, 2021: 81 %) are why the odds depend so much on the threshold you pick. A walk-forward backtest from 1990 shows the Bayesian model barely beats quoting the past frequency (Brier skill +0.5 %), and that learning only from recent years makes forecasts worse.</p>
     </section>
 
     <div class="controls">
@@ -77,11 +77,36 @@
         <div class="sub">One cell per Christmas, rows are decades. Blue = official nationwide white Christmas. DMI station data only reach back to 1971, so earlier cells cannot be re-checked.</div>
         <div id="strip" class="chart" style="height:380px"></div>
       </div>
+      <div class="card span-2">
+        <h2 id="bt-t">Walk-forward backtest</h2>
+        <div class="sub" id="bt-sub"></div>
+        <div class="controls" style="margin:8px 0">
+          <div class="control"><label for="bw">Data the model learns from</label><select id="bw"><option value="all">All past years</option><option value="last10">Last 10 years</option><option value="last20">Last 20 years</option><option value="since">Since the era split (slider above)</option></select></div>
+        </div>
+        <div class="grid cols-4" style="margin-bottom:12px">
+          <div class="kpi"><div class="label">Brier score, your model</div><div class="value" id="bk1">–</div><div class="note" id="bk1n"></div></div>
+          <div class="kpi"><div class="label">Brier score, naive base rate</div><div class="value" id="bk2">–</div><div class="note" id="bk2n"></div></div>
+          <div class="kpi"><div class="label">Skill vs naive (this threshold)</div><div class="value" id="bk3">–</div><div class="note" id="bk3n"></div></div>
+          <div class="kpi"><div class="label">Skill vs naive (all thresholds)</div><div class="value" id="bk4">–</div><div class="note" id="bk4n"></div></div>
+        </div>
+        <div id="bt-time" class="chart"></div>
+      </div>
+      <div class="card">
+        <h2 id="bt-ct">Calibration</h2>
+        <div class="sub">Forecast probability against how often the event happened, pooled over thresholds 10-100 % and all forecast years 1990-2025 (bins; dot size is not scaled, counts in the hover). On the diagonal = well calibrated.</div>
+        <div id="bt-cal" class="chart"></div>
+      </div>
+      <div class="card">
+        <h2 id="bt-st">Score table</h2>
+        <div class="sub">Lower is better. Every row forecasts each year 1990-2025 from earlier years only. "Pooled" = all thresholds 10-100 %.</div>
+        <div id="bt-tab"></div>
+      </div>
     </div>
 
     <section class="card" style="margin-top:16px">
       <div class="insight"><b>The official list holds up.</b> Every curated year inside the DMI window (1981, 1995, 2009, 2010) shows 100 % coverage, and no other year reaches 90 %. 1969 and the earlier years predate the station data, so they remain curated only.</div>
       <div class="insight"><b>No detectable decline, but a long drought.</b> The fractional-logit trend in coverage is flat (odds ratio 0.97 per decade, 95 % CI 0.68–1.37). With only four events, a rate of 7 % is statistically indistinguishable from a recent rate of 10 % or 4 %.</div>
+      <div class="insight"><b>The backtest says the extra modelling buys almost nothing.</b> Forecasting each Christmas from 1990 to 2025 using only earlier years, no Beta-Binomial variant beats simply quoting the past frequency by more than about 1 % in Brier score, a frozen 1971-89 climatology scores just as well, and models that only learn from the last 10 years are clearly worse. With one event every 14 years, a short memory chases noise (see the walk-forward card).</div>
       <div class="insight"><b>Threshold matters more than the era.</b> Lower it to 75 % and 6 years qualify (adding 2012 and 2021): snow across most of the country is far more common than snow everywhere.</div>
     </section>
 
@@ -91,6 +116,7 @@
       <p><b>Coverage definition:</b> Denmark-only stations (longitude 8–15.3, latitude 54.5–57.8; Greenland and the Faroes dropped), station-snow if depth ≥ 0.5 cm, coverage = snow stations / reporting stations. This is a share of <i>stations</i>, not of area, so densely instrumented regions weigh more than DMI's official area-based assessment. Negative codes (59 observations, e.g. −1) are not valid depths and were dropped.</p>
       <p><b>Curated comparison:</b> the official nationwide years 1915, 1923, 1938, 1956, 1969, 1981, 1995, 2009, 2010 are taken from <a href="https://lex.dk/hvid_jul">lex.dk</a> and <a href="https://www.vejrogradar.dk/vejrnyheder/hvad-er-en-hvid-jul-i-danmark-definitionen-af-en-hvid-jul--e6ad46bf-1c5f-43f2-8db7-12bf42cafbea">vejrogradar.dk</a>; the official definition is ≥ 90 % of the country covered by ≥ 0.5 cm snow on the afternoon of 24 Dec. Some other sources omit 1969.</p>
       <p><b>Model:</b> each Christmas in 1971–2025 is a Bernoulli(p) event "coverage ≥ threshold". Prior Beta(1 + s·p̂, 1 + s·(1−p̂)) with s the prior-strength slider (s = 0 is flat); posterior Beta per era; waiting time geometric; P(none in N years) = B(a, b+N)/B(a, b). The trend line in the bar chart is a binomial GLM (fractional logit, station counts as trials, robust SEs) of coverage on year; the temperature trend is ordinary least squares.</p>
+      <p><b>Walk-forward backtest:</b> for each year Y from 1990 to 2025 the Beta-Binomial posterior mean is computed from the observed years before Y only (window: all past, last 10, last 20, or since the era split; prior Beta(1 + s·p̂, 1 + s·(1 − p̂)) with p̂ the base rate of all earlier years, so nothing leaks from the future) and scored with the Brier score and log loss against the outcome. Baselines: the naive base rate (past frequency, clipped to 2-98 %), a frozen 1971-89 climatology and, at the 90 % threshold, the official-list rate (5 of 71 years in 1900-70). Only three years since 1990 reach 90 %, so the table also pools the forecasts over thresholds 10-100 % (not independent, but far more events) and the calibration chart uses that pool. Skill = 1 − Brier / Brier of the naive rate. Python reference: <code>analysis/backtest.py</code> (<code>data/backtest.json</code>); the page recomputes everything live. <span id="bt-parity"></span></p>
       <p><b>Caveats:</b> the station network changed a lot: about 65–80 reporting stations in the 1970s–80s, only 10–30 from 1987 to 2003 (e.g. 11 in 2000, 20 in 1995), 45–80 since 2004, so coverage is noisier in the sparse years and the network's geography shifts. Morning rather than afternoon observations are used and fresh snow may melt by afternoon. Only 4 events at 90 %, so every estimate is wide. Years are assumed independent and p constant within an era. One day per year is a weak climate signal: the temperature trend (+1.1 °C per decade, p ≈ 0.09, 35 points) is suggestive, not conclusive.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
@@ -98,7 +124,8 @@
   <script>
   (async () => {
     const W = await DS.loadJSON("data/wc.json");
-    const O = W.obs, T = W.temp, S = { thr: .9, prior: 0, split: 1996, est: "late", myear: 2010 };
+    const BT = await DS.loadJSON("data/backtest.json");
+    const O = W.obs, T = W.temp, S = { thr: .9, prior: 0, split: 1996, est: "late", myear: 2010, bw: "all" };
     const rgba = (hex, a) => { const h = hex.replace("#", ""); const n = parseInt(h, 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
     const G = [676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
     const lg = (z) => { if (z < .5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - lg(1 - z); z -= 1; let x = .99999999999980993; G.forEach((g, i) => x += g / (z + i + 1)); const t = z + 7.5; return .5 * Math.log(2 * Math.PI) + (z + .5) * Math.log(t) - t + Math.log(x); };
@@ -201,10 +228,78 @@
       Plotly.react("strip", [{ type: "heatmap", x: Array.from({ length: 10 }, (_, j) => "+" + j), y: decs.map(d => d + "s"), z, text: txt, customdata: yr, texttemplate: "%{text}", textfont: { color: "#fff", size: 11 },
         zmin: 0, zmax: 1, showscale: false, xgap: 3, ygap: 3, colorscale: [[0, s2], [0.5, s2], [0.5, c1], [1, c1]], hovertemplate: "Year %{customdata}<extra></extra>", hoverongaps: false }],
         DS.layout({ margin: { l: 56, r: 10, t: 8, b: 30 }, yaxis: { autorange: "reversed", type: "category", showgrid: false }, xaxis: { side: "bottom", showgrid: false, type: "category", title: "Year within decade" } }), DS.config);
+      backtest(col, c1, c2);
     }
+    // Walk-forward backtest (mirrors analysis/backtest.py): forecast each year from 1990 using only earlier years.
+    const F0 = BT.first_forecast, THR = BT.thresholds, CLIP = [.02, .98], clip = (p) => Math.min(CLIP[1], Math.max(CLIP[0], p));
+    const evFor = (t) => O.cov.map((c) => (c >= t - 1e-9 ? 1 : 0));
+    const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+    function modelP(ev, i, win, s, split) {            // i = index of the forecast year; only indices < i are used
+      const past = ev.slice(0, i), pbar = mean(past), a0 = 1 + s * pbar, b0 = 1 + s * (1 - pbar);
+      let from = 0;
+      if (win.startsWith("last")) from = Math.max(0, i - +win.slice(4));
+      else if (win === "since") { from = O.years.findIndex((y) => y >= split); if (i - from < 5) from = 0; }
+      const w = past.slice(from).reduce((x, y) => x + y, 0), n = i - from;
+      return (a0 + w) / (a0 + b0 + n);
+    }
+    const baseP = { naive: (ev, i) => clip(mean(ev.slice(0, i))), stale: (ev) => clip(mean(ev.slice(0, O.years.indexOf(F0)))), official: () => 5 / 71 };
+    function runFc(fn, thrs) {                          // forecasts + outcomes for each threshold and year
+      const P = [], E = [], T = [], Y = [];
+      thrs.forEach((t) => { const ev = evFor(t); for (let i = O.years.indexOf(F0); i < O.years.length; i++) { P.push(fn(ev, i)); E.push(ev[i]); T.push(t); Y.push(O.years[i]); } });
+      return { P, E, T, Y };
+    }
+    const score = (r) => ({ brier: mean(r.P.map((p, k) => (p - r.E[k]) ** 2)), ll: -mean(r.P.map((p, k) => r.E[k] * Math.log(p) + (1 - r.E[k]) * Math.log(1 - p))) });
+    const WL = { all: "All past years", last10: "Last 10 years", last20: "Last 20 years", since: "Since era split" };
+    function backtest(col, c1, c2) {
+      const thr = Math.round(S.thr * 100) / 100, win = S.bw, s = S.prior, split = S.split, tl = THR.includes(thr) ? [thr] : [thr];
+      const mine = (ev, i) => modelP(ev, i, win, s, split);
+      const R1 = runFc(mine, tl), N1 = runFc(baseP.naive, tl), RP = runFc(mine, THR), NP = runFc(baseP.naive, THR);
+      const a = score(R1), b = score(N1), ap = score(RP), bp = score(NP), sk = 1 - a.brier / b.brier, skp = 1 - ap.brier / bp.brier;
+      const nEv = R1.E.reduce((x, y) => x + y, 0), pct = (x) => (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(1) + " %";
+      bk1.textContent = a.brier.toFixed(4); bk1n.textContent = `log loss ${a.ll.toFixed(3)}; ${WL[win]}, prior ${s} yrs`;
+      bk2.textContent = b.brier.toFixed(4); bk2n.textContent = `log loss ${b.ll.toFixed(3)}; past frequency`;
+      bk3.textContent = pct(sk); bk3n.textContent = `${nEv} events in ${R1.E.length} forecast years (1990-2025)`;
+      bk4.textContent = pct(skp); bk4n.textContent = `Brier, ${THR.length} thresholds pooled, ${RP.E.length} forecasts`;
+      const verdict = skp > 0.01 ? `the model beats the naive base rate by ${(skp * 100).toFixed(1)} % (Brier skill, all thresholds)` : skp < -0.01 ? `this model is ${(-skp * 100).toFixed(1)} % worse than simply quoting the past frequency` : `the model is no better than simply quoting the past frequency`;
+      document.getElementById("bt-t").textContent = `Walk-forward from 1990: ${verdict}`;
+      document.getElementById("bt-sub").textContent = `For each year from 1990 to 2025, P(coverage \u2265 ${Math.round(S.thr * 100)} %) is forecast from earlier years only (${WL[win].toLowerCase()}, prior strength ${s} pseudo-years, prior centred on the past base rate) and compared with what happened. Diamonds on the top line mark years that did reach the threshold.`;
+
+      const ymax = Math.max(...R1.P, ...N1.P) * 1.35 + .02;
+      Plotly.react("bt-time", [
+        { x: R1.Y, y: R1.P, mode: "lines", name: "Your model", line: { color: c1, width: 2 }, hovertemplate: "%{x}: forecast %{y:.1%}<extra>your model</extra>" },
+        { x: N1.Y, y: N1.P, mode: "lines", name: "Naive base rate", line: { color: c2, width: 2, dash: "dash" }, hovertemplate: "%{x}: forecast %{y:.1%}<extra>naive</extra>" },
+        { x: R1.Y.filter((_, k) => R1.E[k]), y: R1.Y.filter((_, k) => R1.E[k]).map(() => ymax * .96), mode: "markers", name: "Reached threshold", marker: { symbol: "diamond", size: 10, color: col.text }, hovertemplate: "%{x}: reached the threshold<extra></extra>" }],
+        DS.layout({ xaxis: { title: "Forecast year (24 December)", dtick: 5 }, yaxis: { title: "Forecast P(coverage \u2265 threshold)", tickformat: ".0%", rangemode: "tozero", range: [0, ymax] } }), DS.config);
+
+      // reliability, pooled over thresholds
+      const edges = [0, .03, .06, .1, .2, .35, .6, 1.0001], bin = (P, E) => edges.slice(0, -1).map((lo, k) => { const ix = P.map((p, j) => j).filter((j) => P[j] >= lo && P[j] < edges[k + 1]); return { n: ix.length, p: ix.length ? mean(ix.map((j) => P[j])) : null, f: ix.length ? mean(ix.map((j) => E[j])) : null }; }).filter((x) => x.n >= 5);
+      const bm = bin(RP.P, RP.E), bn = bin(NP.P, NP.E);
+      const mk = (bb, nm, c, sym) => ({ x: bb.map((x) => x.p), y: bb.map((x) => x.f), mode: "lines+markers", name: nm, line: { color: c, width: 2 }, marker: { size: 9, color: c, symbol: sym }, customdata: bb.map((x) => x.n), hovertemplate: "forecast %{x:.1%}, observed %{y:.1%}<br>%{customdata} forecasts<extra>" + nm + "</extra>" });
+      Plotly.react("bt-cal", [{ x: [0, .7], y: [0, .7], mode: "lines", line: { color: col.text2, width: 1, dash: "dot" }, name: "Perfect calibration", hoverinfo: "skip" }, mk(bm, "Your model", c1, "circle"), mk(bn, "Naive base rate", c2, "diamond")],
+        DS.layout({ xaxis: { title: "Mean forecast probability", tickformat: ".0%", range: [0, .5] }, yaxis: { title: "Observed frequency", tickformat: ".0%", range: [0, .7] } }), DS.config);
+      const dev = (bb) => Math.sqrt(bb.reduce((x, k) => x + k.n * (k.p - k.f) ** 2, 0) / bb.reduce((x, k) => x + k.n, 0));
+      document.getElementById("bt-ct").textContent = `Forecasts are ${dev(bm) < .05 ? "reasonably" : "only roughly"} calibrated: typical gap between forecast and outcome frequency ${(dev(bm) * 100).toFixed(1)} points`;
+
+      // score table over the model grid
+      const rows = [], sel = (w, ss) => w === win && ss === s, f3 = (x) => x.toFixed(4);
+      const t1 = [thr], gridRow = (w, ss) => { const fn = (ev, i) => modelP(ev, i, w, ss, split), a1 = score(runFc(fn, t1)), a2 = score(runFc(fn, THR)); return [WL[w] + ", prior " + ss + (sel(w, ss) ? " \u25C0 your settings" : ""), f3(a1.brier), a1.ll.toFixed(3), f3(a2.brier), a2.ll.toFixed(3), a2.brier]; };
+      const body = [];
+      [["naive", "Naive base rate (past frequency)"], ["stale", "Stale climatology (1971-89 rate, frozen)"]].forEach(([k, nm]) => { const a1 = score(runFc(baseP[k], t1)), a2 = score(runFc(baseP[k], THR)); body.push([nm, f3(a1.brier), a1.ll.toFixed(3), f3(a2.brier), a2.ll.toFixed(3), a2.brier]); });
+      if (Math.abs(thr - .9) < 1e-9) { const a1 = score(runFc(baseP.official, t1)); body.push(["Official-list climatology (5 of 71 years, 1900-70)", f3(a1.brier), a1.ll.toFixed(3), "\u2013", "\u2013", 9]); }
+      ["all", "last10", "last20", "since"].forEach((w) => [0, 10, 30].forEach((ss) => body.push(gridRow(w, ss))));
+      const best = Math.min(...body.filter((r) => r[5] < 9).map((r) => r[5]));
+      DS.table(document.getElementById("bt-tab"), ["Forecaster", `Brier (${Math.round(thr * 100)} %)`, `Log loss (${Math.round(thr * 100)} %)`, "Brier pooled", "Log loss pooled"], body.map((r) => r.slice(0, 5).map((c, k) => (k === 3 && r[5] === best ? "<b>" + c + "</b>" : c))));
+      const bestRow = body.find((r) => r[5] === best)[0].replace(" \u25C0 your settings", "");
+      document.getElementById("bt-st").textContent = `Best pooled Brier score (${f3(best)}): ${bestRow}`;
+    }
+    (function parity() {
+      const m = BT.models.find((x) => x.window === "all" && x.s === 0), mine = (ev, i) => modelP(ev, i, "all", 0, BT.split);
+      const a = score(runFc(mine, [0.9])), b = score(runFc(mine, THR)), dev = Math.max(Math.abs(a.brier - m["90"].brier), Math.abs(a.ll - m["90"].logloss), Math.abs(b.brier - m.pooled.brier), Math.abs(b.ll - m.pooled.logloss));
+      document.getElementById("bt-parity").textContent = `Parity check (JS vs Python, all-past flat-prior model): max deviation ${dev.toExponential(1)} ${dev < 1e-9 ? "(match)" : "(MISMATCH)"}.`;
+    })();
     DS.onRender(renderAll);
     const wire = (id, key, fmt, conv = v => +v) => { const el = document.getElementById(id), o = document.getElementById(id + "-val"); const h = () => { S[key] = conv(el.value); if (o) o.textContent = fmt(el.value); renderAll(); }; el.addEventListener("input", h); if (o) o.textContent = fmt(el.value); };
-    wire("thr", "thr", v => v + " %", v => +v / 100); wire("split", "split", v => v); wire("prior", "prior", v => v + " yrs"); wire("est", "est", v => v, v => v); wire("myear", "myear", v => v);
+    wire("thr", "thr", v => v + " %", v => +v / 100); wire("split", "split", v => v); wire("prior", "prior", v => v + " yrs"); wire("est", "est", v => v, v => v); wire("myear", "myear", v => v); wire("bw", "bw", v => v, v => v);
   })();
   </script>
 </body>

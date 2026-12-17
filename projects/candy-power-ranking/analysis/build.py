@@ -83,6 +83,35 @@ out = dict(features=BIN + NUM, coefs=coefs, cov=cov, n=len(df), r2=float(ols.rsq
            resid_sd=float(np.sqrt(ols.scale)), cv=cv, importance=imp, pdp=pd_out, clusters=order, loadings=loadings,
            var_explained=[float(v) for v in pca.explained_variance_ratio_], candies=candies,
            win_mean=float(y.mean()))
+
+# --- Invention search: enumerate every trait combination x sugar/price grid, predict with OLS and RF,
+# and measure novelty = Euclidean distance (same space as the designer) to the nearest real candy.
+import itertools
+GRID = [0, .25, .5, .75, 1]
+combos = np.array(list(itertools.product([0, 1], repeat=9)), float)
+rows = np.array([np.r_[b, s, p] for b in combos for s in GRID for p in GRID])
+Xr = X.values
+d2 = ((rows[:, None, :] - Xr[None, :, :]) ** 2).sum(-1)
+near = d2.argmin(1); dist = np.sqrt(d2.min(1))
+Xd = sm.add_constant(pd.DataFrame(rows, columns=X.columns), has_constant="add")
+p_ols = ols.predict(Xd).values
+M = Xd.values; se = np.sqrt(np.einsum("ij,jk,ik->i", M, ols.cov_params().values, M))
+p_rf = rf.predict(rows)
+tree = np.stack([t.predict(rows) for t in rf.estimators_]); rf_sd = tree.std(0)
+cand_names = [c["name"] for c in candies]  # sorted by win
+name_to_rank = {n: i for i, n in enumerate(cand_names)}
+near_idx = [name_to_rank[df["competitorname"].iloc[j]] for j in near]
+inv = dict(
+    grid=GRID,
+    # row order: combo index (bits of BIN, MSB=chocolate) x sugar x price, so only bits+grid indexes are stored
+    bits=[int("".join(str(int(v)) for v in r[:9]), 2) for r in rows],
+    sugar=[float(r[9]) for r in rows], price=[float(r[10]) for r in rows],
+    ols=[round(float(v), 1) for v in p_ols], se=[round(float(v), 1) for v in se],
+    rf=[round(float(v), 1) for v in p_rf], rfsd=[round(float(v), 1) for v in rf_sd],
+    dist=[round(float(v), 2) for v in dist], near=near_idx)
+out["invent"] = inv
+best = np.argmax((p_ols + p_rf) / 2 - 10 * dist)
+print("invention rows", len(rows), "best (avg model, 10pt/unit penalty):", rows[best], dist[best], cand_names[near_idx[best]])
 (HERE.parent / "data").mkdir(exist_ok=True)
 (HERE.parent / "data" / "candy.json").write_text(json.dumps(out, separators=(",", ":")))
 print("OLS R2 %.3f  CV R2 OLS %.3f RF %.3f" % (ols.rsquared, *[cv[k][0] for k in ("ols", "rf")]))

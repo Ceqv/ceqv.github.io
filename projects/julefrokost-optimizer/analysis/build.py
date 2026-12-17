@@ -82,5 +82,6 @@ if __name__ == "__main__":
     print("pareto points", len(keep), "fmax", round(fmax, 1))
     import prices                      # real CPI data (Statistics Denmark PRIS01) -> data/prices.json
     (OUT / "prices.json").write_text(json.dumps(prices.build(), separators=(",", ":")))
+    import yearly; (OUT / "yearly.json").write_text(json.dumps(yearly.run(), separators=(",", ":")))
     ex = solve(2200, 250, (6, 4, 4), 40, 3)
     print({DISHES[i]["id"]: c for i, c in enumerate(ex["counts"]) if c}, {k: round(v) for k, v in ex.items() if k != "counts"})

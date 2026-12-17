@@ -85,6 +85,25 @@ for j, (k, t) in enumerate(V):
     msk = H[:, j].toarray().ravel() > 0
     mstat.append([int(msk.sum()), round(float(y[msk].mean()), 3)])
 
+
+# ---- reduced taste vectors for in-browser blending (TruncatedSVD, unit-length rows, stored as ints x100)
+from sklearn.decomposition import TruncatedSVD
+K = 48
+svd = TruncatedSVD(K, random_state=0).fit(Xs)
+Zv = normalize(svd.transform(Xs))
+# quality: how much of the exact top-10 neighbourhood does the 40-d space keep?
+Sz = Zv @ Zv.T; np.fill_diagonal(Sz, -1); nbz = np.argsort(-Sz, axis=1)[:, :10]
+overlap = float(np.mean([len(set(a) & set(b)) / 10 for a, b in zip(nb, nbz)]))
+print("SVD %d dims, explained var %.2f, top-10 overlap with full space %.2f" % (K, svd.explained_variance_ratio_.sum(), overlap))
+vec = [[int(round(v * 100)) for v in r] for r in Zv]
+# Related titles (listed expansions + implementations = editions, reprints, spin-offs, variants) that are in the index.
+# The browser hides them (symmetrically) when you blend favourites, so you do not get "Pandemic: Iberia" for "Pandemic".
+lname = {}
+for i, nm in enumerate(df["name"]): lname.setdefault(str(nm).strip().lower(), i)
+exp_idx = []
+for i, (a_, b_) in enumerate(zip(df["boardgameexpansion"].map(parse), df["boardgameimplementation"].map(parse))):
+    exp_idx.append(sorted({lname[x.lower()] for x in a_ + b_ if x.lower() in lname and lname[x.lower()] != i}))
+print("games with indexed related titles:", sum(1 for e in exp_idx if e))
 games = []
 for i, r in df.iterrows():
     tags = [vidx[("m", t)] for t in r.mech if ("m", t) in vidx] + [vidx[("c", t)] for t in r["cat"] if ("c", t) in vidx]
@@ -93,7 +112,8 @@ for i, r in df.iterrows():
                   [int(x) for x in nb[i]], [int(round(s * 100)) for s in sims[i]]])
 out = dict(n=n, fields=["name", "year", "minp", "maxp", "time", "minage", "avg", "nrated", "rank", "tags", "nbrs", "sims"],
            vocab=[[k, t] + mstat[j] for j, (k, t) in enumerate(V)], games=games, cv=cv, importance=imp,
-           mean_avg=float(y.mean()), mean_sim=float(sims.mean()), n_raw=len(det))
+           mean_avg=float(y.mean()), mean_sim=float(sims.mean()), vec=vec, vec_dim=K, vec_overlap=overlap, vec_var=float(svd.explained_variance_ratio_.sum()),
+           exp=[[i, e] for i, e in enumerate(exp_idx) if e], n_raw=len(det))
 p = HERE.parent / "data" / "games.json"; p.parent.mkdir(exist_ok=True)
 p.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
 print("json KB", p.stat().st_size // 1024)

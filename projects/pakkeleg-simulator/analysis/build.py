@@ -142,5 +142,5 @@ if __name__ == "__main__":
     # players sweep for P(zero) six variant
     res["players_sweep"] = {str(n): round(study_games(n, 10, 8, 10, "six", "random", 1500, 5)["p_zero_player"], 4) for n in [3, 4, 5, 6, 8, 10]}
     print(res["players_sweep"])
-    for v in VARIANTS: res["variants"][v]["p1_hist"] = res["variants"][v]["p1_hist"]
+    import tournament; (OUT / "tournament.json").write_text(json.dumps(tournament.run(), separators=(",", ":")))
     (OUT / "results.json").write_text(json.dumps(res))

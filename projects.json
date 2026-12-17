@@ -48,15 +48,18 @@
   "slug": "fire-monte-carlo",
   "title": "Will your money last? A retirement Monte Carlo",
   "category": "Finance",
-  "tagline": "Historical bootstrap vs normal returns, and the 4% rule tested on 150 years of US data.",
+  "tagline": "Historical bootstrap vs normal returns and the 4% rule on 150 years of US data, plus a Danish-investor mode: DKK returns (StatBank USD/DKK and CPI) and aktieindkomst vs lagerbeskatning.",
   "tags": [
    "Monte Carlo",
    "retirement",
    "FIRE",
    "bootstrap",
-   "safe withdrawal rate"
+   "safe withdrawal rate",
+   "DKK",
+   "Danish tax",
+   "Statistics Denmark"
   ],
-  "data": "real",
+  "data": "mixed",
   "order": 4,
   "thumb": "assets/thumbs/fire-monte-carlo.webp"
  },
@@ -64,15 +67,17 @@
   "slug": "danish-mortgage",
   "title": "Fixed or adjustable? Danish mortgage simulator",
   "category": "Finance",
-  "tagline": "Fastforrentet vs F-kort/F3/F5 under flat, rising, falling and Vasicek-stochastic rates, with kursgevinst on buy-back.",
+  "tagline": "Real StatBank backtest of F-kort vs 30-year fixed since 2003 (incl. the 2022 shock), Vasicek calibrated to real rates, plus a simulator for your own assumptions.",
   "tags": [
    "mortgage",
    "realkredit",
    "Vasicek",
    "Monte Carlo",
-   "amortization"
+   "amortization",
+   "backtest",
+   "Statistics Denmark"
   ],
-  "data": "simulated",
+  "data": "mixed",
   "order": 5,
   "thumb": "assets/thumbs/danish-mortgage.webp"
  },
@@ -110,7 +115,7 @@
   "slug": "white-christmas-odds",
   "title": "Will it be a white Christmas in Denmark?",
   "category": "Danish Christmas",
-  "tagline": "Real DMI snow observations since 1971: station coverage on 24 Dec, Bayesian odds, waiting times and a station map, checked against the official list.",
+  "tagline": "Real DMI snow observations since 1971: station coverage on 24 Dec, Bayesian odds, waiting times and a station map, checked against the official list. Includes a walk-forward Brier/log-loss backtest of the Beta-Binomial model.",
   "tags": [
    "DMI open data",
    "Bayesian",

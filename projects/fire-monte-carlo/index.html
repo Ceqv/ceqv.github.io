@@ -10,6 +10,10 @@
   <style>
     .tag { display:inline-block; font-size:.7rem; font-weight:700; padding:1px 7px; border-radius:99px; margin-left:6px; vertical-align:middle; }
     .tag.real { background: color-mix(in srgb, var(--series-3) 22%, transparent); }
+    .controls .group { width: 100%; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); }
+    .controls.adv { margin-top: -6px; }
+    .grid.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    @media (max-width: 860px) { .grid.cols-5 { grid-template-columns: 1fr; } }
     .tag.sim { background: color-mix(in srgb, var(--series-4) 22%, transparent); }
   </style>
 </head>
@@ -23,9 +27,9 @@
   </header>
   <main class="page">
     <section class="hero">
-      <div class="kicker">Finance · <span class="badge real">Real return history</span> <span class="badge sim">Simulated paths</span></div>
+      <div class="kicker">Finance · <span class="badge real">Real return history</span> <span class="badge real">Real data (Statistics Denmark): USD/DKK and CPI</span> <span class="badge sim">Simulated paths</span></div>
       <h1>Will your money last?</h1>
-      <p class="lede">In 126 rolling 30-year retirements since 1871, a 60/40 portfolio survived a 4 % withdrawal rate 96 % of the time, and a 5 % rate only 75 % of the time. Set your own numbers and simulate thousands of futures: the returns come from real US history, the paths are simulated.</p>
+      <p class="lede">In 126 rolling 30-year retirements since 1871, a 60/40 portfolio survived a 4 % withdrawal rate 96 % of the time, and a 5 % rate only 75 % of the time. New: a Danish-investor mode converts the same returns to DKK with real USD/DKK and Danish CPI from Statistics Denmark and adds tax. For 1977-2024 the 95 % safe withdrawal rate is 4.2 % in US-dollar terms, 3.7 % in DKK and 3.1 % after aktieindkomst at 27/42 % (default settings, 2025 tax assumptions). Set your own numbers and simulate thousands of futures: the returns come from real history, the paths are simulated.</p>
     </section>
 
     <div class="controls">
@@ -38,11 +42,24 @@
         <select id="meth"><option value="boot">Historical block bootstrap</option><option value="norm">Normal (fitted mean / sd)</option></select></div>
     </div>
 
-    <div class="grid cols-4">
+
+    <div class="controls adv">
+      <div class="group">Danish-investor mode (US assets bought in DKK, 1977-2024 history; tax rates are assumptions)</div>
+      <div class="control"><label for="ccy">Returns in</label><select id="ccy"><option value="usd">US dollars, real US history 1871-2025</option><option value="dkk">DKK (USD/DKK + Danish CPI), 1977-2024</option></select></div>
+      <div class="control"><label for="tax">Tax regime</label><select id="tax"><option value="none">No tax</option><option value="real">Aktieindkomst on realised gains</option><option value="mtm">Lagerbeskatning (annual mark-to-market)</option></select></div>
+      <div class="control tx-real"><label for="t1">Aktieindkomst, lower rate (2025 assumption)</label><input type="range" id="t1" min="0" max="50" step="1" value="27"><span class="val" id="t1-val"></span></div>
+      <div class="control tx-real"><label for="t2">Aktieindkomst, upper rate (2025 assumption)</label><input type="range" id="t2" min="0" max="60" step="1" value="42"><span class="val" id="t2-val"></span></div>
+      <div class="control tx-real"><label for="thr">Threshold for the lower rate (DKK/year, 2025 single, assumption)</label><input type="range" id="thr" min="0" max="320000" step="1000" value="79400"><span class="val" id="thr-val"></span></div>
+      <div class="control tx-real"><label for="g0">Unrealised gain in the starting portfolio</label><input type="range" id="g0" min="0" max="80" step="5" value="25"><span class="val" id="g0-val"></span></div>
+      <div class="control tx-mtm"><label for="tm">Lagerbeskatning rate (aktiesparekonto 17 %, 2025 assumption)</label><input type="range" id="tm" min="0" max="50" step="1" value="17"><span class="val" id="tm-val"></span></div>
+    </div>
+
+    <div class="grid cols-5">
       <div class="kpi"><div class="label">Success probability</div><div class="value" id="k1">–</div><div class="note" id="k1n">paths that never run out</div></div>
       <div class="kpi"><div class="label">Median ending wealth</div><div class="value" id="k2">–</div><div class="note">today's money, after spending</div></div>
       <div class="kpi"><div class="label">10th percentile ending wealth</div><div class="value" id="k3">–</div><div class="note">a bad-luck outcome</div></div>
-      <div class="kpi"><div class="label">Safe withdrawal rate (95 %)</div><div class="value" id="k4">–</div><div class="note" id="k4n">highest rate with ≥95 % success</div></div>
+      <div class="kpi"><div class="label">Safe withdrawal rate (95 %)</div><div class="value" id="k4">–</div><div class="note" id="k4n">highest after-tax rate with ≥95 % success</div></div>
+      <div class="kpi"><div class="label">Median tax paid</div><div class="value" id="k5">–</div><div class="note" id="k5n">over the retirement, today's money</div></div>
     </div>
 
     <div class="grid cols-2" style="margin-top:16px">
@@ -51,6 +68,12 @@
         <div class="sub">Real (inflation-adjusted) portfolio value in DKK by year; bands are the 5–95 % and 25–75 % ranges across 8,000 simulated paths, line is the median.</div>
         <div id="c-fan" class="chart tall"></div>
         <details class="table-view"><summary>Show data table</summary><div id="t-fan"></div></details>
+      </div>
+      <div class="card span-2">
+        <h2 id="h-dk">Danish investor</h2>
+        <div class="sub" id="s-dk"></div>
+        <div id="c-dk" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="t-dk"></div></details>
       </div>
       <div class="card">
         <h2>Ending wealth is heavily skewed <span class="tag sim">Simulated</span></h2>
@@ -72,13 +95,16 @@
 
     <div class="insight"><strong>Sequence risk matters more than the average.</strong> The worst historical 4 % retirements started 1965–69: the average return was fine, but a bad decade early on forced withdrawals from a shrinking pot.</div>
     <div class="insight"><strong>Bootstrap vs normal.</strong> The block bootstrap keeps real-world features (crashes, inflation shocks, serial dependence within 5-year blocks) that a normal distribution smooths over. Switch the method and compare the 5th percentile and the safe rate.</div>
+    <div class="insight" id="ins-dk"></div>
     <div class="insight"><strong>Fees compound too.</strong> Drag the fee slider from 0 to 2 % and watch the success probability and the 95 % safe withdrawal rate: a percentage point a year is a large share of a 4 % budget.</div>
 
     <section class="card method" style="margin-top:16px">
       <h2>Method &amp; data</h2>
       <p><strong>Real data (Python, <code>analysis/build.py</code>).</strong> Robert Shiller's monthly S&amp;P 500 data (price, dividends, CPI, 10-year yield) via <a href="https://github.com/datasets/s-and-p-500">datasets/s-and-p-500</a>. Annual real stock return = price change plus dividends, deflated by CPI (Jan to Jan, 1871–2025). The bond series is a proxy, not an index: a par 10-year bond bought at the January yield and sold a year later as a 9-year bond at the new yield. The historical success curve rolls a 30-year retirement from every start year (126 windows), 60/40 rebalanced annually, constant real withdrawals taken at the start of each year.</p>
       <p><strong>Simulated (in your browser).</strong> 8,000 paths with a fixed seed (<code>DS.rng</code>). <em>Bootstrap:</em> circular blocks of 5 consecutive historical years, stock and bond returns drawn jointly. <em>Normal:</em> independent annual draws from a correlated normal using the historical mean, sd and correlation of the two series. Each year: withdraw spending, then apply portfolio return minus fees; ruin = wealth reaches zero. The 95 % safe rate is found by bisection on spending using the same paths.</p>
-      <p><strong>Caveats.</strong> US returns are applied to a DKK portfolio, so there is no currency effect, no Danish taxes (e.g. aktieindkomst / lagerbeskatning), no pensions or other income, and spending is flat in real terms. Past returns, particularly the US ones, may flatter the future. Overlapping historical windows are far from independent. This is an educational tool, not advice.</p>
+      <p><strong>Danish-investor mode.</strong> <span class="badge real">Real data (Statistics Denmark)</span> The same US stock and bond-proxy returns are converted to what a Danish investor holding unhedged USD assets would have earned: monthly-average USD/DKK for each January from StatBank <a href="https://www.statbank.dk/DNVALM">DNVALM</a> (DKK per 100 USD, 1977-2025) and the Danish consumer price index from <a href="https://www.statbank.dk/PRIS8">PRIS8</a> (annual averages; January-to-January inflation is approximated as the geometric half-year interpolation of annual averages). Result: 48 annual returns for 1977-2024 (only 19 overlapping 30-year windows, so the historical curve is a rough guide). The normal method uses the mean and sd of these returns and a constant inflation rate equal to the historical mean.</p>
+      <p><strong>Tax toggle (all rates are assumptions, 2025 rules as I understand them; verify at skat.dk, they change every year).</strong> <em>Aktieindkomst on realised gains:</em> each year you sell enough to fund your after-tax spending; the gain share of the sale is taxed at the lower rate up to the threshold and at the upper rate above it (defaults 27 % / 42 %, DKK 79,400 for a single person, treated as indexed to inflation). Cost basis is tracked in nominal terms (so inflation creates taxable gains) and the starting portfolio has the unrealised gain you set. <em>Lagerbeskatning:</em> each year the nominal gain on the portfolio is taxed at a flat rate (default 17 %, the aktiesparekonto rate; use 27 or 42 % for ordinary lagerbeskatning), whether or not you sell; losses are carried forward against later gains. Spending is always the after-tax amount. Simplified: the same regime is applied to the whole stock and bond portfolio, no dividend or interest taxation, no ASK deposit cap, no pension wrappers, no wealth or other taxes, no ABIS-style fund classification.</p>
+      <p><strong>Caveats.</strong> In US-dollar mode (the original), US returns are applied to a DKK portfolio, so there is no currency effect, and spending is flat in real terms; no pensions or other income. Past returns, particularly the US ones, may flatter the future. Overlapping historical windows are far from independent. This is an educational tool, not advice.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
   </main>
@@ -86,52 +112,81 @@
   (async function () {
     const R = await DS.loadJSON("data/returns.json");
     const S = await DS.loadJSON("data/swr.json");
+    const RD = await DS.loadJSON("data/returns_dkk.json");
     const N = 8000, BLOCK = 5, SEED = 42;
     const $ = (id) => document.getElementById(id);
     const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
     const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
-    const ms = mean(R.stock), ss = sd(R.stock), mb = mean(R.bond), sb = sd(R.bond);
-    const rho = R.stats.corr_stock_bond;
-    const nh = R.year.length;
+    const mkData = (D, rho) => ({ stock: D.stock, bond: D.bond, infl: D.infl, year: D.year, n: D.year.length, ms: mean(D.stock), ss: sd(D.stock), mb: mean(D.bond), sb: sd(D.bond), rho, mi: mean(D.infl) });
+    const DATA = { usd: mkData(R, R.stats.corr_stock_bond), dkk: mkData(RD, RD.stats.corr_stock_bond),
+      usd77: mkData({ stock: RD.stock_us, bond: RD.bond_us, infl: RD.infl_us, year: RD.year }, RD.stats.corr_stock_bond) };  // US returns for exactly the same years as the DKK series
 
-    // Draw N paths of stock/bond real returns (Float32 arrays, N x years)
-    function drawReturns(method, years) {
-      const rnd = DS.rng(SEED);
-      const rs = new Float32Array(N * years), rb = new Float32Array(N * years);
+    // Draw N paths of stock/bond real returns and inflation (Float32 arrays, N x years)
+    function drawReturns(method, years, ds) {
+      const rnd = DS.rng(SEED), nh = ds.n, { ms, ss, mb, sb, rho } = ds;
+      const rs = new Float32Array(N * years), rb = new Float32Array(N * years), ri = new Float32Array(N * years);
       for (let p = 0; p < N; p++) {
         if (method === "boot") {
           let t = 0;
           while (t < years) {
             const s0 = Math.floor(rnd() * nh);
-            for (let k = 0; k < BLOCK && t < years; k++, t++) { const j = (s0 + k) % nh; rs[p * years + t] = R.stock[j]; rb[p * years + t] = R.bond[j]; }
+            for (let k = 0; k < BLOCK && t < years; k++, t++) { const j = (s0 + k) % nh; rs[p * years + t] = ds.stock[j]; rb[p * years + t] = ds.bond[j]; ri[p * years + t] = ds.infl[j]; }
           }
         } else {
           for (let t = 0; t < years; t++) {
             const z1 = DS.randn(rnd), z2 = DS.randn(rnd);
             rs[p * years + t] = ms + ss * z1;
             rb[p * years + t] = mb + sb * (rho * z1 + Math.sqrt(1 - rho * rho) * z2);
+            ri[p * years + t] = ds.mi;
           }
         }
       }
-      return { rs, rb };
+      return { rs, rb, ri };
     }
 
-    // success share for a given initial spending level (no path storage)
-    function successRate(ret, years, W0, spend, share, fee) {
-      let ok = 0;
-      for (let p = 0; p < N; p++) {
-        let W = W0, alive = true;
-        for (let t = 0; t < years; t++) {
-          W = (W - spend) * (1 + share * ret.rs[p * years + t] + (1 - share) * ret.rb[p * years + t] - fee);
-          if (W <= 0) { alive = false; break; }
+    // One retirement path in real terms. Taxes (tax.mode): "none" | "real" (aktieindkomst on realised gains, tracked cost basis
+    // eroded by inflation = nominal gain) | "mtm" (lagerbeskatning: annual tax on the nominal gain, losses carried forward).
+    // Returns the ruin year (0 = survived); writes wealth to `wealth` if given and the lifetime tax to stepPath.tax.
+    function stepPath(ret, p, years, W0, spend, share, fee, tx, wealth, off) {
+      let V = W0, B = W0 * (1 - tx.g0), L = 0, ruin = 0, taxSum = 0;
+      if (wealth) wealth[off] = V;
+      for (let t = 0; t < years; t++) {
+        const i = p * years + t, pi = ret.ri[i];
+        let X = spend;
+        if (tx.mode === "real") {
+          const g = V > 0 ? Math.max(0, 1 - B / V) : 0;
+          X = spend / (1 - tx.lo * g);
+          if (g * X > tx.thr) X = (spend - (tx.hi - tx.lo) * tx.thr) / (1 - tx.hi * g);
+          taxSum += X - spend;
         }
-        if (alive) ok++;
+        if (X >= V) { ruin = t + 1; V = 0; if (wealth) for (let u = t + 1; u <= years; u++) wealth[off + u] = 0; break; }
+        if (tx.mode === "real") B -= B * (X / V);
+        V -= X;
+        const rr = share * ret.rs[i] + (1 - share) * ret.rb[i] - fee;
+        if (tx.mode === "mtm") {
+          const gain = V * ((1 + rr) * (1 + pi) - 1);
+          let tax = 0;
+          if (gain > 0) { const use = Math.max(0, gain - L); L = Math.max(0, L - gain); tax = tx.mtm * use; } else L -= gain;
+          V = V * (1 + rr) - tax / (1 + pi); taxSum += tax / (1 + pi); L /= 1 + pi;
+        } else { V *= 1 + rr; if (tx.mode === "real") B /= 1 + pi; }
+        if (V <= 0) { ruin = t + 1; V = 0; if (wealth) for (let u = t + 1; u <= years; u++) wealth[off + u] = 0; break; }
+        if (wealth) wealth[off + t + 1] = V;
       }
+      stepPath.tax = taxSum;
+      return ruin;
+    }
+    const taxArg = (mode, W0) => ({ mode, lo: +$("t1").value / 100, hi: +$("t2").value / 100, thr: +$("thr").value / W0, g0: +$("g0").value / 100, mtm: +$("tm").value / 100 });
+
+    // success share for a given initial spending level (no path storage); W0 normalised by the caller
+    function successRate(ret, years, W0, spend, share, fee, tx) {
+      let ok = 0;
+      for (let p = 0; p < N; p++) if (!stepPath(ret, p, years, W0, spend, share, fee, tx, null, 0)) ok++;
       return ok / N;
     }
-    function safeRate(ret, years, share, fee) {
+    function safeRate(ret, years, share, fee, mode) {
+      const tx = taxArg(mode, +$("pf").value);
       let lo = 0, hi = 0.15;
-      for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; successRate(ret, years, 1, mid, share, fee) >= 0.95 ? (lo = mid) : (hi = mid); }
+      for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; successRate(ret, years, 1, mid, share, fee, tx) >= 0.95 ? (lo = mid) : (hi = mid); }
       return lo;
     }
     const pct = (sorted, q) => sorted[Math.min(sorted.length - 1, Math.floor(q * (sorted.length - 1)))];
@@ -139,19 +194,16 @@
 
     function run() {
       const W0 = +$("pf").value, spend = +$("sp").value, years = +$("yr").value, share = +$("st").value / 100, fee = +$("fee").value / 100, method = $("meth").value;
-      const ret = drawReturns(method, years);
+      const ccy = $("ccy").value, mode = $("tax").value, tx = taxArg(mode, 1);  // absolute threshold
+      document.querySelectorAll(".tx-real").forEach((e) => (e.style.display = mode === "real" ? "" : "none"));
+      document.querySelectorAll(".tx-mtm").forEach((e) => (e.style.display = mode === "mtm" ? "" : "none"));
+      const ret = drawReturns(method, years, DATA[ccy]);
+      const txRel = taxArg(mode, W0);  // threshold relative to the portfolio: used where W0 is normalised to 1
       const wealth = new Float32Array(N * (years + 1)); // path-major
-      const end = new Float64Array(N), ruinYear = [];
+      const end = new Float64Array(N), ruinYear = [], taxes = new Float64Array(N);
       for (let p = 0; p < N; p++) {
-        let W = W0, ruined = 0; wealth[p * (years + 1)] = W;
-        for (let t = 0; t < years; t++) {
-          if (!ruined) {
-            W = (W - spend) * (1 + share * ret.rs[p * years + t] + (1 - share) * ret.rb[p * years + t] - fee);
-            if (W <= 0) { W = 0; ruined = t + 1; }
-          }
-          wealth[p * (years + 1) + t + 1] = W;
-        }
-        end[p] = W; if (ruined) ruinYear.push(ruined);
+        const ry = stepPath(ret, p, years, W0, spend, share, fee, tx, wealth, p * (years + 1));
+        end[p] = wealth[p * (years + 1) + years]; taxes[p] = stepPath.tax; if (ry) ruinYear.push(ry);
       }
       const success = 1 - ruinYear.length / N;
       const endSorted = Array.from(end).sort((a, b) => a - b);
@@ -159,9 +211,12 @@
       $("k1n").textContent = `${ruinYear.length.toLocaleString("en-US")} of ${N.toLocaleString("en-US")} paths run out`;
       $("k2").textContent = DS.fmt.kr(pct(endSorted, .5));
       $("k3").textContent = DS.fmt.kr(pct(endSorted, .1));
-      const swr = safeRate(ret, years, share, fee);
+      const swr = safeRate(ret, years, share, fee, mode);
       $("k4").textContent = DS.fmt.pct(swr, 2);
-      $("k4n").textContent = `= ${DS.fmt.kr(swr * W0)} per year on your portfolio (you: ${DS.fmt.pct(spend / W0, 2)})`;
+      $("k4n").textContent = `= ${DS.fmt.kr(swr * W0)} per year after tax (you: ${DS.fmt.pct(spend / W0, 2)})`;
+      const ts = Array.from(taxes).sort((a, b) => a - b);
+      $("k5").textContent = mode === "none" ? "–" : DS.fmt.kr(pct(ts, .5));
+      $("k5n").textContent = mode === "none" ? "no tax selected" : `median path, today's money; ${DS.fmt.pct(pct(ts, .5) / (spend * years), 1)} of total spending`;
 
       // percentiles by year
       const qs = [.05, .25, .5, .75, .95], bands = qs.map(() => []);
@@ -175,9 +230,18 @@
 
       // success-vs-rate curve (simulated)
       const rates = S.curve.map((d) => d.rate);
-      const simCurve = rates.map((r) => successRate(ret, years, 1, r, share, fee));
+      const simCurve = rates.map((r) => successRate(ret, years, 1, r, share, fee, txRel));
 
-      draw({ share, fee, xs, bands, endSorted, ruinYear, years, W0, spend, rates, simCurve, success, method });
+      // Danish comparison: same settings, four combinations of currency and tax
+      const retU = drawReturns(method, years, DATA.usd77), retD = ccy === "dkk" ? ret : drawReturns(method, years, DATA.dkk);
+      const comp = [
+        { name: "US dollars (1977-2024), no tax", v: safeRate(retU, years, share, fee, "none") },
+        { name: "DKK, no tax", v: safeRate(retD, years, share, fee, "none") },
+        { name: "DKK, aktieindkomst on realised gains", v: safeRate(retD, years, share, fee, "real") },
+        { name: `DKK, lagerbeskatning ${$("tm").value} %`, v: safeRate(retD, years, share, fee, "mtm") },
+      ];
+
+      draw({ share, fee, xs, bands, endSorted, ruinYear, years, W0, spend, rates, simCurve, success, method, ccy, mode, comp });
     }
 
     let last = null;
@@ -229,7 +293,9 @@
       Plotly.react("c-swr", [
         { x: hx, y: S.curve.map((x) => x.success), mode: "lines+markers", name: "Real history: 60/40, 30 y, 126 start years", line: { color: DS.series(0), width: 2 }, marker: { size: 8 },
           hovertemplate: "Withdrawal %{x:.2f}%<br>Historical success %{y:.0%}<extra></extra>" },
-        { x: d.rates.map((r) => r * 100), y: d.simCurve, mode: "lines+markers", name: `Simulated: ${d.years} y, ${Math.round(d.share*100)}/${100-Math.round(d.share*100)}, ${d.method === "boot" ? "bootstrap" : "normal"}, ${(d.fee*100).toFixed(2)} % fees`, line: { color: DS.series(1), width: 2, dash: "dash" }, marker: { size: 8, symbol: "diamond" },
+        ...(d.ccy === "dkk" ? [{ x: hx, y: RD.curve30.map((x) => x.success), mode: "lines+markers", name: `Real history in DKK: 60/40, 30 y, ${RD.n_windows} start years 1977-95`, line: { color: DS.series(2), width: 2 }, marker: { size: 8, symbol: "square" },
+          hovertemplate: "Withdrawal %{x:.2f}%<br>Historical success (DKK) %{y:.0%}<extra></extra>" }] : []),
+        { x: d.rates.map((r) => r * 100), y: d.simCurve, mode: "lines+markers", name: `Simulated: ${d.ccy === "dkk" ? "DKK" : "USD"}, ${{ none: "no tax", real: "aktieindkomst", mtm: "lagerbeskatning" }[d.mode]}, ${d.years} y, ${Math.round(d.share*100)}/${100-Math.round(d.share*100)}, ${d.method === "boot" ? "bootstrap" : "normal"}, ${(d.fee*100).toFixed(2)} % fees`, line: { color: DS.series(1), width: 2, dash: "dash" }, marker: { size: 8, symbol: "diamond" },
           hovertemplate: "Withdrawal %{x:.2f}%<br>Simulated success %{y:.0%}<extra></extra>" },
       ], DS.layout({ xaxis: { title: "Initial withdrawal rate (% of starting portfolio)", ticksuffix: "%", range: [1.9, 7.1] }, yaxis: { title: "Share of retirements that survive", tickformat: ".0%", range: [0, 1.04] },
         shapes: [
@@ -239,6 +305,16 @@
           { xref: "paper", x: 1, y: .95, yanchor: "bottom", xanchor: "right", text: "95 % threshold", showarrow: false, font: { color: c.text2, size: 11 } },
           { x: cur, y: .06, text: "you: " + cur.toFixed(2) + " %", showarrow: false, xanchor: "left", xshift: 4, font: { color: c.text, size: 11 } }] }), DS.config);
 
+      // Danish comparison
+      const cm = d.comp, base = cm[0].v;
+      Plotly.react("c-dk", [{ type: "bar", x: cm.map((x) => x.name), y: cm.map((x) => x.v * 100), marker: { color: cm.map((_, i) => DS.series(i)) }, text: cm.map((x) => (x.v * 100).toFixed(2) + " %"), textposition: "outside", cliponaxis: false,
+        customdata: cm.map((x) => x.v * d.W0), hovertemplate: "%{x}<br>Safe rate %{y:.2f} % = %{customdata:,.0f} kr./year after tax<extra></extra>" }],
+        DS.layout({ xaxis: { title: "" }, yaxis: { title: "Safe withdrawal rate, after tax (% of starting portfolio)", ticksuffix: "%", rangemode: "tozero" }, showlegend: false, bargap: .45, margin: { t: 30 } }), DS.config);
+      const dTax = cm[2].v - cm[1].v, dFx = cm[1].v - cm[0].v, dM = cm[3].v - cm[1].v;
+      $("h-dk").textContent = `Aktieindkomst cuts the safe withdrawal rate by ${(Math.abs(dTax) * 100).toFixed(2)} pp, and the krone changes it by ${(dFx * 100 >= 0 ? "+" : "-")}${Math.abs(dFx * 100).toFixed(2)} pp`;
+      $("s-dk").textContent = `Highest after-tax spending with at least 95 % success (% of a ${DS.fmt.kr(d.W0)} portfolio), ${d.years} years, ${Math.round(d.share * 100)}/${100 - Math.round(d.share * 100)} stocks/bonds, ${d.method === "boot" ? "bootstrap" : "normal"}, ${(d.fee * 100).toFixed(2)} % fees. The first two bars use the same 1977-2024 years, so the gap is purely USD/DKK and Danish vs US inflation; tax rates are 2025 assumptions you can edit above.`;
+      $("ins-dk").innerHTML = `<strong>Tax matters, but how it is levied matters too.</strong> With these settings, taxing realised gains at 27/42 % moves the safe rate from ${(cm[1].v * 100).toFixed(2)} % to ${(cm[2].v * 100).toFixed(2)} %, while annual mark-to-market at ${$("tm").value} % gives ${(cm[3].v * 100).toFixed(2)} %. Realisation lets you defer tax and only pay on the gain share of what you sell; lagerbeskatning taxes unrealised gains every year but the rate can be much lower (aktiesparekonto).`;
+      DS.table($("t-dk"), ["Scenario", "Safe rate (95 %)", "After-tax spending per year", "Change vs US dollars, no tax"], cm.map((x) => [x.name, (x.v * 100).toFixed(2) + " %", DS.fmt.kr(x.v * d.W0), ((x.v - base) * 100 >= 0 ? "+" : "") + ((x.v - base) * 100).toFixed(2) + " pp"]));
       DS.table($("t-fan"), ["Year", "5th", "25th", "Median", "75th", "95th"],
         d.xs.filter((_, i) => i % 5 === 0 || i === d.years).map((t) => [t, ...d.bands.map((b) => DS.fmt.kr(b[t]))]));
       DS.table($("t-swr"), ["Withdrawal rate", "Historical success (Python)", "Simulated success (your settings)"],
@@ -250,7 +326,8 @@
     DS.bind("yr", run, (v) => v + " years");
     DS.bind("st", run, (v) => v + " / " + (100 - v) + " stocks / bonds");
     DS.bind("fee", run, (v) => (+v).toFixed(2) + " %");
-    $("meth").addEventListener("input", run);
+    DS.bind("t1", run, (v) => v + " %"); DS.bind("t2", run, (v) => v + " %"); DS.bind("thr", run, (v) => DS.fmt.kr(+v)); DS.bind("g0", run, (v) => v + " %"); DS.bind("tm", run, (v) => v + " %");
+    ["meth", "ccy", "tax"].forEach((id) => $(id).addEventListener("input", run));
     run();
   })();
   </script>

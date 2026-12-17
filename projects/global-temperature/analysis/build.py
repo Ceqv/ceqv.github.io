@@ -90,5 +90,47 @@ for src, g in monthly.groupby("Source"):
     )
     print(src, last, "rate1970/dec", out["sources"][src]["stats"], "arima", (p_, 1, q_))
 
+
+# ---------------- Denmark vs global (DMI climateData countryValue, mean_temp, annual) ----------------
+# The DMI open-data API serves the national mean only from 1991/92 (monthly from 1991-02); the long national series back to 1874 is NOT in the API,
+# so the comparison runs on 1992..last full year. Anomalies on a common baseline (1992-2020, the longest window both series share).
+import json as _j
+DMI = "https://opendataapi.dmi.dk/v2/climateData/collections/countryValue/items?parameterId=mean_temp&limit=3000&timeResolution="
+def dmi(res):
+    p = CACHE / f"dmi_{res}.json"
+    if not p.exists(): p.write_bytes(urllib.request.urlopen(DMI + res, timeout=60).read())
+    f = _j.loads(p.read_text())["features"]
+    return pd.Series({pd.Timestamp(x["properties"]["from"][:10]): x["properties"]["value"] for x in f}).sort_index()
+dk_y, dk_m = dmi("year"), dmi("month")
+dk_ann = pd.Series(dk_y.values, index=dk_y.index.year)
+cnt_m = dk_m.groupby(dk_m.index.year).count()
+dk_ann = dk_ann[dk_ann.index.isin(cnt_m[cnt_m == 12].index)]          # complete calendar years only (drops partial current year)
+chk = dk_m.groupby(dk_m.index.year).mean().reindex(dk_ann.index)
+print("DMI annual vs mean of monthly, max abs diff", float((chk - dk_ann).abs().max()))
+g = out["sources"]["GISTEMP"]; gy = pd.Series(g["annual"]["vals"], index=g["annual"]["years"])
+yrs = np.array([y for y in dk_ann.index if y in gy.index]); B0, B1 = 1992, 2020
+dk = dk_ann.loc[yrs].values.astype(float); gl = gy.loc[yrs].values.astype(float)
+dk_a = dk - dk[(yrs >= B0) & (yrs <= B1)].mean(); gl_a = gl - gl[(yrs >= B0) & (yrs <= B1)].mean()
+def slope(y, x=yrs):
+    f = sm.OLS(y, sm.add_constant(x - x.mean())).fit(cov_type="HAC", cov_kwds={"maxlags": 3}); lo, hi = f.conf_int()[1]; return float(f.params[1] * 10), float(lo * 10), float(hi * 10)
+sd, sg = slope(dk_a), slope(gl_a)
+rng = np.random.default_rng(1); n = len(yrs); L = 4; ratios = []; diffs = []
+for _ in range(5000):                                                   # moving-block bootstrap of years (pairs kept together)
+    idx = np.concatenate([np.arange(s0, s0 + L) % n for s0 in rng.integers(0, n, n // L + 1)])[:n]
+    x = yrs[idx].astype(float)
+    if np.ptp(x) == 0: continue
+    bd = np.polyfit(x, dk_a[idx], 1)[0]; bg = np.polyfit(x, gl_a[idx], 1)[0]
+    ratios.append(bd / bg if bg > 0.02 else np.nan); diffs.append((bd - bg) * 10)
+ratios = np.array(ratios); rlo, rhi = np.nanpercentile(ratios, [2.5, 97.5]); dlo, dhi = np.percentile(diffs, [2.5, 97.5])
+# also compare on a trailing 25-year window and the interannual correlation of detrended values
+corr = float(np.corrcoef(sm.OLS(dk_a, sm.add_constant(yrs)).fit().resid, sm.OLS(gl_a, sm.add_constant(yrs)).fit().resid)[0, 1])
+out["denmark"] = dict(source="DMI open data, climateData/countryValue, parameterId=mean_temp, timeResolution=year", baseline=f"{B0}-{B1}", first_year=int(yrs[0]), last_year=int(yrs[-1]),
+    years=[int(v) for v in yrs], dk=r(dk_a, 3), glob=r(gl_a, 3), dk_abs=r(dk, 1),
+    dk_rate=dict(zip(("rate", "lo", "hi"), map(lambda v: round(v, 3), sd))), glob_rate=dict(zip(("rate", "lo", "hi"), map(lambda v: round(v, 3), sg))),
+    ratio=round(sd[0] / sg[0], 2), ratio_lo=round(float(rlo), 2), ratio_hi=round(float(rhi), 2), diff_lo=round(float(dlo), 3), diff_hi=round(float(dhi), 3), boot_share_dk_faster=round(float(np.mean(np.array(diffs) > 0)), 3),
+    detrended_corr=round(corr, 2), n=int(n),
+    dk_stripe_ref=round(float(dk[(yrs >= B0) & (yrs <= B1)].mean()), 2))
+print(out["denmark"]["dk_rate"], out["denmark"]["glob_rate"], out["denmark"]["ratio"], rlo, rhi, "P(dk faster)", out["denmark"]["boot_share_dk_faster"], "corr", corr)
+
 OUT.write_text(json.dumps(out, separators=(",", ":")))
 print("wrote", OUT, OUT.stat().st_size // 1024, "KB")

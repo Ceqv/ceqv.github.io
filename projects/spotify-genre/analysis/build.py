@@ -63,12 +63,27 @@ for c in FEATS:
     tr[c] = {gn: [[int(r.decade), round(float(r["mean"]), 4), int(r["count"])] for _, r in g[g.playlist_genre == gn].iterrows() if r["count"] >= 30] for gn in GENRES}
 counts = {g: int((df.playlist_genre == g).sum()) for g in GENRES}
 
+
+# --- Nearest-song finder: compact random sample of 8000 songs with standardized features (same scaler as the
+# logistic regression, so the browser can put the slider settings in the same space), 2-D PCA for the map.
+from sklearn.decomposition import PCA
+ns = df.sample(8000, random_state=3).reset_index(drop=True)
+Zs = (ns[FEATS].astype(float).values - sc.mean_) / sc.scale_
+pca = PCA(2, random_state=0).fit(Zs); P = pca.transform(Zs)
+clean = lambda t: str(t).replace("\n", " ").strip()[:48]
+songs = dict(feats=FEATS, z=[[round(float(v), 2) for v in r] for r in Zs],
+             px=[round(float(v), 2) for v in P[:, 0]], py=[round(float(v), 2) for v in P[:, 1]],
+             g=[GENRES.index(g) for g in ns["playlist_genre"]], sub=[clean(t) for t in ns["playlist_subgenre"]],
+             title=[clean(t) for t in ns["track_name"]], artist=[clean(t) for t in ns["track_artist"]],
+             year=[int(y) if y == y else 0 for y in pd.to_numeric(ns["track_album_release_date"].str[:4], errors="coerce")],
+             pca_var=[round(float(v), 3) for v in pca.explained_variance_ratio_],
+             pca_load=pca.components_.round(2).tolist(), n_sample=len(ns))
 q = X.quantile([.01, .5, .99])
 out = dict(genres=GENRES, features=FEATS, n_raw=len(raw), n=len(df), n_train=len(Xtr), n_test=len(Xte), counts=counts, baseline=base,
            models=res, importance=importance,
            lr=dict(coef=lr.coef_.round(4).tolist(), intercept=lr.intercept_.round(4).tolist(), mean=sc.mean_.round(5).tolist(), scale=sc.scale_.round(5).tolist()),
            feat_range={c: [float(q.loc[.01, c]), float(q.loc[.5, c]), float(q.loc[.99, c])] for c in FEATS},
-           profile=prof.round(3).values.tolist(), samples=samp_rows, box=box, trend=tr)
+           profile=prof.round(3).values.tolist(), songs=songs, samples=samp_rows, box=box, trend=tr)
 (HERE.parent / "data").mkdir(exist_ok=True)
 (HERE.parent / "data" / "spotify.json").write_text(json.dumps(out, separators=(",", ":")))
 print({k: round(abs(v), 3) for k, v in zip(FEATS, np.abs(lr.coef_).mean(0))})

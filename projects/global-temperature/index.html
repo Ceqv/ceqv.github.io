@@ -21,7 +21,7 @@
     <section class="hero">
       <div class="kicker">Free choice · <span class="badge real">Real data</span></div>
       <h1>How fast is the planet warming, and when does it cross 1.5 °C?</h1>
-      <p class="lede">Since 1970 global surface temperature has risen about 0.20 °C per decade in both NASA and NOAA records, roughly six times the pace of 1880–1970. Pick a source, a baseline and a model, and see how much the 1.5 °C crossing date depends on the modelling choice.</p>
+      <p class="lede">Since 1970 global surface temperature has risen about 0.20 °C per decade in both NASA and NOAA records, roughly six times the pace of 1880–1970. Pick a source, a baseline and a model, and see how much the 1.5 °C crossing date depends on the modelling choice. New: Denmark has warmed about <b id="lede-ratio">1.7</b> times as fast as the globe since 1992 (DMI data), though with a wide interval.</p>
     </section>
 
     <div class="controls">
@@ -70,7 +70,28 @@
       </div>
     </div>
 
+    <div class="grid cols-4" style="margin-top:16px">
+      <div class="kpi"><div class="label">Denmark warming, 1992–<span class="dkl"></span></div><div class="value" id="d1">–</div><div class="note" id="d1n"></div></div>
+      <div class="kpi"><div class="label">Global warming, same years</div><div class="value" id="d2">–</div><div class="note" id="d2n"></div></div>
+      <div class="kpi"><div class="label">Ratio Denmark / global</div><div class="value" id="d3">–</div><div class="note" id="d3n"></div></div>
+      <div class="kpi"><div class="label">Bootstrap: Denmark faster</div><div class="value" id="d4">–</div><div class="note" id="d4n"></div></div>
+    </div>
+    <div class="grid cols-2" style="margin-top:16px">
+      <div class="card span-2">
+        <h2 id="t7">Denmark warms faster than the globe, but its years swing far more</h2>
+        <div class="sub" id="s7">Annual mean temperature anomaly, °C, relative to 1992–2020 for both series. Denmark: DMI national mean (climateData countryValue); global: NASA GISTEMP.</div>
+        <div id="dkline" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="dktable"></div></details>
+      </div>
+      <div class="card span-2">
+        <h2>The global stripes drift steadily red; Denmark's swing between cold and hot years</h2>
+        <div class="sub">One stripe per year, same colour scale for both rows (anomaly vs 1992–2020, °C). The Danish record available from the DMI API starts in 1992, so this panel is shorter than the global stripes above.</div>
+        <div id="dkstripes" class="chart" style="height:210px"></div>
+      </div>
+    </div>
+
     <section class="card" style="margin-top:16px">
+      <div class="insight"><b>Denmark vs the globe.</b> <span id="ins-dk"></span></div>
       <div class="insight"><b>Break in trend.</b> A single straight line gives ~0.07–0.08 °C/decade over the full record; a hinge at 1970 gives ~0.03 before and ~0.19 after, and a grid search for the best break lands in the mid-1970s.</div>
       <div class="insight"><b>Models disagree about the future, not the present.</b> Linear extrapolation crosses 1.5 °C decades later than the piecewise or ARIMA models; the choice of model matters more than the choice of dataset.</div>
       <div class="insight"><b>Baseline matters.</b> The same year can read +0.8 or +1.5 °C depending on the reference period. Only the 1850–1900 option approximates the Paris Agreement's pre-industrial reference.</div>
@@ -81,6 +102,7 @@
       <p><b>Data:</b> <a href="https://github.com/datasets/global-temp">datasets/global-temp</a> (monthly and annual CSV), which republishes <a href="https://data.giss.nasa.gov/gistemp/">NASA GISS GISTEMP</a> (1880–, native baseline 1951–1980) and <a href="https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/">NOAA Climate at a Glance (GCAG)</a> (1850–, native baseline is a 20th-century mean). Annual values are recomputed from monthly data using complete calendar years only (the current, partial year is excluded).</p>
       <p><b>Models</b> (Python, statsmodels; see <code>analysis/build.py</code>): STL (robust, period 12) on monthly anomalies; OLS linear trend and a continuous piecewise-linear trend with a hinge at 1970 (Newey–West HAC confidence intervals, since annual anomalies are autocorrelated); ARIMA(p,1,q) with drift, order chosen by AIC. The 1.5 °C crossing is the first year in which the model's <i>mean</i> forecast reaches 1.5 °C above the chosen baseline.</p>
       <p><b>Baseline caveat:</b> changing the baseline subtracts the mean annual anomaly over the reference period. The 1850–1900 option uses 1850–1900 for GCAG but only 1880–1900 for GISTEMP (record starts 1880) and is an approximation of "pre-industrial": the official estimate of the offset differs by dataset and method. A single-year excursion above 1.5 °C is not the same as the long-term warming level crossing 1.5 °C.</p>
+      <p><b>Denmark:</b> annual national mean temperature from <a href="https://opendataapi.dmi.dk/">DMI open data</a> (climateData / countryValue / mean_temp, annual). The API only serves 1991 (monthly) / 1992 (annual) onwards, so the long national series back to 1874 is not used and a "since 1970" comparison is impossible; both series are compared over the same years with anomalies on the 1992–2020 mean. Warming rates are OLS slopes with Newey-West 95% intervals; the ratio and the probability that Denmark warms faster come from a moving-block bootstrap (blocks of 4 years, years paired, 5,000 resamples). With 34 years, the trend, and especially the ratio, is uncertain, and one country's internal variability (circulation, e.g. NAO) is large compared with a global mean. The partial current year is excluded. Annual DMI values differ by up to 0.25 °C from the plain mean of the 12 monthly values (weighting/rounding), so I used the annual values as published.</p>
       <p><b>Caveats:</b> ARIMA intervals widen quickly and reflect statistical, not physical, uncertainty; none of the models include emissions scenarios, volcanic or ENSO drivers. Treat forecasts as extrapolation, not projection.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
@@ -110,6 +132,7 @@
       let cross = null; for (let i = 0; i < fullMean.length; i++) if (fullMean[i] >= 1.5) { cross = d.forecast_years[i]; break; }
       return { d, yrs, adj, sm, off, label, M, nF, fy: d.forecast_years.slice(0, Math.max(nF, 0)), fc: { mean: fc(M.mean), lo80: fc(M.lo80), hi80: fc(M.hi80), lo95: fc(M.lo95), hi95: fc(M.hi95) }, cross };
     }
+    const DK = (await DS.loadJSON("data/temp.json")).denmark;
     const MN = { linear: "Linear", piecewise: "Piecewise", arima: "ARIMA" };
     const f2 = (x) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(2);
 
@@ -183,6 +206,23 @@
       Plotly.react("cnt", [{ type: "bar", x: dk.map(k => k + "s"), y: dk.map(k => cnt[k] / tot[k]), marker: { color: s2 }, customdata: dk.map(k => [cnt[k], tot[k]]), text: dk.map(k => cnt[k] ? `${cnt[k]}/${tot[k]}` : ""), textposition: "outside", cliponaxis: false, hovertemplate: "%{x}: %{customdata[0]} of %{customdata[1]} years (%{y:.0%})<extra></extra>" }],
         DS.layout({ yaxis: { title: "Share of years above X", tickformat: ".0%", range: [0, 1.12] }, showlegend: false, xaxis: { type: "category", tickangle: -45 } }), DS.config);
     }
+    function renderDK() {
+      const col = DS.colors(), s1 = DS.series(0), s2 = DS.series(1), pc = (a) => `${a.rate >= 0 ? "+" : "−"}${Math.abs(a.rate).toFixed(2)}`;
+      document.querySelectorAll(".dkl").forEach(e => e.textContent = DK.last_year);
+      const f = (a) => `${a.rate.toFixed(2)} °C/decade`, ci = (a) => `95% CI ${a.lo.toFixed(2)} to ${a.hi.toFixed(2)}`;
+      d1.textContent = "+" + f(DK.dk_rate); d1n.textContent = ci(DK.dk_rate) + " (HAC)"; d2.textContent = "+" + f(DK.glob_rate); d2n.textContent = ci(DK.glob_rate) + " (HAC)";
+      d3.textContent = DK.ratio.toFixed(1) + "×"; d3n.textContent = `95% bootstrap interval ${DK.ratio_lo.toFixed(1)}× to ${DK.ratio_hi.toFixed(1)}×`;
+      d4.textContent = (DK.boot_share_dk_faster * 100).toFixed(0) + "%"; d4n.textContent = `of ${5000} block-bootstrap resamples; slope difference CI ${DK.diff_lo.toFixed(2)} to ${DK.diff_hi.toFixed(2)} °C/decade`;
+      document.getElementById("lede-ratio").textContent = DK.ratio.toFixed(1);
+      document.getElementById("ins-dk").textContent = `Since 1992 Denmark has warmed ${f(DK.dk_rate)} against ${f(DK.glob_rate)} for the globe (ratio ${DK.ratio.toFixed(1)}, bootstrap interval ${DK.ratio_lo.toFixed(1)} to ${DK.ratio_hi.toFixed(1)}), in line with land and high-latitude regions warming faster than the global mean. But the Danish interval is wide (n = ${DK.n} years), the difference is only just distinguishable from zero, and year-to-year wiggles hardly correlate with the global ones (detrended r = ${DK.detrended_corr.toFixed(2)}). The 1874-based national series is not available through the API, so this says nothing about warming before 1992.`;
+      Plotly.react("dkline", [["Denmark (DMI)", DK.dk, s1], ["Global (GISTEMP)", DK.glob, s2]].map(([nm, y, c]) => ({ x: DK.years, y, mode: "lines+markers", name: nm, line: { color: c, width: 2 }, marker: { size: 8, color: c }, hovertemplate: "%{x}: %{y:+.2f} °C<extra>" + nm + "</extra>" })),
+        DS.layout({ yaxis: { title: "Anomaly vs 1992–2020 (°C)", zeroline: true }, xaxis: { title: "Year", dtick: 4 }, legend: { orientation: "h", y: 1.1 } }), DS.config);
+      const m = Math.max(...DK.dk.map(Math.abs), ...DK.glob.map(Math.abs));
+      Plotly.react("dkstripes", [{ type: "heatmap", x: DK.years, y: ["Global", "Denmark"], z: [DK.glob, DK.dk], zmin: -m, zmax: m, showscale: false, xgap: 0, ygap: 3, colorscale: [[0, col.div[2]], [0.5, col.div[1]], [1, col.div[0]]],
+        hovertemplate: "%{y} %{x}: %{z:+.2f} °C vs 1992–2020<extra></extra>" }], DS.layout({ margin: { l: 70, r: 10, t: 4, b: 28 }, xaxis: { showgrid: false, dtick: 4 }, yaxis: { showgrid: false } }), DS.config);
+      DS.table(dktable, ["Year", "Denmark mean (°C)", "Denmark anomaly", "Global anomaly"], DK.years.map((y, i) => [y, DK.dk_abs[i].toFixed(1), DK.dk[i].toFixed(2), DK.glob[i].toFixed(2)]).reverse());
+    }
+    DS.onRender(renderDK);
     DS.onRender(renderAll);
     const wire = (id, key, fmt) => { const el = document.getElementById(id); const h = () => { S[key] = el.type === "range" ? +el.value : el.value; const o = document.getElementById(id + "-val"); if (o && fmt) o.textContent = fmt(el.value); renderAll(); }; el.addEventListener("input", h); const o = document.getElementById(id + "-val"); if (o && fmt) o.textContent = fmt(el.value); };
     wire("src", "src"); wire("base", "base"); wire("model", "model");

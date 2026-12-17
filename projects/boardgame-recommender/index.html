@@ -18,6 +18,11 @@
     .rec .simbar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
     .rec .shared { font-size: .78rem; margin-top: 6px; color: var(--text-secondary); }
     .tag { display: inline-block; background: var(--surface-1); border: 1px solid var(--border); border-radius: 99px; padding: 0 7px; margin: 2px 3px 0 0; font-size: .74rem; color: var(--text-primary); }
+    .blend-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 8px 0; align-items: end; }
+    .blend-picks input[type=text] { width: 100%; }
+    .tag.all { border-color: var(--accent); font-weight: 700; }
+    .rec .per { font-size: .76rem; color: var(--text-secondary); margin-top: 4px; }
+    .rec.static { cursor: default; }
     @media (max-width: 800px) { .grid.cols-4, .grid.cols-2 { grid-template-columns: 1fr; } .span-2 { grid-column: auto; } }
   </style>
 </head>
@@ -59,6 +64,21 @@
       <details class="table-view"><summary>Show data table</summary><div id="table-recs"></div></details>
     </div>
 
+    <div class="card" style="margin-top:16px" id="blend">
+      <h2 id="t-blend">Games like these</h2>
+      <div class="sub" id="s-blend">Pick 2 or 3 favourites: their taste vectors (48-dimension SVD of mechanics, categories, weight and era) are averaged and the nearest games to that blend are recommended.</div>
+      <div class="blend-picks">
+        <div class="control"><label for="bp0">Favourite 1</label><input type="text" id="bp0" list="games" autocomplete="off"></div>
+        <div class="control"><label for="bp1">Favourite 2</label><input type="text" id="bp1" list="games" autocomplete="off"></div>
+        <div class="control"><label for="bp2">Favourite 3 (optional)</label><input type="text" id="bp2" list="games" autocomplete="off"></div>
+        <div class="control"><label style="text-transform:none;letter-spacing:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="bx" checked> Hide editions, expansions and spin-offs of the picks</label></div>
+      </div>
+      <div id="blend-recs" class="recs"></div>
+      <div id="c-blend" class="chart" style="margin-top:12px"></div>
+      <details class="table-view"><summary>Show data table</summary><div id="table-blend"></div></details>
+      <div class="insight" id="ins4" style="margin-top:12px"></div>
+    </div>
+
     <div class="grid cols-2" style="margin-top:16px">
       <div class="card span-2">
         <h2 id="t-sc">Where the recommendations sit</h2>
@@ -92,6 +112,7 @@
       <h2>Method & data</h2>
       <p><b>Data.</b> <a href="https://github.com/rfordatascience/tidytuesday/tree/master/data/2022/2022-01-25">TidyTuesday 2022-01-25</a> (BoardGameGeek <code>details.csv</code> and <code>ratings.csv</code>, <span id="m-raw"></span> games). Real data. I keep games with at least 500 ratings and a publication year from 1950: <span id="m-n"></span> games.</p>
       <p><b>Recommender.</b> Mechanics and categories become a multi-hot matrix weighted with sublinear TF-IDF (rare tags count more), joined with scaled numeric features (log playtime, minimum age, average player count, year) at reduced weight. Cosine similarity of the combined vectors; the 10 nearest neighbours of each game are precomputed. Ratings are not used, so a recommendation is "similar", not "better". The filters in the controls are applied to those 10 neighbours, so strict filters can leave few results.</p>
+      <p><b>Blend of favourites.</b> The sparse tag + numeric matrix is reduced with TruncatedSVD to <span id="m-k"></span> dimensions (<span id="m-var"></span> of variance) and shipped to the browser as rounded unit vectors (about 0.6 MB). Your 2 or 3 favourites are averaged, renormalised, and every other game is ranked by cosine similarity to that blend. Picks and, optionally, their listed expansions, implementations (editions, reprints, spin-offs) and same-base-title games are excluded. Honest limit: the compressed vectors keep only part of the signal, with a top-10 overlap of just <span id="m-ov"></span> against the exact neighbours from the full matrix, so blends are looser than the single-game list above. Expansions are mostly not in the index at all (fewer than 500 ratings or not listed as games), so exclusion is best-effort.</p>
       <p><b>Rating model.</b> Ridge and HistGradientBoosting on playtime, age, players, year, counts of mechanics/categories and common tags; 5-fold CV R². Popularity (number of ratings) is excluded on purpose.</p>
       <p><b>Caveats.</b> Selection: games with 500+ ratings are the survivors, which inflates the average rating of older games. Importance shows association, not cause (more mechanics partly proxies for heavier, longer games). Expansions and reprints are included and often appear as each other's nearest neighbours. Ratings are a snapshot from the dataset (early 2022).</p>
     </section>
@@ -106,8 +127,9 @@
     const byLabel = new Map(GAMES.map((g) => [label(g), g]));
     document.getElementById("games").innerHTML = GAMES.map((g) => `<option value="${esc(label(g))}"></option>`).join("");
     const ng = GAMES.length;
-    document.getElementById("lede").innerHTML = `Pick a board game and get its ten closest relatives among <b>${DS.fmt.num(ng)}</b> BoardGameGeek titles, by mechanics, theme and weight. A rating model on the same features explains <b>${(D.cv.gboost*100).toFixed(0)}%</b> of the variation in BGG ratings, mostly through publication year, number of mechanics and playtime.`;
+    document.getElementById("lede").innerHTML = `Pick a board game, or blend two or three favourites, and get the closest relatives among <b>${DS.fmt.num(ng)}</b> BoardGameGeek titles, by mechanics, theme and weight. A rating model on the same features explains <b>${(D.cv.gboost*100).toFixed(0)}%</b> of the variation in BGG ratings, mostly through publication year, number of mechanics and playtime.`;
     document.getElementById("k-n").textContent = DS.fmt.num(ng); document.getElementById("k-nn").textContent = `of ${DS.fmt.num(D.n_raw)} games; 500+ ratings`;
+    document.getElementById("m-k").textContent = D.vec_dim; document.getElementById("m-var").textContent = (D.vec_var * 100).toFixed(0) + "%"; document.getElementById("m-ov").textContent = (D.vec_overlap * 100).toFixed(0) + "%";
     document.getElementById("m-raw").textContent = DS.fmt.num(D.n_raw); document.getElementById("m-n").textContent = DS.fmt.num(ng);
     document.getElementById("cv").textContent = `boosting ${D.cv.gboost.toFixed(2)}, ridge ${D.cv.ridge.toFixed(2)}`;
     const ps = document.getElementById("players");
@@ -194,6 +216,57 @@
         DS.layout({ xaxis: { title: "Permutation importance (R² drop)" }, margin: { l: 220, t: 30 }, showlegend: false,
           annotations: [{ x: 1, xref: "paper", y: 1.02, yref: "paper", xanchor: "right", yanchor: "bottom", showarrow: false, text: "blue = raises rating, orange = lowers it (ridge sign)", font: { color: c.text2, size: 11 } }] }), DS.config);
     });
+
+    // ---------- blend of 2-3 favourites ----------
+    const VEC = D.vec.map((r) => r.map((v) => v / 100)), KD = D.vec_dim;
+    const REL = GAMES.map(() => new Set());
+    D.exp.forEach(([i, l]) => l.forEach((j) => { REL[i].add(j); REL[j].add(i); }));
+    const bp = [0, 1, 2].map((k) => document.getElementById("bp" + k));
+    const defaults = ["Pandemic (2008)", "Terraforming Mars (2016)", ""];
+    bp.forEach((el, k) => { el.value = byLabel.has(defaults[k]) ? defaults[k] : ""; el.addEventListener("input", () => renderBlend()); });
+    document.getElementById("bx").addEventListener("change", () => renderBlend());
+    const baseName = (n) => n.toLowerCase().split(/[:\u2013(]| - /)[0].trim();
+    let blendRecs = [], blendPicks = [];
+    function renderBlend() {
+      blendPicks = bp.map((el) => byLabel.get(el.value)).filter(Boolean).filter((g, i, a) => a.indexOf(g) === i);
+      const box = document.getElementById("blend-recs");
+      if (blendPicks.length < 2) { blendRecs = []; box.innerHTML = `<p class="muted">Pick at least two different games above.</p>`; document.getElementById("t-blend").textContent = "Games like these"; document.getElementById("ins4").innerHTML = ""; document.getElementById("c-blend").innerHTML = ""; return; }
+      const m = new Array(KD).fill(0); blendPicks.forEach((g) => VEC[g.id].forEach((v, d) => m[d] += v));
+      const nm = Math.hypot(...m) || 1; for (let d = 0; d < KD; d++) m[d] /= nm;
+      const dot = (a, b) => { let s = 0; for (let d = 0; d < KD; d++) s += a[d] * b[d]; return s; };
+      const ex = new Set(blendPicks.map((g) => g.id)); const hide = document.getElementById("bx").checked; let nHidden = 0;
+      const bases = blendPicks.map((g) => baseName(g.name));
+      const sc = [];
+      for (let i = 0; i < ng; i++) {
+        if (ex.has(i)) continue;
+        if (hide && (blendPicks.some((g) => REL[g.id].has(i)) || bases.some((b) => b.length > 3 && baseName(GAMES[i].name) === b))) { nHidden++; continue; }
+        if (!filt(GAMES[i])) continue;
+        sc.push([i, dot(m, VEC[i])]);
+      }
+      sc.sort((a, b) => b[1] - a[1]);
+      blendRecs = sc.slice(0, 9).map(([i, s]) => ({ g: GAMES[i], s, per: blendPicks.map((p) => dot(VEC[p.id], VEC[i])) }));
+      const cnt = new Map(); blendPicks.forEach((p) => p.tags.forEach((t) => cnt.set(t, (cnt.get(t) || 0) + 1)));
+      const np = blendPicks.length;
+      document.getElementById("t-blend").textContent = `Blend of ${blendPicks.map((g) => g.name).join(" + ")}: ${blendRecs[0] ? blendRecs[0].g.name : "no match"} fits best`;
+      box.innerHTML = blendRecs.map((x, r) => {
+        const sh = x.g.tags.filter((t) => cnt.has(t)).sort((a, b) => cnt.get(b) - cnt.get(a));
+        return `<div class="rec static"><h3>${r + 1}. ${esc(x.g.name)}</h3><div class="meta">${x.g.year} · ★ ${x.g.avg.toFixed(2)} · ${x.g.minp === x.g.maxp ? x.g.minp : x.g.minp + "–" + x.g.maxp} players · ${x.g.time} min</div>
+          <div class="simbar"><i style="width:${Math.max(0, x.s * 100)}%"></i></div><div class="meta">${(x.s * 100).toFixed(0)}% match to the blend</div>
+          <div class="per">${blendPicks.map((p, k) => `${esc(p.name)} ${(x.per[k] * 100).toFixed(0)}%`).join(" · ")}</div>
+          <div class="shared">${sh.length ? "Shared: " + sh.slice(0, 7).map((t) => `<span class="tag${cnt.get(t) === np ? " all" : ""}" title="in ${cnt.get(t)} of ${np} picks">${esc(V[t].name)}</span>`).join("") + (sh.length > 7 ? ` +${sh.length - 7}` : "") : "No shared tags (close by size and era)"}</div></div>`;
+      }).join("") + (nHidden ? `<p class="muted" style="grid-column:1/-1">${nHidden} editions, spin-offs or variants of your picks were hidden.</p>` : "");
+      const allT = [...cnt].filter(([, c]) => c === np).map(([t]) => V[t].name);
+      document.getElementById("ins4").innerHTML = `<b>What the picks have in common.</b> ${allT.length ? `Tags shared by all ${np} favourites: ${allT.slice(0, 8).map(esc).join(", ")}${allT.length > 8 ? "…" : ""} (bold in the cards).` : `No mechanic or category is shared by all ${np} favourites, so the blend leans on weight, playtime and era.`} The top pick sits ${blendRecs[0] ? (blendRecs[0].s * 100).toFixed(0) + "% " : ""}close to the average of the picks, but the picks themselves may be only ${(dot(VEC[blendPicks[0].id], VEC[blendPicks[1].id]) * 100).toFixed(0)}% similar to each other, so a blend can land on games that neither pick resembles on its own.`;
+      DS.table(document.getElementById("table-blend"), ["#", "Game", "Year", "Rating", "Match to blend", ...blendPicks.map((p) => "vs " + esc(p.name))], blendRecs.map((x, r) => [r + 1, esc(x.g.name), x.g.year, x.g.avg.toFixed(2), (x.s * 100).toFixed(0) + "%", ...x.per.map((v) => (v * 100).toFixed(0) + "%")]));
+      drawBlend();
+    }
+    function drawBlend() {
+      if (!blendRecs.length) return; const c = DS.colors(), rv = blendRecs.slice().reverse();
+      Plotly.react("c-blend", blendPicks.map((p, k) => ({ type: "bar", orientation: "h", name: "Similarity to " + p.name, x: rv.map((x) => x.per[k] * 100), y: rv.map((x) => x.g.name), marker: { color: DS.series(k) }, hovertemplate: "<b>%{y}</b><br>" + esc(p.name) + ": %{x:.0f}%<extra></extra>" })),
+        DS.layout({ barmode: "group", bargap: .3, xaxis: { title: "Cosine similarity to each favourite (%)" }, margin: { l: 220, t: 30 }, legend: { y: 1.08 }, height: 60 + rv.length * blendPicks.length * 14 + 80 }), DS.config);
+    }
+    DS.onRender(drawBlend);
+    renderBlend();
     DS.table(document.getElementById("table-imp"), ["Feature", "Importance", "Ridge coef (std)"], D.importance.map((d) => [esc(d.name), d.imp.toFixed(3), d.ridge.toFixed(2)]));
 
     const top = D.importance;

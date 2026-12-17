@@ -31,6 +31,38 @@ def load() -> pd.DataFrame:
     return df
 
 
+def oos_backtest(d: pd.DataFrame, start_year: int = 1920) -> dict:
+    """Expanding-window out-of-sample backtest (Campbell-Thompson).
+
+    At each month t from `start_year`, fit fwd_h = a + b*ln(CAPE) using ONLY observations whose h-year
+    outcome was already known at t (origin index i with i + 12h <= t), predict for t, and compare with the
+    realized outcome. Benchmark: expanding historical mean of the same known outcomes.
+    R2_OS = 1 - SSE_model / SSE_benchmark  (positive = beats the historical mean).
+    """
+    year = d["Date"].dt.year + (d["Date"].dt.month - 1) / 12
+    lc = np.log(d["PE10"]).to_numpy()
+    out = {"t": [], "h": {}}
+    first = int(np.argmax(year.to_numpy() >= start_year))
+    out["t"] = [round(float(x), 3) for x in year.iloc[first:]]
+    for h in HORIZONS:
+        n, y = 12 * h, d[f"f{h}"].to_numpy()
+        pred, bench, real = [], [], []
+        for t in range(first, len(d)):
+            k = t - n + 1  # origins 0..t-n have realized outcomes by month t
+            x, yy = lc[:k], y[:k]
+            b = np.cov(x, yy, bias=True)[0, 1] / x.var()
+            a = yy.mean() - b * x.mean()
+            pred.append(a + b * lc[t]); bench.append(yy.mean()); real.append(y[t])
+        pred, bench, real = map(np.array, (pred, bench, real))
+        ok = ~np.isnan(real)
+        sse_m, sse_b = ((real - pred)[ok] ** 2).sum(), ((real - bench)[ok] ** 2).sum()
+        r2 = 1 - sse_m / sse_b
+        print(f"OOS h={h:>2}y  months={ok.sum()}  R2_OS={r2:+.3f}  RMSE model={np.sqrt(sse_m / ok.sum()):.4f} bench={np.sqrt(sse_b / ok.sum()):.4f}")
+        r = lambda v: [None if np.isnan(z) else round(float(z), 4) for z in v]
+        out["h"][str(h)] = {"pred": r(pred), "bench": r(bench), "real": r(real), "r2_os": round(float(r2), 4)}
+    return out
+
+
 def main():
     df = load()
     p, d = df["SP500"], df["Dividend"]
@@ -70,6 +102,7 @@ def main():
     for h in HORIZONS:
         rows[f"f{h}"] = [None if np.isnan(v) else round(float(v), 4) for v in d[f"f{h}"]]
     OUT.mkdir(exist_ok=True)
+    (OUT / "oos.json").write_text(json.dumps(oos_backtest(d), separators=(",", ":")))
     (OUT / "cape.json").write_text(json.dumps({"rows": rows, "models": models, "stats": stats, "horizons": HORIZONS}, separators=(",", ":")))
 
 

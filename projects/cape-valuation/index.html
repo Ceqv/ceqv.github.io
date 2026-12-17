@@ -25,7 +25,7 @@
     <section class="hero">
       <div class="kicker">Finance · <span class="badge real">Real data</span></div>
       <h1>Is the market expensive? CAPE vs the next 10 years</h1>
-      <p class="lede">The cyclically adjusted P/E (CAPE) explains about 25% of the variation in the next decade's real S&amp;P 500 return (and 37% over 15 years), but only 4% of next year's. At a CAPE of 38.3, higher than 98% of all months since 1881, the historical relationship implies a real return near 1% a year for the next decade, with a very wide uncertainty band.</p>
+      <p class="lede">Out of sample, the story is humbler: refitting each month on only the data known then, the 10-year CAPE model beats a plain historical-mean forecast by just 2% of squared error (R²<sub>OS</sub> +0.02, vs 0.25 in-sample). The cyclically adjusted P/E (CAPE) explains about 25% of the variation in the next decade's real S&amp;P 500 return (and 37% over 15 years), but only 4% of next year's. At a CAPE of 38.3, higher than 98% of all months since 1881, the historical relationship implies a real return near 1% a year for the next decade, with a very wide uncertainty band.</p>
     </section>
 
     <div class="caveat"><strong>Not investment advice.</strong> This is a descriptive statistical exercise on overlapping historical windows. A valuation model is not a forecast, says nothing about timing, and can stay "wrong" for years. Do not make decisions based on this page.</div>
@@ -63,10 +63,39 @@
       </div>
     </div>
 
+    <div class="grid cols-2" style="margin-top:16px" id="oos">
+      <div class="card span-2">
+        <h2 id="t-oos">Out-of-sample, the valuation signal is much weaker than the in-sample fit suggests</h2>
+        <div class="sub" id="s-oos"></div>
+        <div class="controls" style="margin:6px 0 12px">
+          <div class="control"><label for="oos-from">Evaluate from year</label><input type="range" id="oos-from" min="1920" max="1990" step="5" value="1920"><span class="val" id="oos-from-val"></span></div>
+        </div>
+        <div class="grid cols-4" style="margin-bottom:12px">
+          <div class="kpi"><div class="label">Out-of-sample R² (R²<sub>OS</sub>)</div><div class="value" id="o-r2">–</div><div class="note" id="o-r2n"></div></div>
+          <div class="kpi"><div class="label">In-sample R²</div><div class="value" id="o-is">–</div><div class="note" id="o-isn"></div></div>
+          <div class="kpi"><div class="label">RMSE: model</div><div class="value" id="o-rm">–</div><div class="note" id="o-rmn"></div></div>
+          <div class="kpi"><div class="label">RMSE: historical mean</div><div class="value" id="o-rb">–</div><div class="note" id="o-rbn"></div></div>
+        </div>
+        <div id="c-oos" class="chart tall"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table-oos"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t-err">Forecast errors</h2>
+        <div class="sub">Distribution of realized minus predicted annualized real return, percentage points, model vs expanding historical mean.</div>
+        <div id="c-err" class="chart"></div>
+      </div>
+      <div class="card">
+        <h2 id="t-cum">When did the model beat the mean?</h2>
+        <div class="sub">Cumulative squared error of the historical mean minus that of the model, scaled by the mean's total. Rising = model ahead; falling = model behind.</div>
+        <div id="c-cum" class="chart"></div>
+      </div>
+    </div>
+
     <div class="card" style="margin-top:16px">
       <div class="insight"><strong>Insight 1.</strong> Over one year, valuation is almost noise (R² about 4%): markets have risen from high CAPE and fallen from low CAPE many times. Over 15 years, R² reaches 37%.</div>
       <div class="insight"><strong>Insight 2.</strong> The slope is negative at every horizon: each doubling of CAPE is associated with roughly 4.5 percentage points lower annualized real return over the next decade (full sample).</div>
       <div class="insight"><strong>Insight 3.</strong> The prediction interval is wide: even a model with R² of 0.25 leaves a standard deviation of about 4.4 percentage points a year in the residuals (95% interval for the next decade today: about -8% to +10% a year). Use the era filter to see how fragile the point estimate is.</div>
+      <div class="insight"><strong>Insight 4.</strong> The honest test: refitting every month using only outcomes already known then (from 1920), the 10-year model has R²<sub>OS</sub> of only about +0.02 against a simple historical-mean forecast, versus 0.25 in-sample. At 3 and 5 years it is slightly <em>worse</em> than the mean (-0.03, -0.10); only the 15-year horizon holds up (+0.25). The in-sample fit flatters, because decades of data (including the future) shaped the line.</div>
     </div>
 
     <section class="card method" style="margin-top:16px">
@@ -74,6 +103,7 @@
       <p><strong>Data:</strong> Robert Shiller's monthly S&amp;P 500 series (price, dividends, CPI, PE10) from <a href="https://github.com/datasets/s-and-p-500">datasets/s-and-p-500</a>. Real data. PE10 starts in 1881.</p>
       <p><strong>Forward return:</strong> annualized real total return over the next h years, with dividends reinvested (monthly return = (price + dividend/12) / previous price) deflated by CPI. The last 12h months have no forward value and are excluded; the most recent months lack a dividend and use the latest known one.</p>
       <p><strong>Model:</strong> OLS, forward return = a + b·ln(CAPE). The dashboard refits it in JS for the chosen horizon and start year. Prediction interval: 95%, ŷ ± 1.96·s·√(1 + 1/n + (x₀ − x̄)²/Sxx). Because overlapping windows are highly autocorrelated, the effective sample is much smaller than n, so standard errors are understated; <code>analysis/build.py</code> also reports Newey-West slope errors. R² is unaffected by overlap but is in-sample.</p>
+      <p><strong>Out-of-sample backtest:</strong> <code>analysis/build.py</code> (<code>oos_backtest</code>) walks forward month by month from 1920. At month t it fits OLS on ln(CAPE) using only origins whose h-year outcome had finished by t (origin index &le; t - 12h), predicts the h-year return starting at t, and stores the realized value (available once t + h years has passed). Benchmark = the expanding mean of the same known outcomes. R²<sub>OS</sub> = 1 - SSE<sub>model</sub>/SSE<sub>mean</sub> (Campbell and Thompson, 2008): positive means the valuation model beats just guessing the historical average. Overlapping windows make neighbouring errors strongly correlated, so there are far fewer independent forecasts than months, and R²<sub>OS</sub> near zero is not statistically distinguishable from small positive or negative values. Parameters and CAPE are not revised (Shiller's series is used as it stands), so real-time data issues are not modelled.</p>
       <p><strong>Caveats:</strong> structural change (accounting standards, buybacks, lower interest rates) may have shifted the "fair" CAPE upward; the era filter shows how the estimate moves. The latest CAPE is outside most of the data, so the model extrapolates. Colors group observations by the era in which the CAPE was measured. Not investment advice.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
@@ -170,6 +200,63 @@
         text: r2s.map((v) => (v === null ? "" : v.toFixed(2))), textposition: "outside", hovertemplate: "%{x}: R² %{y:.2f}<extra></extra>", cliponaxis: false }],
         DS.layout({ yaxis: { title: "R²", range: [0, Math.max(0.5, ...r2s.filter((v) => v !== null)) * 1.15] }, showlegend: false, bargap: 0.35 }), DS.config);
     }
+
+    // ---- Out-of-sample backtest ----
+    const O = await DS.loadJSON("data/oos.json");
+    let ost = null;
+    function oosUpdate() {
+      const h = +$("h").value, from = +$("oos-from").value, m = O.h[h];
+      $("oos-from-val").textContent = from;
+      const t = [], pr = [], be = [], re = [];
+      for (let i = 0; i < O.t.length; i++) if (O.t[i] >= from) { t.push(O.t[i]); pr.push(m.pred[i]); be.push(m.bench[i]); re.push(m.real[i]); }
+      const ok = re.map((v) => v !== null);
+      let sm = 0, sb = 0, n = 0, wins = 0; const cum = [], em = [], eb = []; let run = 0;
+      for (let i = 0; i < t.length; i++) {
+        if (!ok[i]) { cum.push(null); continue; }
+        const a = re[i] - pr[i], b = re[i] - be[i];
+        sm += a * a; sb += b * b; n++; if (Math.abs(a) < Math.abs(b)) wins++;
+        em.push(a * 100); eb.push(b * 100); cum.push(sb > 0 ? { sm, sb } : null);
+      }
+      const r2 = 1 - sm / sb, rm = Math.sqrt(sm / n), rb = Math.sqrt(sb / n);
+      // cumulative SSE difference, scaled by total benchmark SSE
+      let cm = 0, cb = 0; const cumv = [];
+      for (let i = 0; i < t.length; i++) { if (!ok[i]) { cumv.push(null); continue; } cm += (re[i] - pr[i]) ** 2; cb += (re[i] - be[i]) ** 2; cumv.push(cb - cm); }
+      const scale = cb; for (let i = 0; i < cumv.length; i++) if (cumv[i] !== null) cumv[i] /= scale;
+      const is = D.models[h].r2;
+      ost = { h, from, t, pr, be, re, ok, em, eb, cumv, r2 };
+      $("o-r2").textContent = (r2 >= 0 ? "+" : "-") + Math.abs(r2).toFixed(2);
+      $("o-r2n").textContent = r2 > 0 ? `beats the mean, n = ${DS.fmt.num(n)} months` : `worse than the mean, n = ${DS.fmt.num(n)} months`;
+      $("o-is").textContent = is.toFixed(2); $("o-isn").textContent = `${h}-year, full sample, in-sample`;
+      $("o-rm").textContent = (rm * 100).toFixed(1) + " pp"; $("o-rmn").textContent = `model wins ${Math.round(wins / n * 100)}% of months`;
+      $("o-rb").textContent = (rb * 100).toFixed(1) + " pp"; $("o-rbn").textContent = "expanding-mean forecast";
+      $("t-oos").textContent = r2 > 0.1 ? `Out of sample at ${h} years, valuation still beats the historical mean (R²OS ${r2.toFixed(2)})`
+        : r2 > 0 ? `Out of sample at ${h} years, valuation barely beats the mean (R²OS ${r2.toFixed(2)} vs ${is.toFixed(2)} in-sample)` : `Out of sample at ${h} years, valuation does worse than the mean (R²OS ${r2.toFixed(2)} vs ${is.toFixed(2)} in-sample)`;
+      $("s-oos").textContent = `Each month from ${from}, the model is refit on outcomes already known then; lines show the ${h}-year annualized real return it predicted at that date vs what followed. Realized values stop ${h} years before today.`;
+      $("t-err").textContent = `Model errors are ${rm < rb ? "slightly " : ""}${rm <= rb ? "smaller" : "no smaller"} than the mean's: typical miss ${(rm * 100).toFixed(1)} vs ${(rb * 100).toFixed(1)} pp`;
+      $("t-cum").textContent = r2 > 0 ? "The model's edge comes in a few episodes, not steadily" : "The model never builds a lasting lead over the mean";
+      const rows = []; for (let i = 0; i < t.length; i += 12) rows.push([t[i].toFixed(1), pc(pr[i]), pc(be[i]), re[i] === null ? "–" : pc(re[i])]);
+      DS.table($("table-oos"), ["Forecast date (year)", "Model predicted", "Historical mean", `Realized next ${h}y`], rows);
+      oosDraw();
+    }
+    function oosDraw() {
+      if (!ost) return;
+      const c = DS.colors(), { h, t, pr, be, re, em, eb, cumv } = ost, y = (a) => a.map((v) => (v === null ? null : v * 100));
+      const hv = (nm) => "%{x:.1f}<br>" + nm + ": %{y:.1f}% a year<extra></extra>";
+      Plotly.react("c-oos", [
+        { x: t, y: y(re), type: "scatter", mode: "lines", name: `Realized next ${h}y`, line: { width: 2, color: c.text2 }, hovertemplate: hv("Realized") },
+        { x: t, y: y(be), type: "scatter", mode: "lines", name: "Historical-mean forecast", line: { width: 2, color: DS.series(2), dash: "dot" }, hovertemplate: hv("Mean forecast") },
+        { x: t, y: y(pr), type: "scatter", mode: "lines", name: "CAPE model forecast", line: { width: 2, color: DS.series(0) }, hovertemplate: hv("CAPE model") }],
+        DS.layout({ xaxis: { title: "Forecast date" }, yaxis: { title: `Annualized real return, next ${h}y`, ticksuffix: "%", zeroline: true }, hovermode: "x unified" }), DS.config);
+      Plotly.react("c-err", [
+        { x: eb, type: "histogram", name: "Historical mean", xbins: { size: 1 }, marker: { color: DS.series(2) }, opacity: 0.55, hovertemplate: "%{x} pp: %{y} months<extra>Mean</extra>" },
+        { x: em, type: "histogram", name: "CAPE model", xbins: { size: 1 }, marker: { color: DS.series(0) }, opacity: 0.6, hovertemplate: "%{x} pp: %{y} months<extra>Model</extra>" }],
+        DS.layout({ barmode: "overlay", bargap: 0.05, xaxis: { title: "Realized minus predicted (pp a year)", zeroline: true }, yaxis: { title: "Number of months" } }), DS.config);
+      Plotly.react("c-cum", [{ x: t, y: cumv, type: "scatter", mode: "lines", line: { width: 2, color: DS.series(1) }, name: "Cumulative advantage", hovertemplate: "%{x:.1f}: %{y:.2f}<extra></extra>" }],
+        DS.layout({ xaxis: { title: "Forecast date" }, yaxis: { title: "Cumulative SSE advantage (share)", zeroline: true }, showlegend: false }), DS.config);
+    }
+    DS.onRender(oosDraw);
+    $("oos-from").addEventListener("input", oosUpdate); $("h").addEventListener("change", oosUpdate);
+    oosUpdate();
     DS.onRender(draw);
     $("h").addEventListener("change", update); $("era").addEventListener("change", update);
     update();

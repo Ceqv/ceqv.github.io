@@ -12,6 +12,7 @@
     :root[data-theme="dark"] .hero .kicker { color: #ee6a7c; }
     .controls .control select { min-width: 150px; }
     .mini { display:flex; flex-wrap:wrap; gap:14px 22px; margin:8px 0 4px; }
+    .replay-bar { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:6px 0; }
     .hider-out { font-size: .95rem; margin-top: 6px; }
   </style>
 </head>
@@ -89,6 +90,21 @@
       <details class="table-view"><summary>Show data table</summary><div id="table5"></div></details>
     </div>
 
+    <div class="card" style="margin-top:16px" id="anim">
+      <h2 id="at1">Watch the bowl being emptied, spoon by spoon</h2>
+      <div class="sub">Each cell is one spoonful in the bowl (top of the bowl = top row). The almond is hidden until a serving contains it. Serving order, sizes, your strategy and the sink and lazy settings come from the controls above; blue = your servings, the two next-biggest eaters get their own colour, everybody else is grey. Simulated.</div>
+      <div class="replay-bar"><button id="aplay">Play</button><button id="astep">Step</button><button id="areset">Reset</button><button id="anew">New bowl</button><label class="muted" for="aspeed">Speed</label><input type="range" id="aspeed" min="1" max="10" value="5" style="width:140px"><span class="val" id="astatus" style="font-family:var(--mono)"></span></div>
+      <div id="abowl" class="chart"></div>
+      <details class="table-view"><summary>Show data table</summary><div id="atable"></div></details>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2 id="at2">Running tally over many replays</h2>
+      <div class="sub">Who ended up with the almond, counted over every replay of this bowl setting (each finished animation adds one; the buttons run replays instantly). Blue = your seat, grey = other seats, dashed line = fair share. Tally restarts with 200 instant replays when you change a control.</div>
+      <div class="replay-bar"><button id="r100">+100 replays</button><button id="r1000">+1,000 replays</button><button id="rclear">Clear tally</button><span class="val" id="tallystatus" style="font-family:var(--mono)"></span></div>
+      <div id="atally" class="chart short"></div>
+      <details class="table-view"><summary>Show data table</summary><div id="atable2"></div></details>
+    </div>
+
     <div class="insight card" style="margin-top:16px"><strong>Size beats cleverness.</strong> With a uniformly mixed bowl, the almond does not care how you scoop: your chance is simply the share of the bowl that ends up on your plate. A big first serving or a second helping are the only "strategies" that count.</div>
     <div class="insight card" style="margin-top:12px"><strong>Dig deep is a bet on physics.</strong> It is worthless when the almond is uniform and the best play when it sinks while others scoop lazily from the top. Raise <em>Almond sinks</em> to see it flip.</div>
     <div class="insight card" style="margin-top:12px"><strong>The queue only bites when the bowl is tight.</strong> Seats at the back lose out when the bowl runs dry before seconds are done. Shrink the bowl to see the late seats starve, and see how often the almond survives in the bowl.</div>
@@ -142,6 +158,7 @@
       <h2>Method & data</h2>
       <p><strong>Simulated, no real-world data.</strong> The bowl is V cells (spoonfuls) ordered by depth. The almond's depth is U^(1/(1+a)): a = 0 is uniform, a &gt; 0 sinks. Guests serve in turn; round 0 everyone, then up to R rounds where each other guest returns with probability 50% (you always return under "go for seconds"). Others take their typical serving plus or minus one spoon; each scoops from the top with the "lazy" probability, otherwise a random stir-and-scoop. "Dig deep" takes the deepest remaining cells. If the bowl runs out, later servings shrink or vanish; if nobody finds the almond it stays in the bowl (the cook's problem).</p>
       <p><strong>Engine.</strong> The browser tracks only the almond's rank among remaining cells (O(1) per serving, 5,000 to 20,000 games per chart, seeded with <code>DS.rng(42)</code>). <code>analysis/build.py</code> is an independent explicit-cell Python simulation plus exact probabilities for deterministic schedules.</p>
+      <p><strong>Animated bowl.</strong> The explicit-cell replay (section above) uses the same rules as the engine but keeps every spoonful as a cell: lazy scoopers take the top-most remaining cells, stirrers take random remaining cells, "dig deep" takes the deepest. The tally adds one replay per finished animation or runs fresh seeded games; it converges to the win probability shown in the KPI.</p>
       <div id="validation"></div>
       <p class="small muted">Caveats: servings are cells without texture, real almonds are noticed on the spoon, and the sink parameter and 50% seconds rate are assumptions, not data. The tell rate in the hider game is invented; adjust it to your family's poker skills. Python strategy tables: <span id="pytab"></span></p>
     </section>
@@ -340,6 +357,113 @@
         sel.addEventListener("input", render); DS.bind("portions", render, (v) => v);
         render();
       }).catch((e) => console.error(e));
+    })();
+  </script>
+  <script>
+    // ===================== animated bowl =====================
+    (function () {
+      const AN = { seed: 1, serv: [], almond: -1, foundAt: -1, f: 0, timer: null, counted: false, tally: null, runs: 0, P: null, order: [] };
+      function build(P, seed) {
+        const r = DS.rng(seed), V = P.bowl, n = P.guests, seat = P.pos;
+        let almond = Math.min(V - 1, Math.floor(Math.pow(r(), 1 / (1 + P.sink)) * V));
+        const rem = [...Array(V).keys()];                       // cell ids in depth order (0 = top)
+        const serv = []; let found = -1;
+        outer: for (let rd = 0; rd <= P.rounds; rd++) for (let g = 0; g < n; g++) {
+          const you = g === seat;
+          if (rd > 0 && !(you && P.strat === "seconds") && r() >= 0.5) continue;
+          let size, mode;
+          if (you) { size = (P.strat === "big_first" && rd === 0) ? P.mine * 2 : P.mine; mode = P.strat === "dig_deep" ? 2 : 0; }
+          else { size = Math.max(1, P.others + Math.floor(r() * 3) - 1); mode = r() < P.lazy ? 1 : 0; }
+          if (!rem.length) break outer;
+          const k = Math.min(size, rem.length); let cells;
+          if (mode === 1) cells = rem.splice(0, k);
+          else if (mode === 2) cells = rem.splice(rem.length - k, k);
+          else { cells = []; for (let j = 0; j < k; j++) cells.push(rem.splice(Math.floor(r() * rem.length), 1)[0]); }
+          serv.push({ g, cells, round: rd });
+          if (cells.includes(almond)) { found = serv.length - 1; break outer; }
+        }
+        return { serv, almond, found };
+      }
+      function newBowl(advance) {
+        stop(); if (advance) AN.seed++;
+        AN.P = params(); const b = build(AN.P, 7000 + AN.seed * 31);
+        AN.serv = b.serv; AN.almond = b.almond; AN.foundAt = b.found; AN.f = 0; AN.counted = false;
+        const spoons = {}; b.serv.forEach((x) => spoons[x.g] = (spoons[x.g] || 0) + x.cells.length);
+        AN.order = Object.keys(spoons).map(Number).filter((g) => g !== AN.P.pos).sort((a, b) => spoons[b] - spoons[a] || a - b).slice(0, 2);
+        draw();
+      }
+      function stop() { if (AN.timer) { clearInterval(AN.timer); AN.timer = null; } if ($("aplay")) $("aplay").textContent = "Play"; }
+      function finish() { if (!AN.counted) { AN.counted = true; if (AN.foundAt >= 0) addTally(AN.serv[AN.foundAt].g); else addTally(-1); } }
+      function step() {
+        if (AN.f < AN.serv.length) AN.f++;
+        if (AN.f >= AN.serv.length) { finish(); stop(); }
+        draw();
+      }
+      function addTally(g) { if (!AN.tally) AN.tally = { win: new Array(AN.P.guests).fill(0), none: 0 }; if (g < 0) AN.tally.none++; else AN.tally.win[g]++; AN.runs++; drawTally(); }
+      function cat(g) { return g === AN.P.pos ? 1 : AN.order[0] === g ? 2 : AN.order[1] === g ? 3 : 4; }
+      function draw() {
+        const P = AN.P, V = P.bowl, cols = Math.ceil(Math.sqrt(V * 2)), rows = Math.ceil(V / cols);
+        const z = Array.from({ length: rows }, () => new Array(cols).fill(null)), tx = Array.from({ length: rows }, () => new Array(cols).fill(""));
+        for (let c = 0; c < V; c++) { z[Math.floor(c / cols)][c % cols] = 0; tx[Math.floor(c / cols)][c % cols] = "Still in the bowl"; }
+        const spoonsBy = {}; let last = null;
+        for (let i = 0; i < AN.f; i++) { const x = AN.serv[i]; last = x; x.cells.forEach((c) => { z[Math.floor(c / cols)][c % cols] = cat(x.g); tx[Math.floor(c / cols)][c % cols] = (x.g === P.pos ? "You" : "Guest " + (x.g + 1)) + ", serving " + (i + 1) + (x.round ? " (seconds)" : ""); }); spoonsBy[x.g] = (spoonsBy[x.g] || 0) + x.cells.length; }
+        const done = AN.f >= AN.serv.length, found = AN.foundAt >= 0 && AN.f > AN.foundAt;
+        const left = z.flat().filter((v) => v === 0).length;
+        const who = (g) => g === P.pos ? "You" : "Guest " + (g + 1);
+        $("astatus").textContent = "serving " + AN.f + " / " + AN.serv.length + " · " + left + " spoonfuls left";
+        if (found) { const g = AN.serv[AN.foundAt].g; $("at1").textContent = who(g) + (g === P.pos ? " found" : " found") + " the almond in serving " + (AN.foundAt + 1) + (g === P.pos ? ": mandelgave is yours!" : ", not you this time"); }
+        else if (done) $("at1").textContent = "Nobody found the almond: it is still in the bowl (the cook's problem)";
+        else $("at1").textContent = AN.f ? "Serving " + AN.f + ": " + who(last.g) + " takes " + last.cells.length + " spoon" + (last.cells.length > 1 ? "s" : "") + ", almond still hiding" : "A full bowl and one hidden almond: press Play";
+        const ac = AN.almond;
+        DS.onRender(() => {
+          const c = DS.colors(), cc = [c.seq[0], DS.series(0), DS.series(1), DS.series(2), c.text2];
+          const cs = []; for (let k = 0; k < 5; k++) { cs.push([k / 5, cc[k]]); cs.push([(k + 1) / 5, cc[k]]); }
+          const tr = [{ z, text: tx, type: "heatmap", colorscale: cs, zmin: -0.5, zmax: 4.5, showscale: false, xgap: 3, ygap: 3, hoverongaps: false, hovertemplate: "%{text}<extra></extra>", name: "bowl" }];
+          const names = ["", "You (seat " + (P.pos + 1) + ")", AN.order[0] !== undefined ? "Guest " + (AN.order[0] + 1) : null, AN.order[1] !== undefined ? "Guest " + (AN.order[1] + 1) : null, "Other guests"];
+          [1, 2, 3, 4].forEach((k) => { if (names[k]) tr.push({ x: [null], y: [null], mode: "markers", type: "scatter", name: names[k], marker: { symbol: "square", size: 12, color: cc[k] }, hoverinfo: "skip" }); });
+          tr.push({ x: [null], y: [null], mode: "markers", type: "scatter", name: "In the bowl", marker: { symbol: "square", size: 12, color: cc[0], line: { color: c.border, width: 1 } }, hoverinfo: "skip" });
+          if (found) tr.push({ x: [ac % cols], y: [Math.floor(ac / cols)], mode: "markers+text", type: "scatter", name: "Almond", text: ["almond"], textposition: "middle right", marker: { symbol: "star", size: 22, color: c.warning, line: { color: c.text, width: 1.5 } }, textfont: { color: c.text }, hovertemplate: "The almond (spoonful " + (ac + 1) + ")<extra></extra>" });
+          Plotly.react("abowl", tr, DS.layout({ margin: { l: 40, r: 20, t: 50, b: 40 }, xaxis: { showgrid: false, zeroline: false, showticklabels: false, range: [-0.5, cols - 0.5] }, yaxis: { showgrid: false, zeroline: false, autorange: "reversed", title: "top of bowl", range: [rows - 0.5, -0.5], tickvals: [] }, legend: { orientation: "h", y: 1.18, x: 0 } }), DS.config);
+        });
+        $("abowl").style.height = Math.max(230, rows * 52 + 150) + "px";
+        const rowsT = Object.keys(spoonsBy).map(Number).sort((a, b) => a - b).map((g) => [who(g), spoonsBy[g], g === (AN.foundAt >= 0 ? AN.serv[AN.foundAt].g : -9) && found ? "found the almond" : ""]);
+        DS.table($("atable"), ["Guest", "Spoonfuls taken so far", "Result"], rowsT);
+      }
+      function drawTally() {
+        const T = AN.tally, P = AN.P; if (!T) { $("tallystatus").textContent = "no replays yet"; Plotly.purge("atally"); $("atable2").innerHTML = ""; $("at2").textContent = "Running tally over many replays"; return; }
+        const n = T.win.length, tot = AN.runs, seats = [...Array(n).keys()], sh = T.win.map((w) => w / tot), fair = 1 / n;
+        $("tallystatus").textContent = tot + " replays · almond left in the bowl in " + DS.fmt.pct(T.none / tot, 0);
+        const you = sh[P.pos], se = Math.sqrt(you * (1 - you) / tot);
+        $("at2").textContent = "After " + tot + " replays you won " + DS.fmt.pct(you, 1) + " (fair share " + DS.fmt.pct(fair, 1) + ")" + (tot >= 200 ? (Math.abs(you - fair) < 1.96 * se ? ": indistinguishable from fair" : you > fair ? ": a real edge" : ": a real handicap") : ": keep replaying, small samples are noisy");
+        DS.onRender(() => {
+          const c = DS.colors();
+          Plotly.react("atally", [{ x: seats.map((s) => s + 1), y: sh, type: "bar", marker: { color: seats.map((s) => s === P.pos ? DS.series(0) : c.text2) }, customdata: T.win, hovertemplate: "Seat %{x}: %{y:.1%} (%{customdata} wins)<extra></extra>", name: "Share of replays won" }],
+            DS.layout({ xaxis: { title: "Seat in the queue", dtick: 1 }, yaxis: { title: "Share of replays won", tickformat: ".0%", rangemode: "tozero" }, showlegend: false, shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: fair, y1: fair, line: { dash: "dash", color: c.text2, width: 2 } }] }), DS.config);
+        });
+        DS.table($("atable2"), ["Seat", "Wins", "Share"], seats.map((s) => [s + 1 + (s === P.pos ? " (you)" : ""), T.win[s], DS.fmt.pct(sh[s])]));
+      }
+      function bulk(N) {
+        const P = AN.P; if (!AN.tally) AN.tally = { win: new Array(P.guests).fill(0), none: 0 };
+        for (let i = 0; i < N; i++) { const b = build(P, 100000 + AN.runs * 17 + i); if (b.found >= 0) AN.tally.win[b.serv[b.found].g]++; else AN.tally.none++; }
+        AN.runs += N; drawTally();
+      }
+      function play() {
+        if (AN.timer) { stop(); return; }
+        if (AN.f >= AN.serv.length) newBowl(true);
+        $("aplay").textContent = "Pause";
+        let lastT = 0;
+        const tick = (t) => { if (!AN.timer) return; if (t - lastT > 1100 - 100 * (+$("aspeed").value)) { lastT = t; step(); } if (AN.timer) AN.timer = requestAnimationFrame(tick); };
+        AN.timer = true; AN.timer = requestAnimationFrame(tick);
+      }
+      stop = function () { if (AN.timer) { cancelAnimationFrame(AN.timer); AN.timer = null; } if ($("aplay")) $("aplay").textContent = "Play"; };
+      $("aplay").addEventListener("click", play);
+      $("astep").addEventListener("click", () => { stop(); if (AN.f >= AN.serv.length) newBowl(true); step(); });
+      $("areset").addEventListener("click", () => { stop(); AN.f = 0; AN.counted = false; draw(); });
+      $("anew").addEventListener("click", () => newBowl(true));
+      $("r100").addEventListener("click", () => bulk(100)); $("r1000").addEventListener("click", () => bulk(1000));
+      $("rclear").addEventListener("click", () => { AN.tally = null; AN.runs = 0; drawTally(); });
+      ["guests", "bowl", "mine", "pos", "rounds", "sink", "lazy", "others", "strat"].forEach((id) => $(id).addEventListener("input", () => { AN.tally = null; AN.runs = 0; newBowl(false); bulk(200); }));
+      newBowl(false); { const q = +new URLSearchParams(location.search).get("anim"); if (q) { AN.f = Math.min(q, AN.serv.length); if (AN.f >= AN.serv.length) finish(); draw(); } } bulk(200);
     })();
   </script>
 </body>

@@ -11,7 +11,16 @@ Portfolios: 0,10,...,100 % stocks, rebalanced monthly (the dashboard also does y
 Sharpe "vs CPI": excess return over inflation, which is the real return itself:
         mean(monthly real return) * 12 / (std(monthly real return) * sqrt(12)).
 
-Run:  python3 analysis/build.py  ->  data/returns.json, data/mixes.json
+Danish leg (data/dk.json, Statistics Denmark api.statbank.dk):
+    Bond  : MPK3 type 5500701004 "10-years central government bond (redemption yield)", monthly, 1987M01-.
+            Same duration model as the US bond (D = 7.5), then deflated with Danish CPI.
+    CPI   : PRIS113 (monthly consumer price index, 1980M01-2025M12, 2015=100) spliced with PRIS01 for
+            2026M01- (same base, rescaled at the join).
+    Stocks: still the S&P 500 in USD (no DKK conversion, no hedging); deflated with Danish CPI. This is
+            a "Danish-CPI view of a USD stock index", not a Danish investor's FX-exposed return.
+    Window: only the months where all series exist (1987-02 onwards); the US arrays are cut to the same months.
+
+Run:  python3 analysis/build.py  ->  data/returns.json, data/mixes.json, data/dk.json
 """
 import json
 import pathlib
@@ -45,6 +54,42 @@ def build_returns(df: pd.DataFrame) -> pd.DataFrame:
     return out.dropna().reset_index(drop=True)
 
 
+def statbank(table: str, variables: list) -> pd.DataFrame:
+    """POST to api.statbank.dk, cached in analysis/.cache/. Returns a DataFrame(TID, value)."""
+    key = table + "_" + "_".join(v["values"][0] for v in variables if v["code"] != "Tid")
+    f = CACHE.parent / f"statbank_{key}.csv"
+    if not f.exists():
+        req = urllib.request.Request("https://api.statbank.dk/v1/data", method="POST", headers={"Content-Type": "application/json"},
+                                     data=json.dumps({"table": table, "format": "CSV", "variables": variables}).encode())
+        f.parent.mkdir(exist_ok=True)
+        f.write_bytes(urllib.request.urlopen(req).read())
+    d = pd.read_csv(f, sep=";", encoding="utf-8-sig", decimal=",", na_values=[".."])
+    d["date"] = pd.PeriodIndex(d["TID"].str.replace("M", "-"), freq="M").to_timestamp()
+    return d.dropna(subset=["INDHOLD"]).set_index("date")["INDHOLD"]
+
+
+def build_danish(df: pd.DataFrame, r_us: pd.DataFrame) -> dict:
+    ten = statbank("MPK3", [{"code": "TYPE", "values": ["5500701004"]}, {"code": "Tid", "values": ["*"]}]) / 100
+    cpi_a = statbank("PRIS113", [{"code": "TYPE", "values": ["INDEKS"]}, {"code": "Tid", "values": ["*"]}])
+    cpi_b = statbank("PRIS01", [{"code": "VAREGR", "values": ["000000"]}, {"code": "ENHED", "values": ["100"]}, {"code": "Tid", "values": ["*"]}])
+    join = cpi_a.index[-1]
+    cpi = pd.concat([cpi_a, cpi_b[cpi_b.index > join] * cpi_a[join] / cpi_b[join]])
+    print(f"DK CPI splice at {join:%Y-%m}: PRIS113={cpi_a[join]} vs PRIS01={cpi_b[join]} (ratio {cpi_b[join] / cpi_a[join]:.3f})")
+    infl = cpi.pct_change()
+    bond = ten.shift(1) / 12 - DURATION * (ten - ten.shift(1))
+    us = df.set_index("Date")
+    stock_nom = (us["SP500"] + us["Dividend"] / 12) / us["SP500"].shift(1) - 1
+    bond_us_real = r_us.set_index("date")["bond"]
+    stock_us_real = r_us.set_index("date")["stock"]
+    out = pd.DataFrame({
+        "stock_us": stock_us_real, "bond_us": bond_us_real,
+        "stock_dk": (1 + stock_nom) / (1 + infl) - 1, "bond_dk": (1 + bond) / (1 + infl) - 1,
+        "yield_dk": ten, "yield_us": us["LIR"] / 100}).dropna()
+    # require a gap-free monthly index
+    assert (out.index.to_series().diff().dropna().dt.days <= 31).all(), "gap in overlapping months"
+    return out
+
+
 def metrics(r: np.ndarray) -> dict:
     idx = np.cumprod(1 + r)
     years = len(r) / 12
@@ -68,7 +113,17 @@ def main():
         print(w, mixes[-1])
     print("bond-return sanity: corr(stock, bond) =", round(float(np.corrcoef(s, b)[0, 1]), 3),
           "| pre-1950:", round(float(np.corrcoef(s[:948], b[:948])[0, 1]), 3), "| post-1990:", round(float(np.corrcoef(s[-420:], b[-420:])[0, 1]), 3))
+    dk = build_danish(df, r)
+    for nm in ("us", "dk"):
+        m = metrics(0.6 * dk[f"stock_{nm}"].to_numpy() + 0.4 * dk[f"bond_{nm}"].to_numpy())
+        mb = metrics(dk[f"bond_{nm}"].to_numpy())
+        print(f"overlap {dk.index[0]:%Y-%m}..{dk.index[-1]:%Y-%m} [{nm}] 60/40:", {k: round(float(v), 4) for k, v in m.items()}, "| bonds:", {k: round(float(v), 4) for k, v in mb.items()})
+    print("corr DK vs US bond real:", round(float(dk["bond_dk"].corr(dk["bond_us"])), 3))
     OUT.mkdir(exist_ok=True)
+    (OUT / "dk.json").write_text(json.dumps({
+        "start": dk.index[0].strftime("%Y-%m"), "end": dk.index[-1].strftime("%Y-%m"), "duration": DURATION,
+        **{k: [round(float(x), 5) for x in dk[k]] for k in ("stock_us", "bond_us", "stock_dk", "bond_dk")},
+        "yield_dk": [round(float(x), 4) for x in dk["yield_dk"]], "yield_us": [round(float(x), 4) for x in dk["yield_us"]]}, separators=(",", ":")))
     (OUT / "returns.json").write_text(json.dumps({
         "start": r["date"].iloc[0].strftime("%Y-%m"), "duration": DURATION,
         "stock": [round(float(x), 5) for x in s], "bond": [round(float(x), 5) for x in b]}, separators=(",", ":")))

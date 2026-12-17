@@ -14,6 +14,13 @@
     .grid.cols-4 { grid-template-columns: 1.5fr 1fr 1fr 1fr; }
     @media (max-width: 800px) { .grid.cols-4, .grid.cols-2 { grid-template-columns: 1fr; } .span-2 { grid-column: auto; } }
     .tbl-filter { margin-bottom: 8px; }
+    .inv-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 14px 0 4px; }
+    .inv { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: var(--surface-1); display: flex; flex-direction: column; gap: 4px; font-size: .85rem; }
+    .inv .rk { font-size: .72rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .05em; }
+    .inv .big { font-size: 1.5rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .inv .tr { font-weight: 600; } .inv .mut { color: var(--text-secondary); }
+    .inv button { margin-top: auto; cursor: pointer; font: inherit; font-size: .82rem; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--accent); background: transparent; color: var(--accent); }
+    .inv button:hover { background: var(--accent); color: var(--surface-1); }
     td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   </style>
 </head>
@@ -59,6 +66,18 @@
         <div class="sub">Predicted change in win% (points) if you toggle each ingredient on your current design (OLS). Updates as you change the controls.</div>
         <div id="c-flip" class="chart short"></div>
       </div>
+      <div class="card span-2" id="invent">
+        <h2 id="t-inv">The best realistic invention</h2>
+        <div class="sub" id="s-inv">All 512 trait combinations x 5 sugar x 5 price levels (12,800 designs) scored by predicted win%, minus a penalty for how far the design is from any real candy.</div>
+        <div class="controls" style="margin:8px 0 0">
+          <div class="control"><label for="imodel">Predict with</label><select id="imodel"><option value="avg" selected>Average of OLS and forest</option><option value="ols">OLS</option><option value="rf">Random forest</option></select></div>
+          <div class="control"><label for="ipen">Implausibility penalty</label><input type="range" id="ipen" min="0" max="30" step="1" value="10"><span class="val" id="ipen-val"></span></div>
+        </div>
+        <div id="c-inv" class="chart tall"></div>
+        <div class="inv-cards" id="inv-cards"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table-inv"></div></details>
+        <div class="insight" id="ins4" style="margin-top:12px"></div>
+      </div>
       <div class="card">
         <h2>Chocolate dominates; most other traits are noise</h2>
         <div class="sub">OLS coefficients in win-percentage points with 95% robust (HC3) confidence intervals, sorted. Sugar and price are per full 0-to-100 percentile range.</div>
@@ -99,6 +118,7 @@
       <p><b>Data.</b> <a href="https://github.com/fivethirtyeight/data/tree/master/candy-power-ranking">FiveThirtyEight candy-power-ranking</a>: 85 candies, 9 binary traits (chocolate, fruity, caramel, peanutty/almondy, nougat, crisped rice/wafer, hard, bar, pluribus), sugar and price percentiles, and <code>winpercent</code>, the share of ~269k online head-to-head matchups the candy won. Real data.</p>
       <p><b>Models.</b> OLS with HC3 heteroskedasticity-robust standard errors; the designer evaluates the OLS equation in your browser and builds the CI from the exported robust covariance matrix (95% interval for the <i>average</i> candy with those traits, not for a single candy: the residual SD is about <span id="rsd"></span> points). A 500-tree random forest gives permutation importance. Cross-validated R² is repeated 5x5-fold.</p>
       <p><b>Caveats.</b> Only 85 observations for 11 predictors, so intervals are wide. In-sample R² (<span id="r2"></span>) overstates predictive power; the CV R² is the honest number. Win% reflects a particular online poll, and trait combinations outside the data (e.g. fruity chocolate bars) are extrapolations. Closest-candy uses Euclidean distance on the traits and percentiles.</p>
+      <p><b>Invention search.</b> Every one of the 2<sup>9</sup> trait combinations is crossed with a 5-point sugar and 5-point price grid (12,800 designs), scored by the OLS and the forest (uncertainty: OLS robust SE; forest spread across trees). Novelty is the Euclidean distance to the nearest real candy; the plausibility penalty subtracts (points per distance unit) x distance from the predicted win%. The Pareto frontier keeps designs that no other design beats on both predicted win% and closeness to reality. Distant designs are extrapolations, so a high score far from every real candy is a hypothesis, not a forecast.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
   </main>
@@ -110,7 +130,7 @@
     const beta = {}; D.coefs.forEach((c, i) => beta[c.name] = { ...c, i });
     const names = ["const", ...D.features];  // cov order
     const cands = D.candies;
-    document.getElementById("lede").innerHTML = `Chocolate adds <b>${fmt1(beta.chocolate.coef)} points</b> of win% (95% CI ${fmt1(beta.chocolate.lo)} to ${fmt1(beta.chocolate.hi)}), fruity ${fmt1(beta.fruity.coef)}, hard candy ${fmt1(beta.hard.coef)}. But with 85 candies a regression only explains about <b>${(D.cv.ols[0]*100).toFixed(0)}%</b> of out-of-sample variance (forest: ${(D.cv.rf[0]*100).toFixed(0)}%). Build a candy below and see where it would rank.`;
+    document.getElementById("lede").innerHTML = `Chocolate adds <b>${fmt1(beta.chocolate.coef)} points</b> of win% (95% CI ${fmt1(beta.chocolate.lo)} to ${fmt1(beta.chocolate.hi)}), fruity ${fmt1(beta.fruity.coef)}, hard candy ${fmt1(beta.hard.coef)}. But with 85 candies a regression only explains about <b>${(D.cv.ols[0]*100).toFixed(0)}%</b> of out-of-sample variance (forest: ${(D.cv.rf[0]*100).toFixed(0)}%). Build a candy below, or let the optimizer search all 12,800 combinations for the best <i>realistic</i> invention.`;
     document.getElementById("ve").textContent = (D.var_explained.reduce((a,b)=>a+b,0)*100).toFixed(0) + "%";
     document.getElementById("rsd").textContent = fmt1(D.resid_sd);
     document.getElementById("r2").textContent = D.r2.toFixed(2);
@@ -220,6 +240,64 @@
       Plotly.react("c-pca", traces, DS.layout({ xaxis: { title: `PC1 (${(D.var_explained[0]*100).toFixed(0)}%)`, zeroline: false }, yaxis: { title: `PC2 (${(D.var_explained[1]*100).toFixed(0)}%)`, zeroline: false }, legend: { y: 1.18 } }), DS.config);
       drawDist(); drawFlip();
     });
+
+
+    // ---------- invention optimizer ----------
+    const I = D.invent, NI = I.bits.length, avgWin = D.win_mean;
+    const traitName = (bits) => BIN.map((b, i) => (bits >> (8 - i)) & 1 ? LABEL[b].split(" (")[0] : null).filter(Boolean).join(" + ") || "plain";
+    const pm = (i, m) => m === "ols" ? I.ols[i] : m === "rf" ? I.rf[i] : (I.ols[i] + I.rf[i]) / 2;
+    const pmUnc = (i, m) => m === "ols" ? 1.96 * I.se[i] : m === "rf" ? 1.96 * I.rfsd[i] : 1.96 * Math.hypot(I.se[i], I.rfsd[i]) / 2;
+    let invTop = [], invFront = [];
+    function computeInv() {
+      const m = document.getElementById("imodel").value, lam = +document.getElementById("ipen").value;
+      document.getElementById("ipen-val").textContent = lam + " pts per distance unit";
+      // Pareto frontier: maximise predicted win, minimise distance to nearest real candy (distance > 0 only)
+      const idx = []; for (let i = 0; i < NI; i++) if (I.dist[i] > 0.0) idx.push(i);
+      idx.sort((a, b) => I.dist[a] - I.dist[b] || pm(b, m) - pm(a, m));
+      invFront = []; let bestY = -1e9;
+      idx.forEach((i) => { const y = pm(i, m); if (y > bestY + 1e-9) { invFront.push(i); bestY = y; } });
+      // Top 5 by penalised score, one per trait combo (best sugar/price level), all distinct
+      const byBits = new Map();
+      idx.forEach((i) => { const sc = pm(i, m) - lam * I.dist[i]; const cur = byBits.get(I.bits[i]); if (!cur || sc > cur.sc) byBits.set(I.bits[i], { i, sc }); });
+      invTop = [...byBits.values()].sort((a, b) => b.sc - a.sc).slice(0, 5).map((o) => o.i);
+      const t = invTop[0], nr = cands[I.near[t]];
+      document.getElementById("t-inv").textContent = `Best realistic invention: ${traitName(I.bits[t]).toLowerCase()} at ${fmt1(pm(t, m))}% predicted, ${I.dist[t].toFixed(2)} from ${nr.name}`;
+      const t0 = invTop[0], ch = traitName(I.bits[t0]).includes("Chocolate");
+      document.getElementById("ins4").innerHTML = `<b>Penalty trades headroom for realism.</b> With no penalty the search drifts to designs up to ${Math.max(...I.dist).toFixed(1)} units from any real candy (extrapolation). At ${lam} pts per unit the winner is ${ch ? "a chocolate design" : "a non-chocolate design"} ${I.dist[t0].toFixed(2)} from ${nr.name}: predicted ${fmt1(pm(t0, m))}% vs ${fmt1(nr.win)}% actual for that candy, i.e. ${pm(t0, m) - nr.win >= 0 ? "+" : ""}${fmt1(pm(t0, m) - nr.win)} points, within the model's uncertainty of &plusmn;${fmt1(pmUnc(t0, m))}.`;
+      document.getElementById("inv-cards").innerHTML = invTop.map((i, k) => { const n = cands[I.near[i]]; return `<div class="inv"><div class="rk">#${k + 1} invention</div><div class="big">${fmt1(pm(i, m))}%</div>
+        <div class="mut">&plusmn; ${fmt1(pmUnc(i, m))} (95%) &middot; real candies avg ${fmt1(avgWin)}%</div><div class="tr">${traitName(I.bits[i])}</div>
+        <div class="mut">sugar ${Math.round(I.sugar[i] * 100)}%, price ${Math.round(I.price[i] * 100)}%</div>
+        <div class="mut">Nearest real: <b>${n.name}</b> (${fmt1(n.win)}%), distance ${I.dist[i].toFixed(2)}</div>
+        <button data-i="${i}">Load into designer</button></div>`; }).join("");
+      document.querySelectorAll("#inv-cards button").forEach((b) => b.addEventListener("click", () => loadInv(+b.dataset.i)));
+      DS.table(document.getElementById("table-inv"), ["#", "Traits", "Sugar", "Price", "Predicted win%", "Nearest real candy", "Distance", "Score"],
+        invTop.map((i, k) => [k + 1, traitName(I.bits[i]), Math.round(I.sugar[i] * 100) + "%", Math.round(I.price[i] * 100) + "%", fmt1(pm(i, m)), cands[I.near[i]].name, I.dist[i].toFixed(2), fmt1(pm(i, m) - lam * I.dist[i])]));
+    }
+    function loadInv(i) {
+      preset.value = "";
+      BIN.forEach((b, k) => document.getElementById("ck-" + b).checked = !!((I.bits[i] >> (8 - k)) & 1));
+      document.getElementById("sugar").value = Math.round(I.sugar[i] * 100); document.getElementById("price").value = Math.round(I.price[i] * 100);
+      document.getElementById("sugar-val").textContent = document.getElementById("sugar").value + "%";
+      document.getElementById("price-val").textContent = document.getElementById("price").value + "%";
+      update(); window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function drawInv() {
+      const c = DS.colors(), m = document.getElementById("imodel").value, all = [];
+      for (let i = 0; i < NI; i++) if (I.dist[i] > 0) all.push(i);
+      const h = (i) => `${traitName(I.bits[i])}<br>sugar ${Math.round(I.sugar[i]*100)}%, price ${Math.round(I.price[i]*100)}%<br>nearest: ${cands[I.near[i]].name}`;
+      Plotly.react("c-inv", [
+        { type: "scatter", mode: "markers", name: "All designs", x: all.map((i) => I.dist[i]), y: all.map((i) => pm(i, m)), text: all.map(h),
+          marker: { size: 5, color: c.text2, opacity: .25 }, hovertemplate: "%{text}<br>predicted %{y:.1f}%, distance %{x:.2f}<extra></extra>" },
+        { type: "scatter", mode: "lines+markers", name: "Pareto frontier", x: invFront.map((i) => I.dist[i]), y: invFront.map((i) => pm(i, m)), text: invFront.map(h),
+          line: { color: DS.series(0), width: 2, shape: "hv" }, marker: { size: 8, color: DS.series(0) }, hovertemplate: "<b>Frontier</b><br>%{text}<br>predicted %{y:.1f}%, distance %{x:.2f}<extra></extra>" },
+        { type: "scatter", mode: "markers+text", name: "Top 5 by penalised score", x: invTop.map((i) => I.dist[i]), y: invTop.map((i) => pm(i, m)), text: invTop.map((_, k) => "#" + (k + 1)), textposition: "top center", textfont: { color: c.accent },
+          customdata: invTop.map(h), marker: { size: 13, color: c.accent, line: { color: c.surface, width: 2 } }, hovertemplate: "<b>%{text}</b><br>%{customdata}<br>predicted %{y:.1f}%, distance %{x:.2f}<extra></extra>" },
+      ], DS.layout({ xaxis: { title: "Novelty: distance to nearest real candy (0 = copy)" }, yaxis: { title: "Predicted win% (" + (m === "avg" ? "OLS/forest average" : m === "ols" ? "OLS" : "forest") + ")" }, margin: { t: 28 } }), DS.config);
+    }
+    DS.bind("ipen", () => { computeInv(); drawInv(); });
+    document.getElementById("imodel").addEventListener("change", () => { computeInv(); drawInv(); });
+    computeInv();
+    DS.onRender(drawInv);
 
     // tables
     DS.table(document.getElementById("table-coef"), ["Feature", "Coef", "CI low", "CI high", "p"], D.coefs.map((d) => [LABEL[d.name] || "Intercept", fmt1(d.coef), fmt1(d.lo), fmt1(d.hi), d.p.toFixed(3)]));

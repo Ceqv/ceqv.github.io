@@ -13,6 +13,9 @@
     .grid.k5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     @media (max-width: 860px) { .grid.k5 { grid-template-columns: 1fr; } }
     .kpi .value { font-size: 1.6rem; }
+    .caveat { border: 1px solid var(--border); border-left: 3px solid var(--warning); background: var(--surface-1); border-radius: var(--radius); padding: 10px 16px; margin-top: 16px; font-size: .9rem; color: var(--text-secondary); }
+    .caveat strong { color: var(--text-primary); }
+    .caveat[hidden] { display: none; }
   </style>
 </head>
 <body>
@@ -25,17 +28,20 @@
   </header>
   <main class="page">
     <section class="hero">
-      <div class="kicker">Finance · <span class="badge real">Real data</span> <span class="badge">Bond series modelled</span></div>
+      <div class="kicker">Finance · <span class="badge real">Real data</span> <span class="badge">Bond series modelled</span> <span class="badge">+ Danish leg (StatBank)</span></div>
       <h1>Stocks vs bonds through 150 years</h1>
-      <p class="lede">Since 1871, US stocks returned about 7.1% a year after inflation against about 2.3% for a 10-year government bond, but with a 77% worst drawdown. A mix of 30 to 50% stocks delivered the best return per unit of risk (Sharpe about 0.65) and the shallowest worst drawdown (about -43%). Bonds are not safe in real terms: they lost 64% from the 1940s to 1981.</p>
+      <p class="lede">Since 1871, US stocks returned about 7.1% a year after inflation against about 2.3% for a 10-year government bond, but with a 77% worst drawdown. A mix of 30 to 50% stocks delivered the best return per unit of risk (Sharpe about 0.65) and the shallowest worst drawdown (about -43%). Bonds are not safe in real terms: they lost 64% from the 1940s to 1981. New: switch to Danish government bonds and Danish CPI (1987 onwards) and the bond leg returns about 3.5% a year instead of 2.0%.</p>
     </section>
 
     <div class="controls">
       <div class="control"><label for="w">Stock weight</label><input type="range" id="w" min="0" max="100" step="5" value="60"><span class="val" id="w-val"></span></div>
       <div class="control"><label for="start">Start year</label><input type="range" id="start" min="1871" max="2015" value="1871"><span class="val" id="start-val"></span></div>
       <div class="control"><label for="end">End year</label><input type="range" id="end" min="1880" max="2026" value="2026"><span class="val" id="end-val"></span></div>
+      <div class="control"><label for="ds">Bond + CPI leg</label><select id="ds"><option value="us">US bonds + US CPI (1871-)</option><option value="dk">Danish bonds + Danish CPI (1987-)</option></select></div>
       <div class="control"><label for="reb">Rebalancing</label><select id="reb"><option value="monthly">Monthly</option><option value="yearly">Yearly</option><option value="never">Never (buy and hold)</option></select></div>
     </div>
+
+    <div class="caveat" id="dk-note" hidden><strong>Danish leg (stocks still S&amp;P 500 in USD).</strong> Bonds: Danish 10-year government bond yield (Statistics Denmark MPK3) through the same duration model; both legs deflated with Danish CPI (PRIS113/PRIS01). The stocks are <em>not</em> converted to DKK, so DKK/USD moves are ignored: this is a Danish-inflation view of the US stock index, not a Danish investor's FX-exposed return. Available 1987 onwards.</div>
 
     <div class="grid cols-4 k5" style="margin-top:16px">
       <div class="kpi"><div class="label">Real CAGR</div><div class="value" id="k-cagr">–</div><div class="note" id="n-cagr"></div></div>
@@ -69,10 +75,25 @@
       </div>
     </div>
 
+    <div class="grid cols-2" style="margin-top:16px">
+      <div class="card">
+        <h2 id="t-dky">Danish yields fell further than US yields: from 12% in 1987 to below zero in 2020</h2>
+        <div class="sub">10-year government bond yield, monthly, Statistics Denmark (MPK3) vs Shiller long rate. Same duration model applied to both.</div>
+        <div id="c-dky" class="chart"></div>
+      </div>
+      <div class="card">
+        <h2 id="t-dkg">Danish bonds beat US bonds after inflation by 1.4 points a year since 1987</h2>
+        <div class="sub">Real value of 1 in 100% bonds, log scale, each deflated with its own CPI (Danish CPI vs US CPI), 1987-02 to 2026-11. Bond leg only, no currency effects.</div>
+        <div id="c-dkg" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table-dk"></div></details>
+      </div>
+    </div>
+
     <div class="card" style="margin-top:16px">
       <div class="insight"><strong>Insight 1.</strong> The risk-return curve bends back at the bottom: the first 10 to 20% in stocks <em>lowers</em> volatility versus all-bonds (5.8% vs 6.0%) and raises return. Sharpe peaks at 40% stocks and worst drawdown bottoms at 40 to 50%; beyond that each extra point of return costs a lot of volatility.</div>
       <div class="insight"><strong>Insight 2.</strong> In real terms the worst 10-year stretches were negative for every mix (about -4% to -7% a year), which hit bonds in the 1940s to 1981 and stocks in the 1930s and 1970s. Diversification helped but did not eliminate it.</div>
       <div class="insight"><strong>Insight 3.</strong> Monthly and yearly rebalancing give nearly the same result (60% stocks: 5.4% vs 5.6% real CAGR), but never rebalancing is a different portfolio: stocks grow faster, the mix drifts towards all-stocks, and a 60/40 start ends with 6.7% CAGR at 12.7% volatility instead of 9.1%. Switch the rebalancing control and watch the risk-return dot move right.</div>
+      <div class="insight"><strong>Insight 4.</strong> Swap the US leg for a Danish one (selector above, 1987 onwards): 100% Danish government bonds returned about 3.5% a year after Danish inflation vs about 2.0% for US bonds after US inflation over the same 39 years, and a 60/40 mix about 6.8% vs 5.8%. Most of that gap is the starting point: Danish yields were far higher in 1987 and fell further, so the capital gain was larger. It is not a forecast, and the stocks are the same USD index in both views.</div>
     </div>
 
     <section class="card method" style="margin-top:16px">
@@ -81,19 +102,31 @@
       <p><strong>Stocks:</strong> monthly return = (price + dividend/12) / previous price - 1 (dividends reinvested). The latest months lack a dividend and carry the last one forward.</p>
       <p><strong>Bonds (modelled, not an index):</strong> the data has yields, not bond prices. Monthly nominal return ≈ y<sub>t-1</sub>/12 − D·(y<sub>t</sub> − y<sub>t-1</sub>), i.e. a month of coupon income plus the price effect of the yield change, with constant modified duration D = 7.5 (a 10-year par bond is about 8.5 at 3% yields and 6.5 at 10%). It ignores convexity, credit risk and trading costs, and treats the "long rate" as the yield of a constant-maturity 10-year bond. Before the 1950s the series is a splice of historical long-rate data, so treat early bond results as approximate.</p>
       <p><strong>Real terms:</strong> (1 + r) / (1 + CPI inflation) − 1, monthly. <strong>Portfolios:</strong> recomputed live in your browser from the monthly stock and bond arrays; monthly rebalancing holds weights fixed, yearly resets them each January, never starts at your weights and lets them drift. <strong>Metrics:</strong> volatility is the standard deviation of monthly real returns × √12. Sharpe (real) is the real return divided by volatility (excess return over inflation). Worst 10y is the lowest rolling 10-year annualized real return, shown as n/a when the period is shorter than 10 years.</p>
+      <p><strong>Danish leg (toggle):</strong> <a href="https://api.statbank.dk">Statistics Denmark StatBank API</a>. Bond yield: table MPK3, "10-years central government bond (redemption yield)", monthly 1987M01-2026M11 (Denmark's older DNRENTM bond series ends in 2012). Return = y<sub>t-1</sub>/12 - D&middot;(y<sub>t</sub> - y<sub>t-1</sub>), the same constant-duration model as for US bonds (D = 7.5; a real 10-year Danish bond would have D of roughly 6 to 9 over this period, convexity and credit risk ignored). Inflation: monthly consumer price index, PRIS113 (1980M01-2025M12) spliced with PRIS01 for 2026M01 onwards (rescaled at the join). Stocks: the same S&amp;P 500 total return in USD, deflated with Danish CPI, with no DKK conversion and no currency hedge, so this is not what a Danish investor actually earned; DKK/USD moves (the dollar fell against the krone in several periods) would change the stock leg materially. Only months where all series exist are used (1987-02 onwards), and the US arrays are cut to the same months in the comparison cards. Whether MPK3 is a monthly average or an end-of-month observation is not stated in the table metadata; the series is treated as comparable to the Shiller monthly average.</p>
       <p><strong>Caveats:</strong> US only, no taxes or fees, and bond yields started from very different levels (1940s, 1981, today), so the past does not repeat. Not investment advice.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
   </main>
   <script>
   (async function () {
-    const D = await DS.loadJSON("data/returns.json");
-    const S = D.stock, B = D.bond, M = S.length, y0 = +D.start.slice(0, 4), m0 = +D.start.slice(5, 7) - 1;
     const $ = (id) => document.getElementById(id);
+    const [D, K] = await Promise.all([DS.loadJSON("data/returns.json"), DS.loadJSON("data/dk.json")]);
+    const SETS = {
+      us: { S: D.stock, B: D.bond, start: D.start, label: "US bonds + US CPI" },
+      dk: { S: K.stock_dk, B: K.bond_dk, start: K.start, label: "Danish bonds + Danish CPI" },
+    };
+    let S, B, M, y0, m0, setKey = "us";
+    function useSet(k) {
+      setKey = k; const d = SETS[k]; S = d.S; B = d.B; M = S.length; y0 = +d.start.slice(0, 4); m0 = +d.start.slice(5, 7) - 1;
+      const a = $("start"), b = $("end"), lo = k === "us" ? 1871 : 1987;
+      a.min = lo; a.max = 2021; b.min = lo + 9; b.max = 2026; a.value = lo; b.value = 2026;
+      $("dk-note").hidden = k === "us";
+    }
     const pc = (x, d = 1) => (x < 0 ? "-" : "") + Math.abs(x * 100).toFixed(d) + "%";
     const yearAt = (i) => y0 + (m0 + i) / 12;                  // decimal year of month i
     const label = (i) => { const k = m0 + i; return (y0 + Math.floor(k / 12)) + "-" + String((k % 12) + 1).padStart(2, "0"); };
     const monthOf = (i) => (m0 + i) % 12;                       // 0 = January
+    useSet("us");
     const MIXES = Array.from({ length: 11 }, (_, k) => k * 10);
     let sim = {};
 
@@ -170,13 +203,37 @@
       Plotly.react("c-dd", [dl(st.dd, "100% stocks", DS.series(0), 0.5), dl(bd.dd, "100% bonds", DS.series(1), 0.5), dl(mine.dd, `${pcw}% stocks`, DS.series(2))],
         DS.layout({ yaxis: { title: "Below previous peak (real)", ticksuffix: "%" } }), DS.config);
     }
+
+    // ---- Danish vs US bond leg (static, overlap period) ----
+    const kN = K.bond_dk.length, k0y = +K.start.slice(0, 4), k0m = +K.start.slice(5, 7) - 1;
+    const kx = Array.from({ length: kN }, (_, i) => k0y + (k0m + i) / 12);
+    const klab = (i) => { const k = k0m + i; return (k0y + Math.floor(k / 12)) + "-" + String((k % 12) + 1).padStart(2, "0"); };
+    const cum = (r) => { const o = [1]; r.forEach((v) => o.push(o[o.length - 1] * (1 + v))); return o; };
+    const gDK = cum(K.bond_dk), gUS = cum(K.bond_us), kyrs = kN / 12;
+    const cagrDK = Math.pow(gDK[kN], 1 / kyrs) - 1, cagrUS = Math.pow(gUS[kN], 1 / kyrs) - 1;
+    $("t-dkg").textContent = `Danish bonds returned ${pc(cagrDK)} a year after inflation vs ${pc(cagrUS)} for US bonds, ${K.start} to ${K.end}`;
+    DS.table($("table-dk"), ["Month", "Danish bonds (real, DK CPI)", "US bonds (real, US CPI)", "DK 10y yield", "US 10y yield"],
+      Array.from({ length: Math.ceil(kN / 12) }, (_, j) => j * 12).map((i) => [klab(i), gDK[i].toFixed(2), gUS[i].toFixed(2), pc(K.yield_dk[i]), pc(K.yield_us[i])]));
+    function drawDK() {
+      const c = DS.colors(), xg = [kx[0] - 1 / 12, ...kx];
+      Plotly.react("c-dky", [
+        { x: kx, y: K.yield_us.map((v) => v * 100), customdata: kx.map((_, i) => klab(i)), type: "scatter", mode: "lines", name: "US 10-year", line: { width: 2, color: DS.series(1) }, hovertemplate: "%{customdata}<br>US: %{y:.2f}%<extra></extra>" },
+        { x: kx, y: K.yield_dk.map((v) => v * 100), customdata: kx.map((_, i) => klab(i)), type: "scatter", mode: "lines", name: "Denmark 10-year", line: { width: 2, color: DS.series(0) }, hovertemplate: "%{customdata}<br>Denmark: %{y:.2f}%<extra></extra>" }],
+        DS.layout({ yaxis: { title: "Yield", ticksuffix: "%", zeroline: true }, xaxis: { title: "" }, hovermode: "x unified" }), DS.config);
+      Plotly.react("c-dkg", [
+        { x: xg, y: gUS, customdata: xg.map((_, i) => klab(i - 1 < 0 ? 0 : i - 1)), type: "scatter", mode: "lines", name: "US bonds, US CPI", line: { width: 2, color: DS.series(1) }, hovertemplate: "%{customdata}<br>US: %{y:.2f}<extra></extra>" },
+        { x: xg, y: gDK, customdata: xg.map((_, i) => klab(i - 1 < 0 ? 0 : i - 1)), type: "scatter", mode: "lines", name: "Danish bonds, Danish CPI", line: { width: 2, color: DS.series(0) }, hovertemplate: "%{customdata}<br>Denmark: %{y:.2f}<extra></extra>" }],
+        DS.layout({ yaxis: { type: "log", title: "Real value of 1 (log)", tickformat: ",~g" }, xaxis: { title: "" }, hovermode: "x unified" }), DS.config);
+    }
+    DS.onRender(drawDK);
     DS.onRender(draw);
     ["w", "start", "end"].forEach((id) => $(id).addEventListener("input", () => {
       const a = $("start"), b = $("end");
-      if (+b.value - +a.value < 5) { if (id === "start") b.value = Math.min(2026, +a.value + 5); else a.value = Math.max(1871, +b.value - 5); }
+      if (+b.value - +a.value < 5) { if (id === "start") b.value = Math.min(2026, +a.value + 5); else a.value = Math.max(+a.min, +b.value - 5); }
       update();
     }));
     $("reb").addEventListener("change", update);
+    $("ds").addEventListener("change", () => { useSet($("ds").value); update(); });
     update();
   })();
   </script>

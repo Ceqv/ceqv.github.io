@@ -24,3 +24,6 @@ and different scooping styles (random stir, lazy from the top, "dig deep" from t
 - CPI items: rice `01111` (proxy: Cereals), milk `01141`, cream `01143` (Other milk and cream), almonds `01168`, sugar `01181`, vanilla `01194` (proxy: Spices), cherry sauce `01169` (proxy: processed fruit); overall `000000`.
 - Detailed items start Dec 2008; earlier years are back-cast with the 4-digit parent group (`0111`, `0114`, `0116`, `0118`, `0119`).
 - Finding: from Dec 2020 to Nov 2026 the basket rose about +27 % vs overall CPI +20 % (at the assumed weights).
+
+## Animated bowl (browser only)
+The page replays one explicit-cell game spoon by spoon (Play / Step / Reset) and keeps a running winner tally over many replays; no new data file, same rules as the in-browser engine.

@@ -21,9 +21,9 @@
     <section class="hero">
       <div class="kicker">Danish Christmas · <span class="badge">Curated</span></div>
       <h1>What are Danish TV julekalendere about, and how has that changed?</h1>
-      <p class="lede">In this hand-curated set of 35 DR and TV 2 calendars (1963–2025), "family" and "magic" are the most common themes, nisser were a staple until 2003 and never returned, and time travel is a 21st-century idea.</p>
+      <p class="lede">In this curated set of 71 DR and TV 2 calendars (1962–2025), "family" is the most common theme, magic arrived in the 1990s, and no calendar since 2008 carries a comedy tag (0 of 18, versus 13 of 53 before). That drop survives a bootstrap and a second, rule-based tagger, but not a test that accounts for picking the cut-off after the fact (p = 0.09).</p>
     </section>
-    <div class="note-box"><b>Curated, and possibly wrong.</b> Years, titles and channels follow the list on <a href="https://lex.dk/tv-julekalender">lex.dk</a> (original premieres only, many entries left out). Theme tags, settings and descriptions are my own summaries. Spot an error or a missing calendar? Please tell me and I will fix it.</div>
+    <div class="note-box"><b>Curated, and possibly wrong.</b> Years, titles and channels follow the list on <a href="https://lex.dk/tv-julekalender">lex.dk</a> and the channel-by-year lists at <a href="https://skjalden.com/nordic-yule-calendars-julekalendere/">skjalden.com</a> (original DR and TV 2 premieres only; adult late-night shows and most entries after 2019 are not included). Theme tags, settings and descriptions are my own summaries. Calendars added in the second pass (36) carry sourced titles, years and channels but cautious descriptions; where I only know the title, the description says so. Spot an error or a missing calendar? Please tell me and I will fix it.</div>
 
     <div class="controls">
       <div class="control"><label for="ch">Channel</label><select id="ch"><option value="all">DR and TV 2</option><option value="DR">DR</option><option value="TV 2">TV 2</option></select></div>
@@ -64,8 +64,14 @@
         <div id="bars" class="chart short"></div>
       </div>
       <div class="card span-2">
+        <h2 id="t6">The comedy decline is real in these tags, but its p-value is weaker than it looks</h2>
+        <div class="sub">Calendars carrying the comedy tag per era, by hand tags and by a keyword-rule tagger (fixed regex rules on title + one-line description). Not affected by the filters above.</div>
+        <div id="eras" class="chart short"></div>
+        <details><summary>Show test results</summary><div id="ctab"></div></details>
+      </div>
+      <div class="card span-2">
         <h2>All calendars</h2>
-        <div class="sub">Search by title, theme, setting or description. "Keyword cluster" comes from TF-IDF + KMeans on my own descriptions, so it mostly reflects my wording.</div>
+        <div class="sub">Search by title, theme, setting or description. "Tags (rules)" are the keyword-rule tagger output; "Keyword cluster" comes from TF-IDF + KMeans on my own descriptions, so it mostly reflects my wording.</div>
         <input type="text" id="q" placeholder="Search…" style="width:100%;max-width:360px;margin-bottom:8px">
         <div id="tbl"></div>
       </div>
@@ -73,16 +79,16 @@
 
     <section class="card" style="margin-top:16px">
       <div class="insight"><b>Nisser peaked in the 1980s–90s.</b> Four of the seven nisser calendars are from 1984–1995; the last one in this set is Nissernes Ø (2003).</div>
-      <div class="insight"><b>Magic overtakes comedy.</b> Magic tags jump from 0 before 1990 to 5 in each of the 1990s and 2010s, while comedy is concentrated in 1970–2009.</div>
-      <div class="insight"><b>"No comedies in the modern era" is true in this data, but weakly informative.</b> 9 of 24 calendars before 2008 carry my comedy tag, 0 of 11 from 2011 on (Fisher exact p = 0.03, but the cut-off was chosen after seeing the gap, so read it as descriptive). The comedy tag is my own judgement and the modern entries are fantasy/family series that surely contain jokes without being tagged; the set is also a selection with several years missing. It shows a shift in what I tagged, not proof that no comedic calendars were made.</div>
+      <div class="insight"><b>Magic overtakes comedy.</b> Magic tags go from 0 before 1990 to 9 in the 1990s and 8 in the 2010s, while comedy peaks in the 1990s (7 calendars) and is gone after 2007.</div>
+      <div class="insight"><b>Does "no comedies in the modern era" survive?</b> Partly. I added 36 calendars and a second, rule-based tagger. With a cut at 2008, comedy is 13 of 53 calendars before and 0 of 18 after (hand tags; the rule tagger gives 12 of 53 and 0 of 18, Cohen's kappa 0.95 for the comedy tag). Fisher p = 0.03; bootstrapping calendars gives a 95% interval of 14 to 37 percentage points for the drop, never touching zero. But the cut was picked after seeing the gap: scanning every possible cut and permuting the labels gives p = 0.09 (hand) and 0.13 (rules), so it is not significant at 5% once that choice is paid for. Also: the kappa is inflated because I wrote both the tags and the descriptions the rules read, adult calendars on TV 2 Zulu/Charlie and DR2 are excluded, and modern fantasy series may contain jokes without being tagged. Verdict: a consistent drop in this data, not a proven change in the world.</div>
       <div class="insight"><b>Time travel is new.</b> All three time-travel calendars are from 2003 or later (Jesus &amp; Josefine, Tidsrejsen, Tidsrejsen 2).</div>
     </section>
 
     <section class="card method" style="margin-top:16px">
       <h2>Method &amp; data</h2>
-      <p><b>Source and curation:</b> year, title and channel come from the <a href="https://lex.dk/tv-julekalender">Den Store Danske (lex.dk) list of TV julekalendere</a>, cross-checked with the <a href="https://www.kb.dk/en/inspiration/christmas/danish-tv-christmas-calendars-charts">Royal Library's overview</a> for a few early titles (Jesus &amp; Josefine is TV 2, not DR). Only original premieres on DR1 and TV 2 are included; reruns, DR2/adult late-night series, and any calendar whose content I was unsure about were dropped, so the set is a selection, not the complete history. Rerun counts are omitted since I have no reliable figures.</p>
+      <p><b>Source and curation:</b> year, title and channel come from the <a href="https://lex.dk/tv-julekalender">Den Store Danske (lex.dk) list of TV julekalendere</a>, cross-checked with the <a href="https://www.kb.dk/en/inspiration/christmas/danish-tv-christmas-calendars-charts">Royal Library's overview</a> for a few early titles (Jesus &amp; Josefine is TV 2, not DR). Only original premieres on DR1 and TV 2 are included; reruns, DR2/adult late-night series, compilations, calendars whose channel sources disagree (Den hemmelige tunnel, 1997) and anything after 2019 that I could not verify were dropped, so the set is a selection, not the complete history. The 36 calendars added later (mostly 1962-1990 children's calendars and the 1990s TV 2 series) take title, year and channel from the skjalden.com list, cross-checked where possible against icheckmovies.com, the Royal Library page and an AAU thesis; I could not reach lex.dk or Danish Wikipedia in full from my build environment, so the lex.dk list is the basis of the first 35 only. Rerun counts are omitted since I have no reliable figures.</p>
       <p><b>What is mine:</b> theme tags (nisser, time travel, magic, family, historical, comedy), settings and one-line descriptions are my own classification, based on titles and general knowledge, and for some entries rest mostly on the title. Treat them as approximate.</p>
-      <p><b>Analysis</b> (<code>analysis/build.py</code>): theme counts per decade, a co-occurrence matrix normalised by Jaccard and lift (diagonal masked), and TF-IDF with KMeans (k=4) on titles plus descriptions. Since the text is self-written, the clusters mainly recover series names and my wording; they are a demonstration of the technique, not evidence. Small counts (35 items) mean the decade patterns are suggestive only. TV 2 and DR channel assignments are as listed on lex.dk.</p>
+      <p><b>Analysis</b> (<code>analysis/build.py</code>): theme counts per decade, a co-occurrence matrix normalised by Jaccard and lift (diagonal masked), and TF-IDF with KMeans (k=4) on titles plus descriptions. Since the text is self-written, the clusters mainly recover series names and my wording; they are a demonstration of the technique, not evidence. <b>Comedy test:</b> second tagging pass = fixed keyword regexes on title + description (build.py, <code>RULES</code>); agreement via Cohen kappa per theme; Fisher exact test at the 2008 cut; bootstrap over calendars (10,000 resamples) for the drop in comedy share; and a permutation max-test over all cuts (2,000 shuffles) to account for the post-hoc cut. The two tag sets are not independent judgements, since the same person wrote both tags and descriptions. Small counts (71 items) mean the decade patterns are suggestive only. TV 2 and DR channel assignments are as listed on lex.dk.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
   </main>
@@ -153,11 +159,21 @@
       Plotly.react("bars", [{ type: "bar", orientation: "h", y: top.slice().reverse(), x: top.slice().reverse().map(t => cnt[t]), marker: { color: DS.series(0) }, hovertemplate: "%{y}: %{x} calendars<extra></extra>" }],
         DS.layout({ margin: { l: 100, r: 20, t: 8, b: 40 }, xaxis: { title: "Calendars", dtick: 5, rangemode: "tozero" }, yaxis: { type: "category" }, showlegend: false }), DS.config);
 
+      // comedy decline by era (static data, both taggers)
+      const E = D.comedy_eras, CT = D.comedy_test;
+      Plotly.react("eras", [["hand", "Hand tags"], ["kw", "Keyword rules"]].map(([k, nm], i) => ({ type: "bar", name: nm, x: E.map(e => `${e.label}<br>(n=${e.n})`), y: E.map(e => e[k] / e.n), customdata: E.map(e => [e[k], e.n]), marker: { color: DS.series(i) }, hovertemplate: "%{x}: %{customdata[0]} of %{customdata[1]} calendars (%{y:.0%})<extra>" + nm + "</extra>" })),
+        DS.layout({ barmode: "group", bargap: .3, margin: { l: 60, r: 20, t: 8, b: 56 }, yaxis: { title: "Share with comedy tag", tickformat: ".0%", rangemode: "tozero" }, legend: { orientation: "h", y: 1.12 } }), DS.config);
+      const pc = (x) => (100 * x).toFixed(0) + "%";
+      DS.table(ctab, ["Tag set", "Before 2008", "From 2008", "Drop (95% bootstrap)", "Fisher p", "All-cuts permutation p"],
+        [["Hand tags", `${CT.hand.pre_comedy}/${CT.hand.pre_n}`, `${CT.hand.post_comedy}/${CT.hand.post_n}`, `${pc(CT.hand.drop)} (${pc(CT.hand.boot_lo)} to ${pc(CT.hand.boot_hi)})`, CT.hand.fisher_p.toFixed(3), CT.hand.scan_perm_p.toFixed(2)],
+         ["Keyword rules", `${CT.kw.pre_comedy}/${CT.kw.pre_n}`, `${CT.kw.post_comedy}/${CT.kw.post_n}`, `${pc(CT.kw.drop)} (${pc(CT.kw.boot_lo)} to ${pc(CT.kw.boot_hi)})`, CT.kw.fisher_p.toFixed(3), CT.kw.scan_perm_p.toFixed(2)],
+         ["Kappa hand vs rules", ...T.slice(0, 5).map(t => `${t} ${D.agreement[t].kappa.toFixed(2)}`)]]);
+
       // table
       const q = search.toLowerCase();
-      const rows = F.filter(c => !q || [c.title, c.channel, c.tags.join(" "), c.setting, c.desc, clLabel(c.cluster)].join(" ").toLowerCase().includes(q)).sort((a, b) => b.year - a.year)
-        .map(c => [c.year, c.title, c.channel, c.tags.join(", "), c.setting, c.desc, clLabel(c.cluster)]);
-      DS.table(tbl, ["Year", "Title", "Channel", "Themes", "Setting", "Description (own summary)", "Keyword cluster"], rows);
+      const rows = F.filter(c => !q || [c.title, c.channel, c.tags.join(" "), c.setting, c.desc, c.tags_kw.join(" "), clLabel(c.cluster)].join(" ").toLowerCase().includes(q)).sort((a, b) => b.year - a.year)
+        .map(c => [c.year, c.title, c.channel, c.tags.join(", "), c.tags_kw.join(", "), c.setting, c.desc, clLabel(c.cluster)]);
+      DS.table(tbl, ["Year", "Title", "Channel", "Themes (hand)", "Tags (rules)", "Setting", "Description (own summary)", "Keyword cluster"], rows);
     }
     DS.onRender(render);
     [ch, d0, d1, th, hm, cm].forEach(e => e.addEventListener("input", render));
