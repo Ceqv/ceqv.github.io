@@ -38,6 +38,7 @@
 .tally{font-size:.85rem;color:var(--text-secondary);margin-top:6px;min-height:1.3em}
 @media (prefers-reduced-motion:reduce){.tile,.slip{transition:none}}
 @media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 16px}.tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}}
+@media (max-width:480px){.hero .question{display:none}}
 </style>
 </head>
 <body>
@@ -50,10 +51,10 @@
   </header>
   <main class="page">
     <section class="hero">
-      <div class="kicker">Danish Christmas · <span class="badge sim">Simulated + exact maths</span></div>
+      <div class="kicker">Danish Christmas · <span class="badge">Exact maths + simulation</span></div>
       <h1>What are the odds someone draws their own name from the <em>nissevenner hat</em>?</h1>
-      <p class="question">Everyone at the julefrokost has put a slip in the hat for the gift swap. Do you really have to expect a redraw?</p>
-      <p class="lede">About <strong id="lede-n">63 %</strong> in a group of eight: at least one person pulls their own name, and the share barely changes whether you are eight or eighty. The toy below gives the same number at its default settings.</p>
+      <p class="question">Nissevenner are the friends or colleagues you swap secret-Santa gifts with. Everyone at the julefrokost has put a slip in the hat. Do you really have to expect a redraw?</p>
+      <p class="lede">About <strong id="lede-n">63 %</strong> in a group of eight: at least one person pulls their own name, and the share barely changes whether you are eight or eighty.</p>
     </section>
 
     <section class="toy">
@@ -114,28 +115,26 @@
     </section>
 
     <div class="section-label">Going deeper</div>
-    <div class="grid cols-4">
+    <div class="grid cols-2">
       <div class="kpi"><div class="label">Valid draws, of all</div><div class="value" id="g1" style="font-size:1.7rem">–</div><div class="note" id="g1n"></div></div>
-      <div class="kpi"><div class="label">Exact chance the first draw works</div><div class="value" id="g2">–</div><div class="note" id="g2n"></div></div>
       <div class="kpi"><div class="label">Your last 10 000 hats</div><div class="value" id="g3">–</div><div class="note" id="g3n">press "10 000 hats at once"</div></div>
-      <div class="kpi"><div class="label">Limit for a big group</div><div class="value" id="g4">–</div><div class="note" id="g4n"></div></div>
     </div>
     <section class="card" style="margin-top:18px">
       <div class="insight"><b>Why the group size hardly matters.</b> Each person has a 1-in-N chance of pulling their own slip, so with N people you expect exactly one self-draw, whether N is 6 or 600. Self-draws are rare and close to independent, which makes their number behave like a Poisson count with mean 1: the chance of zero is e<sup>-1</sup> = 36.8 %. Ban the partner too and the mean is 2, so the chance of zero drops to e<sup>-2</sup> = 13.5 %.</div>
       <div class="insight"><b>The swap fix is not a fair draw.</b> Whoever pulls their own name swaps with the next person clockwise. That always ends valid, but the person who was swapped with ends up giving to the person just before them far more often than chance allows, almost twice as often at eight people. A proper redraw (throw everything back and start over) gives every valid hat exactly the same chance.</div>
-      <div class="insight"><b>A cheaper proper fix.</b> Shuffle the people into a random circle and let each person give to the next. Nobody can draw themselves, no redraw is ever needed, and each person-to-person pairing is exactly as likely as any other. The price: nobody can ever swap gifts with one person in a pair, and the couples rule needs a separate check.</div>
+      <div class="insight"><b>A cheaper proper fix.</b> Shuffle the people into a random circle and let each person give to the next. Nobody can draw themselves and no redraw is ever needed. It is a different distribution, not a fairer one: only single-circle assignments can occur, so nobody can ever swap gifts with one person in a pair, even though each individual pairing is equally likely. The couples rule needs a separate check.</div>
     </section>
 
     <div class="section-label">How it works</div>
     <section class="card method">
       <h2>Method &amp; data</h2>
-      <p><b>No data set.</b> Everything on this page is maths plus simulation, which is why the badge says "simulated". The exact numbers come from <code>analysis/build.py</code> and are stored in <code>data/hat.json</code>.</p>
+      <p><b>No data set.</b> Everything on this page is maths plus simulation, so the data type is "computed". The exact numbers come from <code>analysis/build.py</code> and are stored in <code>data/hat.json</code>.</p>
       <p><b>Plain hat:</b> a draw is a random permutation of N slips. The number with nobody drawing themselves is the derangement number D(N), so the chance of a valid draw is D(N)/N!, which is 0.3679 from N = 6 on (1/e = 0.36788). For N = 8 it is 14&nbsp;833 of 40&nbsp;320 = 36.8 %, so a failure has probability 63.2 %.</p>
       <p><b>With couples:</b> people are paired 1+2, 3+4 and so on (an odd group leaves one single). The forbidden cells form a 2×2 block per couple, and the number of valid draws follows from inclusion-exclusion over non-attacking "rooks" on that board. It tends to e<sup>-2</sup> = 13.5 %, and is exactly zero for 2 or 3 people.</p>
       <p><b>Expected draws</b> are 1/p (a geometric waiting time). <b>Redraw everything</b> is rejection sampling, so every valid assignment is equally likely. <b>Swap with the next person:</b> walk round the circle; whoever holds a forbidden slip swaps with the next person clockwise (for couples, the next person for whom the swap is legal for both). For 3 to 8 people the heatmap is the exact result of enumerating all N! first draws; for larger groups it is a Monte Carlo estimate from 300 000 first draws (seeded), so cells carry about ±10 % noise. The reference for every cell is the fair share, 1/(N−1) for the plain hat, which is what a full redraw gives each pairing.</p>
       <p><b>Caveats:</b> real draws are rarely a clean uniform shuffle (slips stick, people peek, the last person has no choice). The couples rule assumes fixed pairs; real families are messier. The animation uses the browser's random numbers, so each press is a fresh draw, while the quoted percentages are exact.</p>
     </section>
-    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
   </main>
   <script>
   (async () => {
@@ -268,11 +267,8 @@
       const g1 = cnt.length > 14 ? Number(cnt).toExponential(2).replace(".", ",").replace("e+", "·10^") : BigInt(cnt).toLocaleString("da-DK");
       document.getElementById("g1").textContent = g1;
       document.getElementById("g1n").textContent = `of ${n <= 20 ? BigInt(Array.from({ length: n }, (_, i) => BigInt(i + 1)).reduce((a, b) => a * b, 1n)).toLocaleString("da-DK") : n + "! possible draws"}`;
-      DS.countUp("g2", p, x => pc(x, 1), 500); document.getElementById("g2n").textContent = c ? "partners barred" : "only yourself barred";
       document.getElementById("g3").textContent = S.mc === null ? "–" : pc(S.mc, 1);
       document.getElementById("g3n").textContent = S.mc === null ? 'press "10 000 hats at once"' : `simulated first draws that worked (exact ${pc(p, 1)})`;
-      document.getElementById("g4").textContent = c ? "13,5 %" : "36,8 %";
-      document.getElementById("g4n").textContent = c ? "e⁻² for couples, any big group" : "1/e, for any big group";
     }
 
     // ---- charts ----

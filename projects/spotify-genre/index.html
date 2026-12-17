@@ -159,7 +159,7 @@
       <p><b>Closest real songs.</b> A random sample of 8,000 de-duplicated songs (title, artist, playlist genre and subgenre) is shipped with its standardized features (same scaler as the logistic model). Your slider settings are standardized the same way and the 5 nearest songs by Euclidean distance are shown, all 11 features weighted equally (so duration and mode count as much as danceability). The map is a 2-component PCA of the sample, which keeps only part of the variance, so near on the map is not always near in feature space.</p>
       <p><b>Caveats.</b> The label is the <i>playlist</i> genre, which is noisy (playlists mix styles, and the sampling is not representative of all music). Mean z-scores are relative to the whole de-duplicated dataset. Slider ranges span the 1st to 99th percentile. Decade trends depend on which songs these playlists happen to contain, so older decades are thin. The probabilities are not calibrated beyond what logistic regression provides.</p>
     </section>
-    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
   </main>
   <script>
   const GCOL = (g) => DS.series(["edm","latin","pop","r&b","rap","rock"].indexOf(g));

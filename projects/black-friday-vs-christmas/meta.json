@@ -26,5 +26,6 @@
     "seasonality"
   ],
   "data": "real",
-  "order": 6
+  "order": 6,
+  "new": true
 }

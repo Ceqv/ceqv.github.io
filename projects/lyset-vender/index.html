@@ -28,6 +28,7 @@
 @media (prefers-reduced-motion:reduce){.clock .day,.clock .sun{transition:none}}
 .cmp th,.cmp td{white-space:nowrap}
 @media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 16px}.toy .kpi.hero-kpi .value{font-size:2.6rem}}
+@media (max-width:480px){.hero .question{display:none}}
 </style>
 </head>
 <body data-cat="christmas">
@@ -42,8 +43,8 @@
     <section class="hero">
       <div class="kicker">Danish Christmas · <span class="badge">Computed (NOAA solar algorithm)</span></div>
       <h1>When do Danish afternoons actually start <em>getting lighter</em>?</h1>
-      <p class="question">Everyone says "lyset vender" at the winter solstice, but the 15:30 gloom seems to lift earlier. Here is the astronomy for every Danish corner, winter 2026/27.</p>
-      <p class="lede">Earlier than you think: in København the sun stops setting earlier on <strong id="lede-n">14 December</strong>, a week before the solstice, while sunrise keeps creeping later for about a week after it. The toy below shows the same date at its default settings.</p>
+      <p class="question">Everyone says "lyset vender" (the light turns) at the winter solstice, but the 15:30 gloom seems to lift earlier. Here is the astronomy for every Danish corner, winter 2026/27.</p>
+      <p class="lede">Earlier than you think: in København the sun stops setting earlier on <strong id="lede-n">14 December</strong>, a week before the solstice, while sunrise keeps creeping later for about a week after it.</p>
     </section>
 
     <section class="toy">
@@ -74,9 +75,8 @@
         <div class="ticks"><span style="left:0">00</span><span style="left:25%">06</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24</span></div>
         <div class="lbl"><span>Sunrise <b id="c-rise">–</b></span><span>Day length <b id="c-len">–</b></span><span>Sunset <b id="c-set">–</b></span></div>
       </div>
-      <div class="grid cols-4" style="margin-top:12px">
+      <div class="grid cols-3" style="margin-top:12px">
         <div class="kpi"><div class="label">Sunset vs yesterday</div><div class="value" id="k-sd">–</div><div class="note" id="k-sdn"></div></div>
-        <div class="kpi"><div class="label">Sunrise vs yesterday</div><div class="value" id="k-rd">–</div><div class="note" id="k-rdn"></div></div>
         <div class="kpi"><div class="label">Latest sunrise</div><div class="value" id="k-lr">–</div><div class="note" id="k-lrn"></div></div>
         <div class="kpi"><div class="label">Shortest day</div><div class="value" id="k-sl">–</div><div class="note" id="k-sln"></div></div>
       </div>
@@ -133,7 +133,7 @@
       <p><b>Cross-check:</b> the build script compares the result with the independent PyPI package <code>astral</code> every fifth day for the seven Danish places when it is installed. The worst difference between the two implementations was 0.5 minutes. Small remaining differences in sunrise and sunset (about a minute) come from refraction and horizon definitions, so treat the minute as the precision and the second-level KPIs as the model's own shape rather than what a stopwatch would show.</p>
       <p><b>Caveats:</b> the equation-of-time decomposition is exact within the model: noon drift = change in solar noon, half-length change = change in half the day length. Places: København 55.68 °N 12.57 °E, Skagen 57.72 / 10.59, Aalborg 57.05 / 9.92, Aarhus 56.16 / 10.21, Odense 55.40 / 10.39, Gedser 54.57 / 11.93, Rønne 55.10 / 14.71, Tórshavn 62.01 / −6.77, Nuuk 64.18 / −51.74 (coordinates are town centres, rounded). Twilight is not modelled: it is "light" from the sun's upper limb, not civil twilight, which adds roughly 40 to 60 minutes of usable light at Danish latitudes.</p>
     </section>
-    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
   </main>
   <script>
   (async () => {
@@ -189,8 +189,7 @@
       document.getElementById("m16").style.left = (S.tpm / 14.4) + "%";
       document.getElementById("c-rise").textContent = hm(t.rise[i]); document.getElementById("c-set").textContent = hm(t.set[i]); document.getElementById("c-len").textContent = dur(t.len[i]);
       // KPIs
-      DS.countUp("k-sd", sd[i], x => sg(x), 300); document.getElementById("k-sdn").textContent = "sunset " + hms(t.set[i]);
-      DS.countUp("k-rd", rd[i], x => sg(x), 300); document.getElementById("k-rdn").textContent = "sunrise " + hms(t.rise[i]);
+      DS.countUp("k-sd", sd[i], x => sg(x), 300); document.getElementById("k-sdn").textContent = `sunset ${hms(t.set[i])}; sunrise ${sg(rd[i])} (${hms(t.rise[i])})`;
       document.getElementById("k-lr").textContent = dshort(lr); document.getElementById("k-lrn").textContent = `sunrise ${hm(t.rise[lr])}, ${lr - SOL > 0 ? lr - SOL + " days after" : SOL - lr + " days before"} the solstice`;
       document.getElementById("k-sl").textContent = dur(t.shortest_len); document.getElementById("k-sln").textContent = `${dshort(idx(t.shortest_day))}; the day grows ${Math.round(t.len[SOL + 14] - t.len[SOL])} min in the next two weeks`;
 

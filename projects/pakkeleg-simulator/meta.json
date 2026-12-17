@@ -25,5 +25,6 @@
   ],
   "data": "simulated",
   "order": 2,
-  "oneliner": "Fair dice, unfair evening: a simulation of why the stealing round leaves people empty-handed."
+  "oneliner": "Fair dice, unfair evening: a simulation of why the stealing round leaves people empty-handed.",
+  "new": false
 }

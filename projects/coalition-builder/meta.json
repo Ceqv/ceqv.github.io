@@ -2,7 +2,7 @@
   "slug": "coalition-builder",
   "title": "How small a swing would have flipped the 2026 Folketing election?",
   "category": "Free choice",
-  "tagline": "Rebuild the 2026 Danish seat count from StatBank vote totals (175 mainland seats, 2 % threshold, checked against the official result), group the parties yourself and find the smallest swing that gives a group 90 seats.",
+  "tagline": "Rebuild the 2026 Danish seat count from StatBank vote totals (175 mainland seats, 2 % threshold, checked against the official result), group the parties yourself and find the cheapest swing that gives either group a majority.",
   "tags": [
     "StatBank",
     "elections",
@@ -13,7 +13,7 @@
   ],
   "data": "real",
   "order": 30,
-  "oneliner": "I rebuilt the 2026 seat count from the votes, checked it against the official result, and searched for the fewest voters who change whether a group reaches 90 seats.",
+  "oneliner": "I rebuilt the 2026 seat count from the votes, checked it against the official result, and searched for the cheapest swing that gives either of two groups a majority.",
   "keywords": [
     "Folketingsvalg",
     "valg 2026",
@@ -27,5 +27,6 @@
     "seat allocation",
     "largest remainder",
     "StatBank"
-  ]
+  ],
+  "new": true
 }

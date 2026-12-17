@@ -12,7 +12,7 @@
     "interactive"
   ],
   "data": "real",
-  "order": 24,
+  "order": 25,
   "oneliner": "Pick two board games you love and get a well-rated third from 4,600 candidates.",
   "keywords": [
     "catan",
@@ -27,5 +27,6 @@
     "similarity",
     "bayesian rating",
     "terraforming mars"
-  ]
+  ],
+  "new": false
 }

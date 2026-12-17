@@ -17,6 +17,7 @@ if not f.exists():
 d = pd.read_csv(f, sep=";", encoding="utf-8-sig")
 d["year"] = d.TID.str[:4].astype(int); d["month"] = d.TID.str[5:].astype(int)
 d = d.sort_values(["year", "month"]).reset_index(drop=True)
+assert 60 < d.INDHOLD.iloc[0] < 140, "first month should be near the end-Dec 1995 = 100 base"
 lvl = np.r_[100.0, d.INDHOLD.values.astype(float)]      # Dec 1995 = 100 is the base
 d["r"] = np.diff(np.log(lvl))                             # monthly log return
 full = d[d.year <= 2025]                                  # 30 complete years, 360 months
@@ -36,7 +37,19 @@ dec = months[11]
 # rank of December among the 12 months by mean, and exact permutation p (1 month out of 12)
 order = sorted(months, key=lambda r: -r["mean"])
 rank = [r["m"] for r in order].index(12) + 1
+# reference shuffle tests (the page re-runs these in the browser with a fixed seed)
+rng = np.random.default_rng(1); ups = (R.values > 0).astype(int).ravel(); NSH = 20000
+dec_ups = dec["pos"]; best_ups = max(r["pos"] for r in months)
+cnt_dec = cnt_best = cnt_mean = 0; dec_mean_tot = R[12].sum(); allv = R.values.ravel()
+for _ in range(NSH):
+    sh = rng.permutation(ups).reshape(30, 12)         # shuffle all 360 up/down outcomes
+    col = sh.sum(axis=0)
+    cnt_dec += col[11] >= dec_ups; cnt_best += col.max() >= best_ups
+    cnt_mean += rng.permutation(allv)[:30].sum() >= dec_mean_tot
+shuffle_ref = dict(n=NSH, p_dec_hit=cnt_dec / NSH, p_best_of_12_hit=cnt_best / NSH, p_dec_mean=cnt_mean / NSH)
+print("shuffle reference:", shuffle_ref)
 out = dict(
+    shuffle_ref=shuffle_ref,
     source="Statistics Denmark, StatBank MPK13, TYPE=10 (OMXC all-share price index, end-Dec 1995 = 100; no dividends)",
     last_period=d.TID.iloc[-1], years=[int(y) for y in R.index],
     r=[[round(float(v), 5) for v in row] for row in R.values],            # r[year_idx][month_idx]

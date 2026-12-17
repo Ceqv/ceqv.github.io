@@ -10,7 +10,10 @@
    "sym_holds": 2,
    "designs_all": 12,
    "designs_holds": 2,
-   "balanced": 2
+   "balanced": 2,
+   "designs_all_mirror": 8,
+   "designs_holds_mirror": 1,
+   "designs_holds_both": 1
   },
   {
    "n": 3,
@@ -22,7 +25,10 @@
    "sym_holds": 26,
    "designs_all": 288,
    "designs_holds": 64,
-   "balanced": null
+   "balanced": null,
+   "designs_all_mirror": 256,
+   "designs_holds_mirror": 51,
+   "designs_holds_both": 32
   },
   {
    "n": 4,
@@ -34,7 +40,10 @@
    "sym_holds": 582,
    "designs_all": 33280,
    "designs_holds": 11656,
-   "balanced": 90
+   "balanced": 90,
+   "designs_all_mirror": 32768,
+   "designs_holds_mirror": 11365,
+   "designs_holds_both": 5828
   },
   {
    "n": 5,
@@ -46,7 +55,10 @@
    "sym_holds": 23426,
    "designs_all": 16793600,
    "designs_holds": 8793748,
-   "balanced": null
+   "balanced": null,
+   "designs_all_mirror": 16777216,
+   "designs_holds_mirror": 8782035,
+   "designs_holds_both": 4396874
   },
   {
    "n": 6,
@@ -58,7 +70,10 @@
    "sym_holds": 1726974,
    "designs_all": 34360786944,
    "designs_holds": 23457687868,
-   "balanced": 297200
+   "balanced": 297200,
+   "designs_all_mirror": 34359738368,
+   "designs_holds_mirror": 23456824381,
+   "designs_holds_both": 11728843934
   }
  ]
 }

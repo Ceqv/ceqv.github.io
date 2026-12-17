@@ -26,6 +26,7 @@
     "bridge days",
     "optimiser"
   ],
-  "data": "curated",
-  "order": 11
+  "data": "computed",
+  "order": 11,
+  "new": true
 }

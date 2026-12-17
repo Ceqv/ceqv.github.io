@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Did Danes stampede to the altar on 26-06-26? · Infinite Data Science</title>
+  <title>How many Danes married on 26-06-26? · Infinite Data Science</title>
   <link rel="stylesheet" href="../../assets/theme.css">
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
@@ -27,7 +27,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="../../">Infinite Data Science</a>
-    <span class="crumb">/ Free choice / Did Danes stampede to the altar on 26-06-26?</span>
+    <span class="crumb">/ Free choice / How many Danes married on 26-06-26?</span>
     <span class="spacer"></span>
     <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/wedding-dates">Code</a>
     <button id="theme-toggle" title="Toggle dark mode">◐</button>
@@ -35,9 +35,9 @@
   <main class="page">
     <section class="hero">
       <div class="kicker">Free choice · <span class="badge real">Real data (Statistics Denmark)</span></div>
-      <h1>Did Danes stampede to the altar on <em>26-06-26</em>?</h1>
+      <h1>How many Danes married on <em>26-06-26</em>?</h1>
       <p class="question">Statistics Denmark has published weddings only up to 2025, so 26 June 2026 is a forecast from 19 years of daily counts, and any other date up to 2030 works the same way.</p>
-      <p class="lede">Probably yes: about <strong id="lede-n">181</strong> weddings registered in Denmark, <span id="lede-x">1.8</span> times an ordinary June Friday. The toy below shows the same number at its default date.</p>
+      <p class="lede">A pretty date pulls: about <span id="lede-x">1.8</span> times an ordinary June Friday, or <strong id="lede-n">181</strong> weddings registered in Denmark. That is a busy Friday, not a stampede, and still short of a typical summer Saturday.</p>
     </section>
 
     <section class="toy">
@@ -86,7 +86,7 @@
     </div>
 
     <section class="answer">
-      <div class="q">So, did Danes stampede on 26-06-26?</div>
+      <div class="q">So, how many Danes married on 26-06-26?</div>
       <h2 id="ans-h">Probably: about <em>181</em> couples</h2>
       <p id="ans-p1"></p>
       <p id="ans-p2"></p>
@@ -114,7 +114,7 @@
 
     <section class="card" style="margin-top:22px">
       <div class="insight"><b>Pretty dates are worth a weekday-to-Saturday upgrade.</b> <span id="ins1"></span></div>
-      <div class="insight"><b>The one date the model cannot explain is 7 September 2013.</b> Statistics Denmark itself called "7-9-13" a magic date that made September the busiest wedding month that year, but 3,136 weddings is about seven times what the model predicts. I could not verify the reason (wedding tourism and a registration artefact are both guesses), so it is left out of the fit and shown here as a miss.</div>
+      <div class="insight"><b>The one date the model cannot explain is 7 September 2013.</b> Statistics Denmark itself called "7-9-13" a magic date that made September the busiest wedding month that year, but 3,136 weddings is about seven times what the model predicts. The counts include foreign couples marrying in Denmark, which is a likely contributor, but the reason is not established (a registration artefact is the other candidate), so the date is left out of the fit and shown here as a miss.</div>
       <div class="insight"><b>Prettiness is a blunt rule.</b> The fit is uneven: 11-02-2011, a Friday matching two rules, drew 79 weddings against 603 predicted, while 20-02-2020, a Thursday, drew 464 against 66. The multipliers are averages over very few events and each pretty date has its own pull.</div>
     </section>
 
@@ -122,12 +122,12 @@
     <section class="card method">
       <h2>Method &amp; data</h2>
       <p><b>Source:</b> <a href="https://www.statbank.dk/VIEDAG">Statistics Denmark, table VIEDAG</a> (marriages by day, month and year), fetched through the StatBank API (<code>api.statbank.dk/v1/data/VIEDAG</code>) for 2007-2025. The counts are marriages registered in Denmark, so they include couples from abroad who marry here, and since 2007 they include registered partnerships (added to the table in 2024). Some of the busiest summer Saturdays therefore contain foreign couples: read "Danes" in the title as "couples marrying in Denmark". <code>analysis/build.py</code> regenerates <code>data/wedding.json</code> (the daily counts plus the fitted coefficients).</p>
-      <p><b>Model:</b> a Poisson regression with log link on every calendar date, 6,940 dates. Terms: a level for each year, month, weekday, a month × Saturday interaction (summer Saturdays are far busier than winter ones), a public-holiday flag (New Year's Day, Constitution Day, Maundy Thursday to Easter Monday, Ascension, Whit Monday, Great Prayer Day until 2023, 24, 25, 26 and 31 December), and four pretty-date flags: dd = mm (e.g. 10-10-20), dd = yy (e.g. 18-08-18), mm = yy (e.g. 08-08-08) and a palindromic ddmmyyyy (e.g. 22-02-2022). A date can match several rules and the premiums multiply. For forecast years the year level is the mean of 2023-25.</p>
+      <p><b>Model:</b> a Poisson regression with log link on every calendar date, 6,940 dates. Terms: a level for each year, month, weekday, a month × Saturday interaction (summer Saturdays are far busier than winter ones), a public-holiday flag (New Year's Day, Constitution Day, Maundy Thursday to Easter Monday, Ascension, Whit Monday, Great Prayer Day until 2023, 24, 25, 26 and 31 December), and four pretty-date flags: dd = mm (e.g. 10-10-20), dd = yy (e.g. 18-08-18), mm = yy (e.g. 08-08-08) and a palindromic ddmmyyyy (e.g. 22-02-2022). A date can match several rules and the premiums multiply. For forecast years the year level is the mean of 2023-25, so 2026 is assumed to be like those years.</p>
       <p><b>Waterfall:</b> the factors are shown in sequence. The start is the average day of 2025 over ordinary dates (no holiday, no pretty flag); each step multiplies by the average effect of that factor over such ordinary dates, so the order matters slightly and the bars always add up to the prediction.</p>
       <p><b>Accuracy:</b> leave-one-year-out check (each year predicted from the other 18, scaled to that year's true total, so it tests the calendar part and not the year-to-year level). On days predicted at 100 or more weddings the median miss is about 14 % for ordinary days and about 32 % for pretty days. The year level of 2026 itself is unknown: 2023-25 stayed within 31,600 to 32,900 marriages a year.</p>
       <p><b>Caveats:</b> the Poisson standard errors are far too small because the data are about 13 times overdispersed, so intervals shown are widened by the square root of that factor; they are still only indicative. The pretty flags are my own definition and pick up only part of what people find pretty. 7 September 2013 is excluded from the fit. No wedding-tourism or venue-capacity data is used.</p>
     </section>
-    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
   </main>
   <script>
   (async () => {
@@ -207,7 +207,7 @@
       DS.countUp("hero-n", st.final, x => nf(x), instant || S.rolling ? 0 : 500);
       document.getElementById("hero-label").textContent = y > 2025 ? "Forecast weddings" : "Model's prediction";
       const band = st.final >= 100 ? (st.on.length ? CV.pretty_medAPE_pred_ge100 : CV.ordinary_medAPE_pred_ge100) : null;
-      document.getElementById("hero-note").textContent = band ? `usual miss on busy days: about ±${pc(band)}` : "quiet day: counts are small, so the model is rough";
+      document.getElementById("hero-note").textContent = y > 2025 && band ? `assuming a year like 2023-25; usual miss on busy days: about ±${pc(band)}` : band ? `usual miss on busy days: about ±${pc(band)}` : "quiet day: counts are small, so the model is rough";
       const ak = document.getElementById("act-kpi");
       ak.hidden = act == null;
       if (act != null) { document.getElementById("act-n").textContent = nf(act); document.getElementById("act-note").textContent = act > st.final ? `${nf(act / st.final, 1)} times the model` : `${nf(act / st.final * 100)} % of the model`; }
@@ -306,7 +306,7 @@
     const dflt = parse(DEFAULT), ds = steps(dflt.y, dflt.m, dflt.d), r = ds.final / ds.ordinary;
     document.getElementById("lede-n").textContent = nf(ds.final);
     document.getElementById("lede-x").textContent = nf(r, 1);
-    document.getElementById("ans-h").innerHTML = `Probably: about <em>${nf(ds.final)}</em> couples`;
+    document.getElementById("ans-h").innerHTML = `About <em>${nf(ds.final)}</em> couples, ${nf(r, 1)} times an ordinary Friday`;
     document.getElementById("ans-p1").innerHTML = `Friday 26-06-2026 is a "dd = yy" date at the start of the summer wedding season. The model expects <strong>${nf(ds.final)}</strong> weddings registered in Denmark, <strong>${nf(r, 1)} times</strong> the ${nf(ds.ordinary)} of an ordinary June Friday, but still well short of the ${nf(ordSat)} of a median Saturday.`;
     document.getElementById("ans-p2").innerHTML = `What would change this: the pretty rule is a blunt average, and the usual miss on a pretty day is about ${pc(CV.pretty_medAPE_pred_ge100)}. Statistics Denmark's 2026 figures will show whether 26-06-26 behaved like 24-08-24 or like 25-06-25.`;
     const pr = all.filter(r => r.pretty), prn = pr.reduce((s, r) => s + r.n, 0), totn = all.reduce((s, r) => s + r.n, 0);

@@ -25,6 +25,8 @@
     "sunset",
     "daylight"
   ],
-  "data": "simulated",
-  "order": 9
+  "data": "computed",
+  "order": 9,
+  "new": true,
+  "featured": 1
 }

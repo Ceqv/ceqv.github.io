@@ -29,12 +29,12 @@
     .group-head .blurb { color: var(--text-secondary); font-size: .95rem; }
     .group-head .n { margin-left: auto; font-family: var(--mono); font-size: .8rem; color: var(--text-secondary); }
     ol.list { list-style: none; margin: 0; padding: 0; }
-    ol.list li a { display: grid; grid-template-columns: 52px 1fr auto; gap: 16px; align-items: baseline; padding: 18px 6px; border-bottom: 1px solid var(--border);
+    ol.list li a { display: grid; grid-template-columns: 52px 1fr auto; gap: 16px; align-items: baseline; padding: 13px 6px; border-bottom: 1px solid var(--border);
       text-decoration: none; color: inherit; transition: background .15s, padding .2s; border-radius: 6px; }
     ol.list li a:hover, ol.list li a:focus-visible { background: var(--surface-1); padding-left: 16px; }
     ol.list .num { font-family: var(--mono); font-size: .8rem; color: var(--text-secondary); }
-    ol.list .t { font-family: var(--display); font-size: 1.45rem; font-weight: 560; letter-spacing: -0.01em; line-height: 1.2; font-variation-settings: "opsz" 72; }
-    ol.list .o { display: block; color: var(--text-secondary); font-size: 1rem; margin-top: 3px; }
+    ol.list .t { font-family: var(--display); font-size: 1.28rem; font-weight: 560; letter-spacing: -0.01em; line-height: 1.2; font-variation-settings: "opsz" 72; }
+    ol.list .o { display: block; color: var(--text-secondary); font-size: .95rem; margin-top: 3px; }
     ol.list li a:hover .t { color: var(--c); }
     ol.list .arrow { font-family: var(--mono); color: var(--text-secondary); transition: transform .2s; }
     ol.list li a:hover .arrow { transform: translateX(6px); color: var(--c); }
@@ -45,6 +45,19 @@
     .preview img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
     @media (hover: none), (max-width: 760px) { .preview { display: none; } ol.list li a { grid-template-columns: 34px 1fr; } ol.list .arrow { display: none; } .bar { top: 44px; } }
     @media (max-width: 480px) { #surprise .lbl { display: none; } }
+    .featured { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 18px; margin: 8px 0 10px; }
+    @media (max-width: 860px) { .featured { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 520px) { .featured { grid-template-columns: 1fr; } }
+    .fcard { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 18px; overflow: hidden; background: var(--surface-1); text-decoration: none; color: inherit; transition: transform .18s, box-shadow .18s; }
+    .fcard:hover { transform: translateY(-4px) rotate(-.4deg); box-shadow: var(--lift); color: inherit; }
+    .fcard img { width: 100%; aspect-ratio: 16/10; object-fit: cover; object-position: top; border-bottom: 1px solid var(--border); }
+    .fcard .b { padding: 12px 16px 16px; }
+    .fcard .k { font-family: var(--mono); font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; }
+    .fcard .t { font-family: var(--display); font-size: 1.12rem; line-height: 1.25; margin-top: 4px; }
+    .feat-head { font-family: var(--mono); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--text-secondary); margin: 34px 0 12px; }
+    .newpill { font-family: var(--mono); font-size: .62rem; letter-spacing: .06em; text-transform: uppercase; background: var(--ink); color: var(--bg); border-radius: 99px; padding: 2px 7px; margin-left: 6px; vertical-align: 4px; }
+    .more { margin: 12px 0 0 58px; }
+    @media (max-width: 760px) { .more { margin-left: 0; } }
     .about { margin-top: 70px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 28px; }
     @media (max-width: 760px) { .about { grid-template-columns: 1fr; } }
     .about h2 { font-size: 1.6rem; }
@@ -62,9 +75,12 @@
   <main class="page home">
     <section class="intro">
       <h1><span id="nq">Fifteen</span> questions I asked the data, <em>and what it said back.</em></h1>
-      <p class="lede">I'm Cédric. These are small, interactive data science toys about markets since 1871, Danish mortgages, risalamande, snow, candy, songs, board games and Japanese archery. Every one starts with a question, lets you poke at it, and ends with what the data said. The code is on GitHub.</p>
+      <p class="lede">I'm Cédric. These are small, interactive data science toys: Christmas in Denmark (the almond, snow, julehjerter, the darkest afternoon), money (markets since 1871, mortgages, your bonus after tax) and whatever else caught my eye. Every one starts with a question, lets you poke at it, and ends with what the data said. The code is on GitHub.</p>
       <div class="ticker" id="ticker" aria-live="polite"></div>
     </section>
+
+    <div class="feat-head">Start here</div>
+    <div class="featured" id="featured"></div>
 
     <div class="bar" id="bar" role="toolbar" aria-label="Filter projects">
       <input type="search" id="search" placeholder="Search…  (press /)" aria-label="Search projects">
@@ -92,8 +108,10 @@
       { name: "Finance", key: "finance", label: "Finance", blurb: "Money, markets and mortgages", color: "#0b7a3e", dark: "#3ccf7f" },
       { name: "Free choice", key: "free", label: "Everything else", blurb: "Machine learning, climate, games and archery", color: "#5b3fd6", dark: "#a593ff" },
     ];
-    const DATA_BADGE = { real: ["real", "real data"], simulated: ["sim", "simulated"], curated: ["", "curated"], mixed: ["real", "real + sim"] };
+    const DATA_BADGE = { real: ["real", "real data"], simulated: ["sim", "simulated"], curated: ["", "curated"], mixed: ["real", "real + sim"], computed: ["", "exact maths"] };
     let projects = [], active = "All";
+    const expanded = new Set();
+    const LIMIT = 6;
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const catColor = (c) => (DS.isDark() ? c.dark : c.color);
 
@@ -101,20 +119,31 @@
       const q = document.getElementById("search").value.trim().toLowerCase();
       const match = (p) => !q || [p.title, p.oneliner, p.tagline, ...(p.tags || []), ...(p.keywords || [])].join(" ").toLowerCase().includes(q);
       const html = CATS.filter((c) => active === "All" || active === c.name).map((c) => {
-        const list = projects.filter((p) => p.category === c.name && match(p));
-        if (!list.length) return "";
+        const all = projects.filter((p) => p.category === c.name && match(p));
+        if (!all.length) return "";
+        const open = q || active !== "All" || expanded.has(c.name) || all.length <= LIMIT + 1;
+        const list = open ? all : all.slice(0, LIMIT);
         return `<section class="group" style="--c:${catColor(c)}">
-          <div class="group-head"><span class="dot" style="background:${catColor(c)}"></span><h2>${c.label}</h2><span class="blurb">${c.blurb}</span><span class="n">${list.length} project${list.length > 1 ? "s" : ""}</span></div>
+          <div class="group-head"><span class="dot" style="background:${catColor(c)}"></span><h2>${c.label}</h2><span class="blurb">${c.blurb}</span><span class="n">${all.length} project${all.length > 1 ? "s" : ""}</span></div>
           <ol class="list">${list.map((p) => {
             const [cls, label] = DATA_BADGE[p.data] || ["", p.data];
             return `<li><a href="projects/${p.slug}/" data-thumb="${p.thumb}">
               <span class="num">${String(p.order).padStart(2, "0")}</span>
-              <span><span class="t">${esc(p.title)}</span><span class="tags"><span class="badge ${cls}">${label}</span></span><span class="o">${esc(p.oneliner || p.tagline)}</span></span>
+              <span><span class="t">${esc(p.title)}</span>${p.new ? '<span class="newpill">new</span>' : ""}<span class="tags"><span class="badge ${cls}">${label}</span></span><span class="o">${esc(p.oneliner || p.tagline)}</span></span>
               <span class="arrow">→</span></a></li>`;
-          }).join("")}</ol></section>`;
+          }).join("")}</ol>${open ? "" : `<div class="more"><button class="chip" data-expand="${esc(c.name)}">Show all ${all.length} →</button></div>`}</section>`;
       }).join("");
       document.getElementById("groups").innerHTML = html || `<p class="muted" style="margin-top:30px">Nothing matches “${esc(q)}”. Try “Christmas” or “regression”.</p>`;
       wirePreview();
+      document.querySelectorAll("[data-expand]").forEach((b) => b.onclick = () => { expanded.add(b.dataset.expand); render(); });
+    }
+
+    function featured() {
+      const f = projects.filter((p) => p.featured).sort((a, b) => a.featured - b.featured);
+      document.getElementById("featured").innerHTML = f.map((p) => {
+        const c = CATS.find((x) => x.name === p.category) || CATS[0];
+        return `<a class="fcard" href="projects/${p.slug}/"><img src="${p.thumb}" alt="" loading="lazy"><div class="b"><div class="k" style="color:${catColor(c)}">${c.label}</div><div class="t">${esc(p.title)}</div></div></a>`;
+      }).join("");
     }
 
     // Floating screenshot preview that follows the cursor
@@ -166,15 +195,15 @@
       if (e.target.matches("input, textarea, select")) { if (e.key === "Escape") e.target.blur(); return; }
       if (e.key === "/") { e.preventDefault(); document.getElementById("search").focus(); }
       if (e.key === "r") surprise();
-      if (e.key === "d") { DS.toggleTheme(); render(); }
+      if (e.key === "d") { DS.toggleTheme(); render(); featured(); }
     });
-    document.getElementById("theme-toggle").addEventListener("click", () => setTimeout(render, 0));
+    document.getElementById("theme-toggle").addEventListener("click", () => setTimeout(() => { render(); featured(); }, 0));
 
     DS.loadJSON("projects.json").then((d) => {
       projects = d;
       const W = ["Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen","Twenty","Twenty-one","Twenty-two","Twenty-three","Twenty-four","Twenty-five","Twenty-six","Twenty-seven","Twenty-eight","Twenty-nine","Thirty"];
       document.getElementById("nq").textContent = W[d.length] || d.length;
-      chips(); render(); ticker();
+      chips(); featured(); render(); ticker();
       document.getElementById("search").addEventListener("input", render);
     });
   </script>

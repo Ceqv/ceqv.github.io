@@ -14,8 +14,8 @@
     "Statistics Denmark"
   ],
   "data": "mixed",
-  "order": 16,
-  "oneliner": "How much can you spend each year without running out of money? 8,000 simulated retirements, now with Danish taxes.",
+  "order": 17,
+  "oneliner": "8,000 simulated retirements, now with Danish taxes.",
   "keywords": [
     "4 % rule",
     "safe withdrawal rate",
@@ -29,5 +29,6 @@
     "aktieindkomst",
     "lagerbeskatning",
     "aktiesparekonto"
-  ]
+  ],
+  "new": false
 }

@@ -31,7 +31,7 @@
       <div class="kicker">Danish Christmas · <span class="badge real">Real data (Statistics Denmark)</span></div>
       <h1>Has <em>Black Friday</em> stolen Christmas?</h1>
       <p class="question">Anyone selling things in Denmark wants to know whether the big month is still December: this compares November and December shop sales with a normal month, 2015 to 2025.</p>
-      <p class="lede">Almost: for shops overall a straight-line trend has November overtaking December in <strong id="lede-n">2027</strong>, and for electronics it already has. Pick a shop type below to see yours.</p>
+      <p class="lede" id="lede">Not yet for shops overall: December still led by 4 points in 2025, and a straight-line trend crosses around <strong id="lede-n">2027</strong>. For electronics November has already won. Pick a shop type below to see yours.</p>
     </section>
 
     <section class="toy">
@@ -40,7 +40,7 @@
         <div class="playrow"><button id="play" class="primary" aria-label="Play">▶</button>
           <div class="control" style="flex:1"><label for="yr">Christmas of <span class="val" id="yr-val"></span></label><input type="range" id="yr" min="2015" max="2025" step="1" value="2025"></div></div>
         <details class="more-knobs"><summary>More knobs</summary><div class="controls">
-          <div class="control"><label for="basis">Measure</label><select id="basis"><option value="value">Sales value (kroner, nominal)</option><option value="volume">Sales volume (prices held fixed)</option></select></div>
+          <div class="control"><label for="basis">Measure</label><select id="basis"><option value="value">Sales value (kroner, nominal)</option><option value="volume">Sales volume (prices held fixed)</option><option value="perday">Sales value per calendar day (nominal)</option></select></div>
           <div class="control"><label for="fit">Trend line fitted from <span class="val" id="fit-val"></span></label><input type="range" id="fit" min="2015" max="2021" step="1" value="2015"></div>
         </div></details>
       </div>
@@ -107,9 +107,10 @@
       <p><b>Source:</b> <a href="https://www.statbank.dk/DETA212A">Statistics Denmark, table DETA212A</a>, retail trade indices by shop type (DB25 groups G47, G47001 to G47009), monthly from January 2015, not seasonally adjusted. Two measures are used: the index of values (kroner, nominal) and the quantity index (volume). <code>analysis/build.py</code> downloads the table through the StatBank API and writes <code>data/bf.json</code>.</p>
       <p><b>Index:</b> for each complete calendar year (2015 to 2025) every month is divided by the mean of that year's twelve months, so 1,00 is a normal month and 1,45 means 45 % busier. The December lead is December minus November in these units, shown in percentage points. 2026 is left out because the year is not finished (the table ends in October 2026, so this November is not published yet).</p>
       <p><b>Crossover:</b> an ordinary least squares line through the December lead against year (default 2015 to 2025, 11 points). The crossover is the first year the line reaches zero. If the latest lead is already at or below zero the page says it has happened and shows the first year of the current run. A 95 % range for the slope (t distribution, 9 degrees of freedom) gives the range quoted under the number; if the slope is flat or upward the page says there is no crossover.</p>
+      <p><b>Per calendar day:</b> the optional measure divides each month's value index by its number of days (28 to 31) and rescales so the year still averages 1,00. It does not remove the fact that some December days are public holidays.</p>
       <p><b>Caveats:</b> eleven Christmases is a short series and a straight line through it is a rough guide, not a forecast. November holds more than Black Friday: early Christmas shopping and Singles' Day sales land there too, so the shift cannot be credited to Black Friday alone. Which online shops fall inside each shop-type group is decided by Statistics Denmark's classification and is not checked here; foreign web shops are not in a Danish retail index at all, so some shopping that left Danish shops is invisible. The 2020 and 2021 Christmases were also affected by Covid restrictions.</p>
     </section>
-    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
   </main>
   <script>
   (async () => {
@@ -119,7 +120,12 @@
     const S = { shop: "G47", yr: Y1, basis: "value", fit: Y0, playing: false };
     const f2 = (x) => x.toFixed(2).replace(".", ",");
     const pts = (g) => { const r = Math.round(g * 100); return (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r); };
-    const idx = (shop = S.shop, b = S.basis) => D.basis[b][shop];
+    const DIM = (y) => [31, (y % 4 === 0 ? 29 : 28), 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    const idx = (shop = S.shop, b = S.basis) => {
+      if (b !== "perday") return D.basis[b][shop];
+      const o = {}; Object.keys(D.basis.value[shop]).forEach(y => { const a = D.basis.value[shop][y].map((v, m) => v / DIM(+y)[m]), mu = a.reduce((p, q) => p + q, 0) / 12; o[y] = a.map(v => v / mu); });
+      return o;
+    };
     const nov = (shop, y, b) => idx(shop, b)[y][10], dec = (shop, y, b) => idx(shop, b)[y][11];
     const gap = (shop, y, b) => dec(shop, y, b) - nov(shop, y, b);
     const name = (id) => D.shops.find(s => s.id === id).name;
@@ -162,12 +168,15 @@
       verdict();
     }
     function renderAll() {
-      const col = DS.colors(), c0 = DS.series(0), c1 = DS.series(1), c2 = DS.series(2), bl = S.basis === "value" ? "value" : "volume";
+      const col = DS.colors(), c0 = DS.series(0), c1 = DS.series(1), c2 = DS.series(2), bl = S.basis;
       const T = trend(S.shop), nm = lname(S.shop);
       // hero
       $("hero-x").textContent = T.x === Infinity ? "never" : T.done ? "Already" : String(T.x);
       $("hero-note").textContent = T.done ? `since ${T.x}, in ${nm}` : T.x === Infinity ? "December's lead is not shrinking" : "trend line reaches zero; " + rangeTxt(T);
-      $("lede-n").textContent = "2027";
+      const TA = trend("G47"), gA = gap("G47", Y1), gAp = Math.round(gA * 100);
+      $("lede").innerHTML = TA.done ? `For shops overall November has already led since ${TA.x}. Pick a shop type below to see yours.`
+        : TA.x === Infinity ? `Not for shops overall: December still led by ${gAp} points in ${Y1} and the lead is not shrinking. Pick a shop type below to see yours.`
+        : `Not yet for shops overall: December still led by ${gAp} points in ${Y1}, and a straight-line trend crosses around <strong>${TA.x}</strong> (${xs(TA.xlo)} to ${xs(TA.xhi)}). For electronics November has already won. Pick a shop type below to see yours.`;
       renderTug(0);
 
       // chart: lines
@@ -211,9 +220,9 @@
       $("k3").textContent = (T.k * 100).toFixed(1).replace(".", ",").replace("-", "−") + " pts"; $("k3n").textContent = `95 % range ${(T.lo * 100).toFixed(1).replace(".", ",").replace("-", "−")} to ${(T.hi * 100).toFixed(1).replace(".", ",").replace("-", "−")}, from ${S.fit}`;
       $("k4").textContent = `${nNov} of ${D.shops.length}`; $("k4n").textContent = "December minus November at or below zero";
       const allG = gap("G47", Y1), eG = gap("G47003", Y1);
-      $("ans-h").textContent = g1 <= 0 ? `Yes, for ${nm}: November has led since ${T.x}` : T.x === Infinity ? `Not for ${nm}: December keeps its lead` : `Not yet for ${nm}, but ${T.x} is when the trend crosses`;
+      $("ans-h").textContent = g1 <= 0 ? `Yes, for ${nm}: November has led since ${T.x}` : T.x === Infinity ? `Not for ${nm}: December keeps its lead` : `Not yet for ${nm}: the trend crosses around ${T.x} (${xs(T.xlo)} to ${xs(T.xhi)})`;
       $("ans-p1").textContent = `${name(S.shop)}: in ${Y0} November was ${f2(nov(S.shop, Y0))} times a normal month and December ${f2(dec(S.shop, Y0))}. In ${Y1} the figures are ${f2(nov(S.shop, Y1))} and ${f2(dec(S.shop, Y1))}. Across all nine shop types, ${nNov} now sell more in November than in December${nNov ? "" : ", none yet"}.`;
-      $("ans-p2").textContent = `What would change this: a straight line through 11 Christmases is a rough guide, and the 2026 figures (published in January) will move it. The index shows the same pattern in volume as in value, so inflation is not the cause, but it cannot tell Black Friday apart from other early Christmas shopping in November.`;
+      $("ans-p2").textContent = `What would change this: December has 31 days and November 30, and 24 to 26 and 31 December are not shopping days, so per calendar day the two months are already roughly tied for shops overall (try "Sales value per calendar day" under More knobs). A straight line through 11 Christmases is a rough guide, and the 2026 figures (published in January) will move it. The index shows the same pattern in volume as in value, so inflation is not the cause, but it cannot tell Black Friday apart from other early Christmas shopping in November.`;
     }
     DS.onRender(renderAll);
 

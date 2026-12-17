@@ -3,7 +3,7 @@
   "title": "Is Christmas Eve the worst day to be born in Denmark?",
   "category": "Danish Christmas",
   "tagline": "Every Danish birth 2007-2025 by calendar day (Statistics Denmark): Christmas Eve has two thirds of an average day's babies, even after adjusting for weekday. Pick your birthday and see where it ranks.",
-  "oneliner": "I counted every Danish birth since 2007: 24 December is the rarest birthday of the year, at 67 % of an average day.",
+  "oneliner": "I counted every Danish birth since 2007: 24 December is among the rarest birthdays of the year, at 67 % of an average day.",
   "tags": [
     "Statistics Denmark",
     "StatBank",
@@ -29,5 +29,6 @@
     "holiday effect"
   ],
   "data": "real",
-  "order": 7
+  "order": 7,
+  "new": true
 }

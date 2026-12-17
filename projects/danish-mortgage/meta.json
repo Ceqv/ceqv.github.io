@@ -13,8 +13,8 @@
     "Statistics Denmark"
   ],
   "data": "mixed",
-  "order": 17,
-  "oneliner": "Would an F-kort have beaten a fixed-rate loan? I replayed every Danish mortgage since 2003, including 2022.",
+  "order": 18,
+  "oneliner": "I replayed every Danish mortgage since 2003, including the 2022 rate shock.",
   "keywords": [
     "F-kort",
     "fixed rate",
@@ -28,5 +28,7 @@
     "annuitetslån",
     "variabel rente",
     "Statistics Denmark"
-  ]
+  ],
+  "new": false,
+  "featured": 5
 }

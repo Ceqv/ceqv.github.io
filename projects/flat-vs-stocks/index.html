@@ -38,7 +38,7 @@
       <div class="kicker">Finance · <span class="badge real">Real data (Statistics Denmark)</span></div>
       <h1>Would a Copenhagen <em>flat</em> have beaten Danish stocks?</h1>
       <p class="question">Everyone knows a Copenhagen flat rose about 15× since 1992. Here it is raced against the Danish stock market, after inflation, from any start date you pick.</p>
-      <p class="lede">Barely, and only on price: a Copenhagen flat bought in Q1 1996 finished <strong id="lede-n">7 %</strong> ahead of the OMXC price index in real terms, and the toy below gives the same number at its default settings.</p>
+      <p class="lede">Barely, and only on price: a Copenhagen flat bought in Q1 1996 finished <strong id="lede-n">7 %</strong> ahead of the OMXC price index in real terms. Count what each asset pays you, 2 % dividends against 3 % rent saved, and the flat ends <strong id="lede-n2">19 %</strong> behind.</p>
     </section>
 
     <section class="toy">
@@ -49,7 +49,7 @@
         <div class="control"><label for="sell">Sell in <span class="val" id="sell-val"></span></label><input type="range" id="sell" min="4" max="100" value="100"></div>
         <div class="control"><label for="ltv">Financed by realkredit loan <span class="val" id="ltv-val"></span></label><input type="range" id="ltv" min="0" max="80" step="10" value="0"></div>
         <details class="more-knobs"><summary>More knobs (assumptions)</summary><div class="controls">
-          <div class="control"><label for="rate">Loan interest, fixed <span class="val" id="rate-val"></span></label><input type="range" id="rate" min="1" max="8" step="0.5" value="4"></div>
+          <div class="control"><label for="rate">Loan interest, fixed <span class="val" id="rate-val"></span></label><input type="range" id="rate" min="1" max="8" step="0.5" value="6"></div>
           <div class="control"><label for="rent">Rent saved, net of upkeep <span class="val" id="rent-val"></span> of the price a year</label><input type="range" id="rent" min="0" max="5" step="0.5" value="0"></div>
           <div class="control"><label for="div">Stock dividends reinvested <span class="val" id="div-val"></span> a year</label><input type="range" id="div" min="0" max="4" step="0.5" value="0"></div>
         </div></details>
@@ -110,10 +110,10 @@
     <section class="card method">
       <h2>Method &amp; data</h2>
       <p><b>Sources (Statistics Denmark StatBank API, fetched by <code>analysis/build.py</code>):</b> <a href="https://www.statbank.dk/EJ56">EJ56</a> (price index for sold owner-occupied flats, one-family houses and weekend cottages, quarterly 1992Q1 to 2026Q2, 17 areas); <a href="https://www.statbank.dk/MPK13">MPK13</a> (OMXC all-share price index, end 1995 = 100, monthly, end of the quarter's last month used); <a href="https://www.statbank.dk/PRIS113">PRIS113</a> chained to <a href="https://www.statbank.dk/PRIS01">PRIS01</a> for 2026 (consumer price index, quarterly average of monthly values).</p>
-      <p><b>Calculation:</b> real multiple = (nominal wealth at sale ÷ equity put in) ÷ (CPI at sale ÷ CPI at purchase). Property wealth = price at sale − loan − cumulative interest + cumulative rent saved. The loan is interest-only at your fixed rate, paid out of pocket, with no amortisation, fees, tax relief or stamp duty. Stock wealth = index growth × (1 + dividend yield)<sup>years</sup>. The lead is property multiple ÷ stock multiple − 1.</p>
-      <p><b>Honest caveats:</b> the default compares prices with prices. OMXC is a price index without dividends, and the property index has no rent. Both are left out at the default on purpose. Dividends (roughly 2 % a year is a common assumption, not a number from the data) would favour stocks a lot; rent saved would favour the flat. Use the knobs and see. Property indices are quality-adjusted sold-price indices for a whole area, not your specific flat. Property transactions have fees (about 1 to 2 % of the price including agent and registration costs, not modelled) and an unsold flat cannot be sold in a day. Some series are missing: weekend cottages in the cities and flats on Bornholm have no data. Stocks are Danish equities only, in kroner.</p>
+      <p><b>Calculation:</b> real multiple = (nominal wealth at sale ÷ equity put in) ÷ (CPI at sale ÷ CPI at purchase). Property wealth = price at sale − loan − cumulative interest + cumulative rent saved. The loan is interest-only at your fixed rate (default 6 %, an illustrative middle between the high rates of the 1990s and the low ones of the 2010s), paid out of pocket, with no amortisation, fees, tax relief or stamp duty. Stock wealth = index growth × (1 + dividend yield)<sup>years</sup>. The lead is property multiple ÷ stock multiple − 1.</p>
+      <p><b>Caveats:</b> the default compares prices with prices. OMXC is a price index without dividends, and the property index has no rent. Both are left out at the default on purpose. Dividends (roughly 2 % a year is a common assumption, not a number from the data) would favour stocks a lot; rent saved would favour the flat. Use the knobs and see. Property indices are quality-adjusted sold-price indices for a whole area, not your specific flat. Property transactions have fees (about 1 to 2 % of the price including agent and registration costs, not modelled) and an unsold flat cannot be sold in a day. Some series are missing: weekend cottages in the cities and flats on Bornholm have no data. Stocks are Danish equities only, in kroner.</p>
     </section>
-    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
   </main>
   <script>
   (async () => {
@@ -127,7 +127,7 @@
     const nm = (a) => NAMES[a] || a;
     const AREAS = Object.keys(D.prop), PROV = AREAS.filter(a => !a.startsWith("Region "));
     const TN = { flat: ["flat", "flats"], house: ["house", "houses"], cottage: ["cottage", "cottages"] };
-    const S = { area: "Byen København", typ: "flat", b: 0, s: N - I0 - 1, ltv: 0, rate: 4, rent: 0, div: 0, rolls: 0, flatWins: 0 };
+    const S = { area: "Byen København", typ: "flat", b: 0, s: N - I0 - 1, ltv: 0, rate: 6, rent: 0, div: 0, rolls: 0, flatWins: 0 };
     const qi = (k) => I0 + k, ql = (k) => Q[qi(k)];     // slider index -> quarter
     const sel = $("area");
     sel.innerHTML = `<optgroup label="Country and provinces">${PROV.map(a => `<option value="${a}">${nm(a)}</option>`).join("")}</optgroup><optgroup label="Regions">${AREAS.filter(a => a.startsWith("Region ")).map(a => `<option value="${a}">${a}</option>`).join("")}</optgroup>`;
@@ -167,13 +167,12 @@
         $("ans-h").textContent = "No data for this choice"; $("ans-p1").textContent = $("verdict").textContent; $("ans-p2").textContent = ""; $("ans-p3").textContent = "";
         return;
       }
-      const stk = r.pm > 0 ? pc(r.sm / r.pm - 1) : "the whole equity", lead = r.lead, ahead = lead >= 0, who = TN[S.typ][0];
+      const lead = r.lead, ahead = lead >= 0, who = TN[S.typ][0], gap = pc(Math.abs(lead)), rel = ahead ? "ahead of" : "behind";
       DS.countUp("hero", lead * 100, x => (x >= 0 ? "+" : "−") + nf(Math.abs(x), 0) + " %", 500);
       $("hero-note").textContent = ahead ? `${who} ahead of OMXC` : "OMXC ahead of the " + who;
-      $("lede-n").textContent = (D.__ledeSet ? $("lede-n").textContent : pc(lead));
-      D.__ledeSet = true;
-      $("verdict").textContent = `${nmFull()}, ${ql(S.b)} to ${ql(S.s)}: ${mx(r.preal)} in real terms against ${mx(r.sreal)} for Danish stocks, so the ${ahead ? who : "stock index"} wins by ${(ahead ? pc(lead) : stk)}.`;
-      DS.countUp("k1", r.preal, x => nf(x, 1) + "×"); $("k1n").textContent = `${nf(r.pm, 1)}× in kroner, ${nf(r.infl, 2)}× prices`;
+      if (!D.__ledeSet) { D.__ledeSet = true; $("lede-n").textContent = pc(Math.abs(lead)); const b0 = cur({ div: 2, rent: 3 }); $("lede-n2").textContent = pc(Math.abs(b0.lead)); }
+      $("verdict").textContent = `${nmFull()}, ${ql(S.b)} to ${ql(S.s)}: ${mx(r.preal)} in real terms against ${mx(r.sreal)} for Danish stocks, so the ${who} ends ${gap} ${rel} stocks.`;
+      DS.countUp("k1", r.preal, x => nf(x, 1) + "×"); $("k1n").textContent = `${nf(r.pm, 1)}× in kroner; consumer prices rose ${nf(r.infl, 2)}×`;
       DS.countUp("k2", r.sreal, x => nf(x, 1) + "×"); $("k2n").textContent = `${nf(r.sm, 1)}× in kroner`;
       const pa = ann(r.preal, r.yrs), sa = ann(r.sreal, r.yrs);
       $("k3").textContent = isFinite(pa) ? nf(pa * 100, 1) + " %" : "wiped out"; $("k3n").textContent = `over ${nf(r.yrs, 2)} years`;
@@ -181,7 +180,7 @@
 
       // race chart
       const x = Q.slice(qi(S.b), qi(S.s) + 1), lev = S.ltv > 0 ? ` financed ${S.ltv} %` : "";
-      $("t1").textContent = `${ahead ? nmFull() + lev : "Danish stocks"} finished ${(ahead ? pc(lead) : stk)} ahead in real terms`;
+      $("t1").textContent = `${nmFull() + lev} finished ${gap} ${rel} Danish stocks in real terms`;
       Plotly.react("race", [
         { x, y: r.path, mode: "lines", line: { color: c0, width: 2 }, name: nmFull() + lev, hovertemplate: "%{x}: %{y:.0f}<extra>" + who + "</extra>" },
         { x, y: r.stock, mode: "lines", line: { color: c1, width: 2 }, name: "OMXC" + (S.div ? ` + ${nf(S.div, 1)} % dividends` : " (price)"), hovertemplate: "%{x}: %{y:.0f}<extra>OMXC</extra>" },
@@ -229,10 +228,17 @@
 
       // answer card
       const alt = (o) => { const c = cur(o); return c ? c.lead : null; };
-      const wd = alt({ div: 2 }), wr = alt({ rent: 3 }), wl = alt({ ltv: 60 });
-      $("ans-h").innerHTML = `${ahead ? "Yes" : "No"}, on these settings: <em>${ahead ? who : "stocks"} ${ahead ? "ahead" : "ahead"} by ${(ahead ? pc(lead) : stk)}</em>`;
+      const sg = (v) => v == null ? "–" : (v >= 0 ? "+" : "−") + pc(Math.abs(v));
+      const wd = alt({ div: 2, rent: 0 }), wr = alt({ rent: 3, div: 0 }), wb = alt({ div: 2, rent: 3 }), wl = alt({ ltv: 60 });
+      const bothAhead = wb != null && wb >= 0;
+      let head;
+      if (ahead && !bothAhead) head = `Only if you ignore what each asset pays you: <em>${who} ${gap} ahead on these settings, ${pc(Math.abs(wb))} behind with 2 % dividends and 3 % rent</em>`;
+      else if (ahead) head = `Yes, even after counting dividends and rent: <em>${who} ${gap} ahead</em>`;
+      else if (bothAhead) head = `Not on these settings, but yes once both incomes count: <em>${who} ${gap} behind, ${pc(Math.abs(wb))} ahead with 2 % dividends and 3 % rent</em>`;
+      else head = `No: <em>${who} ${gap} behind stocks</em>`;
+      $("ans-h").innerHTML = head;
       $("ans-p1").innerHTML = `Between ${ql(S.b)} and ${ql(S.s)}, ${nmFull()} multiplied your money ${mx(r.preal)} after inflation and Danish stocks ${mx(r.sreal)}. Across all holding periods of 5 years or more, the property won ${nT ? pc(nW / nT) : "–"} of the time, so the answer depends strongly on when you bought.`;
-      $("ans-p2").innerHTML = `Prices are not the whole return. Add an assumed 2 % dividend yield and the property's lead becomes <strong>${wd == null ? "–" : (wd >= 0 ? "+" : "−") + pc(Math.abs(wd))}</strong>; instead credit the property 3 % of its price a year in rent saved and it becomes <strong>${wr == null ? "–" : (wr >= 0 ? "+" : "−") + pc(Math.abs(wr))}</strong>. Financing 60 % with a ${nf(S.rate, 1)} % loan (interest paid out of pocket) gives <strong>${wl == null ? "–" : (wl >= 0 ? "+" : "−") + pc(Math.abs(wl))}</strong>. Leverage, not bricks, is what makes housing look spectacular.`;
+      $("ans-p2").innerHTML = `Prices are not the whole return, and the fair comparison counts both incomes. Property lead over stocks, all with the same definition (property multiple ÷ stock multiple − 1): prices only <strong>${sg(r.lead)}</strong>; with an assumed 2 % dividend yield only <strong>${sg(wd)}</strong>; with rent saved of 3 % of the price a year only <strong>${sg(wr)}</strong>; <strong>with both, ${sg(wb)}</strong>. Financing 60 % with a ${nf(S.rate, 1)} % loan (interest paid out of pocket) gives <strong>${sg(wl)}</strong>. Leverage, not bricks, is what makes housing look spectacular.`;
       $("ans-p3").innerHTML = `What would change this: any date outside the default window (the heatmap shows 2006 to 2012 buyers losing), tax (ejendomsværdiskat, rentefradrag), fees, and how much rent you would really have paid. Dividends of 2 % and rent of 3 % are assumptions, not numbers from the data.`;
     }
 

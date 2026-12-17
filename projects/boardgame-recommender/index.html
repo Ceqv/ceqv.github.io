@@ -186,7 +186,7 @@
       <p><b>Honest limit.</b> The compressed vectors keep only part of the signal: top-10 overlap with the exact neighbours from the full matrix is just <span id="m-ov"></span>. Ratings are an early-2022 snapshot, and similarity says "plays alike", not "you will like it".</p>
       <p><b>Rating model.</b> Ridge and HistGradientBoosting on playtime, age, players, year, counts of mechanics/categories and common tags; 5-fold CV R². Popularity (number of ratings) is excluded on purpose. Selection caveat: games with 500+ ratings are the survivors, which would flatter older games, so the observed "newer rates higher" trend holds despite it. Importance shows association, not cause.</p>
     </section>
-    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
   </main>
   <script>
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

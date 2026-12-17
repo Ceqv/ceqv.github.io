@@ -28,5 +28,7 @@
     "anbefaling",
     "juletid",
     "tv-serie"
-  ]
+  ],
+  "new": false,
+  "featured": 4
 }

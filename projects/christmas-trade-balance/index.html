@@ -35,7 +35,7 @@
       <div class="kicker">Danish Christmas · <span class="badge real">Real data (Statistics Denmark)</span></div>
       <h1>Is Denmark a <em>net exporter</em> of Christmas?</h1>
       <p class="question">Denmark grows the trees but not the fairy lights. Customs statistics for six Christmas goods say which way the money flows.</p>
-      <p class="lede">Yes, by a mile: in 2025 Denmark earned a net <strong id="lede-n">+979 mio. kr.</strong> from Christmas trade, and the toy below shows the same number at its default settings.</p>
+      <p class="lede">Yes, by a mile, for the six goods customs labels Christmas: in 2025 Denmark earned a net <strong id="lede-n">+979 mio. kr.</strong> from trade in them, mostly trees.</p>
     </section>
 
     <section class="toy">
@@ -120,7 +120,7 @@
       <p><b>What the numbers are:</b> export and import values at the border in DKK (customs value), and pieces where customs record a supplementary unit (only the trees do). "Price per tree" is export value divided by pieces: what the exporter is paid, not what you pay at the lot. Net balance = exports minus imports for the goods you tick. Per-100-inhabitants = pieces / population × 100. Monthly shares use 2016-2025 (complete years).</p>
       <p><b>Caveats:</b> the tree code only exists from 2012. Trade classified as a Christmas article may not be used at Christmas (tree lights are also sold for gardens and weddings). Part of "other Christmas articles" is re-exported (Denmark both imports and exports roughly the same amount), so that line is trade, not production. France includes Monaco in the source. Imported trees may be re-exported. The balance ignores domestic sales, retail margins, VAT and freight.</p>
     </section>
-    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
   </main>
   <script>
   (async () => {
@@ -171,9 +171,12 @@
       let msg;
       if (!on.size) msg = "An empty sleigh balances perfectly at zero.";
       else {
-        const pa = IT.filter(t => on.has(t.id)).map(t => [t.short, v(t.exp_dkk, i) - v(t.imp_dkk, i)]).sort((a, b) => b[1] - a[1]);
+        let pa = IT.filter(t => on.has(t.id) && t.id !== "led" && t.id !== "lamps").map(t => [t.short, v(t.exp_dkk, i) - v(t.imp_dkk, i)]);
+        const lt = IT.filter(t => on.has(t.id) && (t.id === "led" || t.id === "lamps")); if (lt.length) pa.push([lt.length === 2 ? "Tree lights" : lt[0].short, lt.reduce((a, t) => a + v(t.exp_dkk, i) - v(t.imp_dkk, i), 0)]);
+        pa.sort((a, b) => b[1] - a[1]);
+        const lc = (x) => /^(LED|Tree)/.test(x) ? x.replace(/^Tree/, "tree") : x.toLowerCase();
         const best = pa[0], worst = pa[pa.length - 1];
-        msg = `That is ${sg(perDane, 0)} kr. for every Dane. ` + (pa.length > 1 ? `Biggest earner: ${best[0].toLowerCase()} (${sg(best[1] / 1e6)} mio.). ${worst[1] < 0 ? `Biggest drain: ${worst[0].toLowerCase()} (${sg(worst[1] / 1e6)} mio.).` : "Nothing in the sleigh loses money."}` : (best[1] < 0 ? `${best[0]} is a net import.` : `${best[0]} is a net export.`));
+        msg = `That is ${sg(perDane, 0)} kr. for every Dane. ` + (pa.length > 1 ? `Biggest earner: ${lc(best[0])} (${sg(best[1] / 1e6)} mio.). ${worst[1] < 0 ? `Biggest drain: ${lc(worst[0])} (${sg(worst[1] / 1e6)} mio.).` : "Nothing in the sleigh loses money."}` : (best[1] < 0 ? `${best[0]} is a net import.` : `${best[0]} is a net export.`));
       }
       if (msg !== lastMsg) { lastMsg = msg; typeVerdict(msg); }
     }
@@ -237,8 +240,8 @@
       const tNet = v(tri.exp_dkk, i) - v(tri.imp_dkk, i), share = tNet / n;
       $("lede-n").textContent = sg(net(Y.length - 1, all) / 1e6) + " mio. kr.";
       $("ans-h").innerHTML = `${n >= 0 ? "Yes" : "No"}: about <em>${sg(n / 1e6)} mio. kr.</em> in ${y}`;
-      $("ans-p1").innerHTML = `In ${y} Denmark exported <strong>${nf(tr / 1e6, 1)} million Christmas trees</strong> worth ${mio(trD)} mio. kr. (${nf(trD / tr)} kr. each at the border), plus ${mio(v(IT[1].exp_dkk, i))} mio. kr. of pyntegrønt. Across the six goods that is ${mio(e)} mio. kr. out and ${mio(m)} mio. kr. in.`;
-      $("ans-p2").innerHTML = `Trees alone provide ${nf(share * 100)} % of the surplus. Tree lights go the other way (${sg(lightNet / 1e6)} mio. kr.). <b>What would change this:</b> add candles, food and wrapping paper, or count only what Danes consume, and the picture could shift, because this basket is six customs codes, not all of Christmas.`;
+      $("ans-p1").innerHTML = `In ${y} Denmark exported <strong>${nf(tr / 1e6, 1)} million Christmas trees</strong> worth ${mio(trD)} mio. kr. (${nf(trD / tr)} kr. each at the border), plus ${mio(v(IT[1].exp_dkk, i))} mio. kr. of pyntegrønt (decorative greenery). Across the six goods that is ${mio(e)} mio. kr. out and ${mio(m)} mio. kr. in.`;
+      $("ans-p2").innerHTML = `Trees alone provide ${nf(share * 100)} % of the surplus. Tree lights (LED and other electric) go the other way (${sg(lightNet / 1e6)} mio. kr.). <b>What would change this:</b> add candles, food and wrapping paper, or count only what Danes consume, and the picture could shift, because this basket is six customs codes, not all of Christmas.`;
       $("k1").textContent = mio(e) + " mio."; $("k1n").textContent = `kr., ${y}`;
       $("k2").textContent = mio(m) + " mio."; $("k2n").textContent = `kr., ${y}`;
       $("k3").textContent = sg(n / D.dk_pop) + " kr."; $("k3n").textContent = `net, per inhabitant (population 2025: ${nf(D.dk_pop / 1e6, 2)} mio.)`;

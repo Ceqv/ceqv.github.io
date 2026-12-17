@@ -14,8 +14,13 @@ Counting strongly connected orientations uses inclusion-exclusion over the set o
 (components nothing points into): in a bipartite tournament these are either one strong component or
 several single strips that all sit on the same side. The recursion is cross-checked against brute force
 for n <= 4 (and rectangles up to 4x3) and against random sampling for n = 5, 6.
-Mirror image = transpose (the heart's axis runs along the grid diagonal), so distinct designs up to
-mirror image come from Burnside's lemma: (all + symmetric) / 2.
+Symmetries (the heart's axis runs along the grid diagonal):
+  * TURNING THE HEART OVER (180 degree rotation about the axis; a rigid motion) swaps the two lobes and flips
+    over/under, which is the transpose M -> M^T once the two papers are recoloured. Designs up to turning
+    over come from Burnside: (all + symmetric) / 2. These are the "designs_*" fields.
+  * A true MIRROR IMAGE (a reflected photo) swaps the lobes but keeps over/under: M -> 1 - M^T. It has no fixed
+    point (the diagonal would have to be both over and under), so mirror classes = patterns / 2 exactly.
+  * Both together generate a group of 4 (the fourth element is M -> 1 - M, also fixed-point free).
 """
 import json, math, random
 from collections import defaultdict
@@ -130,6 +135,10 @@ def main():
             "designs_holds": (strong_count(n, n) + sym_strong) // 2,
             "balanced": balanced_count(n) if n % 2 == 0 else None,
         }
+        r["designs_all_mirror"] = total // 2
+        r["designs_holds_mirror"] = r["holds"] // 2
+        r["designs_holds_both"] = (r["holds"] + sym_strong) // 4
+        assert (r["holds"] + sym_strong) % 4 == 0 and r["holds"] % 2 == 0
         assert (total + sym_all) % 2 == 0 and (r["holds"] + sym_strong) % 2 == 0
         rows.append(r)
     # exact brute force, n <= 4
@@ -141,6 +150,18 @@ def main():
             sw += switches(M, n)
         assert c == rows[n - 2]["holds"] and sw == rows[n - 2]["switch"], (n, c, sw)
         print(f"n={n}: brute force holds={c} switch={sw} == formulas")
+    # brute-force the two symmetries for n <= 4: turn over = transpose, mirror = 1 - transpose
+    for n in (2, 3, 4):
+        mats = [tuple(tuple((bits >> (i * n + j)) & 1 for j in range(n)) for i in range(n)) for bits in range(1 << (n * n))]
+        H = {M for M in mats if is_strong([list(r) for r in M], n, n)}
+        T = lambda M: tuple(tuple(M[j][i] for j in range(n)) for i in range(n))
+        R = lambda M: tuple(tuple(1 - M[j][i] for j in range(n)) for i in range(n))
+        assert all((T(M) in H) == (M in H) == (R(M) in H) for M in mats)
+        assert not any(R(M) == M for M in mats)
+        assert len({min(M, T(M)) for M in H}) == rows[n - 2]["designs_holds"]
+        assert len({min(M, R(M)) for M in H}) == rows[n - 2]["designs_holds_mirror"]
+        assert len({min(M, T(M), R(M), T(R(M))) for M in H}) == rows[n - 2]["designs_holds_both"]
+        print(f"n={n}: turn-over / mirror orbit counts verified by brute force")
     # n = 4: every perfectly balanced heart (all 8 strips go over exactly twice) holds
     bal = [bits for bits in range(1 << 16)
            if all(bin((bits >> (4 * i)) & 15).count("1") == 2 for i in range(4))

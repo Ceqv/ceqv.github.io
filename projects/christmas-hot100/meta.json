@@ -1,9 +1,9 @@
 {
   "slug": "christmas-hot100",
-  "title": "When did Christmas songs take over the charts?",
-  "category": "Free choice",
-  "tagline": "Every holiday song on the US Billboard Hot 100 from 1958 to 2020: near-zero for decades, then a sudden takeover. Real US chart data, ending in 2021.",
-  "oneliner": "I tracked 126 holiday recordings on the US Billboard Hot 100 since 1958: by Christmas week 2020 a quarter of the chart was Christmas.",
+  "title": "How Billboard's rules hid Christmas songs from the charts, then unleashed them",
+  "category": "Danish Christmas",
+  "tagline": "US Billboard Hot 100, 1958 to 2020: holiday songs held 5-8 slots, vanished when the rules moved them off the chart, and returned after streams were counted and weighted. Real US chart data, ending in 2021.",
+  "oneliner": "Christmas songs filled 24 of the Hot 100 in Christmas week 2020, against 0,4 a week in 1963-2011, a gap driven largely by Billboard's chart rules.",
   "tags": [
     "Billboard",
     "Hot 100",
@@ -27,5 +27,6 @@
     "juletid"
   ],
   "data": "real",
-  "order": 29
+  "order": 13,
+  "new": true
 }

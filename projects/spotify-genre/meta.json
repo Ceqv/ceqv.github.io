@@ -11,7 +11,7 @@
     "interactive"
   ],
   "data": "real",
-  "order": 23,
+  "order": 24,
   "oneliner": "Build a song with sliders and a model guesses its genre, and how sure it is.",
   "keywords": [
     "spotify",
@@ -26,5 +26,6 @@
     "playlist",
     "edm",
     "rap"
-  ]
+  ],
+  "new": false
 }

@@ -11,7 +11,7 @@
     "gift swap",
     "fairness"
   ],
-  "data": "simulated",
+  "data": "computed",
   "order": 10,
   "oneliner": "In a group of eight the hat fails 63 % of the time. I worked out why the answer barely depends on group size.",
   "keywords": [
@@ -27,5 +27,6 @@
     "hat draw",
     "Monte Carlo",
     "juleaften"
-  ]
+  ],
+  "new": true
 }

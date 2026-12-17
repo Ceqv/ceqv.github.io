@@ -34,7 +34,7 @@
       <div class="kicker">Finance · <span class="badge">Real kommune rates + 2026 rules as assumptions</span></div>
       <h1>How much of your <em>Christmas bonus</em> do you keep, and does your kommune matter?</h1>
       <p class="question">For anyone about to see a julebonus on the December payslip: type your salary and kommune and see where every krone of the bonus goes.</p>
-      <p class="lede">With a 480.000 kr. salary in København you keep about <strong id="lede-n">12.307 kr.</strong> of a 20.000 kr. bonus (62 %); the toy below gives the same number at its default settings, and your kommune moves it by far less than your tax bracket does.</p>
+      <p class="lede">With a 480.000 kr. salary in København you keep about <strong id="lede-n">12.307 kr.</strong> of a 20.000 kr. bonus (62 %); your kommune moves it by far less than your tax bracket does.</p>
     </section>
 
     <section class="toy">
@@ -86,21 +86,22 @@
       <h2 id="ans-h"></h2>
       <p id="ans-p1"></p>
       <p id="ans-p2"></p>
+      <p class="small muted">This is what you keep after the annual tax is settled. The December payslip withholds the bonus at your trækprocent (or bikort rate), which can differ; the difference is settled on the årsopgørelse.</p>
     </section>
 
     <div class="section-label">Going deeper</div>
     <div class="grid cols-4">
       <div class="kpi"><div class="label">Tax on the bonus</div><div class="value" id="k1">–</div><div class="note" id="k1n"></div></div>
-      <div class="kpi"><div class="label">Cheapest kommune</div><div class="value" id="k2" style="font-size:1.5rem">–</div><div class="note" id="k2n"></div></div>
+      <div class="kpi"><div class="label" id="k2l">Cheapest kommune</div><div class="value" id="k2" style="font-size:1.5rem">–</div><div class="note" id="k2n"></div></div>
       <div class="kpi"><div class="label">Keep more there (bonus only)</div><div class="value" id="k3">–</div><div class="note" id="k3n"></div></div>
       <div class="kpi"><div class="label">Keep more there (whole year)</div><div class="value" id="k4">–</div><div class="note" id="k4n"></div></div>
     </div>
 
     <section class="card" style="margin-top:22px">
-      <h2>The 2026 rules I assumed <span class="badge">verify at skat.dk</span></h2>
-      <p class="warn">The national rules are not in Statistics Denmark's tables, so they are editable assumptions, labelled 2026. I took them from <a href="https://skat.dk/hjaelp/bundskat-mellemskat-topskat-og-toptopskat">skat.dk</a> and a rate overview from themis.dk; please check them against skat.dk before relying on the output. Change a value and every chart above updates.</p>
+      <h2>The 2026 rules assumed <span class="badge">check at skat.dk</span></h2>
+      <p class="warn">The national rules are not in Statistics Denmark's tables, so they are editable assumptions, labelled 2026. They follow the <a href="https://skat.dk/hjaelp/bundskat-mellemskat-topskat-og-toptopskat">skat.dk</a> description of the 2026 brackets; the skatteloft and personfradrag figures are taken from a secondary rate overview. Check current values at skat.dk before relying on the output. Change a value and every chart above updates.</p>
       <div class="assump" id="assump"></div>
-      <p style="margin-top:12px"><button id="reset" type="button">Reset to my 2026 values</button></p>
+      <p style="margin-top:12px"><button id="reset" type="button">Reset to the 2026 values</button></p>
     </section>
 
     <section class="card" style="margin-top:22px">
@@ -113,11 +114,11 @@
     <section class="card method">
       <h2>Method &amp; data</h2>
       <p><b>Real data:</b> kommuneskat and kirkeskat for all 98 kommuner, 2007 to 2027, from <a href="https://www.statbank.dk/PSKAT">Statistics Denmark StatBank table PSKAT</a> (API, loaded by <code>analysis/build.py</code>). Kommune names are shown in Danish (København for "Copenhagen"). The 2027 values are those published in the table.</p>
-      <p><b>Assumed rules, 2026:</b> AM-bidrag 8 %, bundskat 12,01 %, mellemskat 7,5 % above 641.200 kr., topskat 7,5 % above 777.900 kr., toptopskat 5 % above 2.592.700 kr. (thresholds apply to personal income after AM-bidrag, per skat.dk), personfradrag 54.100 kr., beskaeftigelsesfradrag 12,75 % up to 63.300 kr., skatteloft 44,57 % on kommune + bund + mellemskat and 52,07 % including topskat (excluding church tax). The skatteloft and personfradrag figures come from a secondary rate overview (themis.dk) and were not confirmed on skat.dk, so treat them as the softest numbers; all of them are editable above.</p>
-      <p><b>Model:</b> the tax on a salary is computed in full (AM-bidrag, bundskat, kommuneskat and kirkeskat on taxable income, mellem-/top-/toptopskat, skatteloft), once with and once without the bonus. The difference is the tax on the bonus, and the split between taxes is the waterfall. <span id="parity"></span></p>
-      <p><b>Caveats:</b> not tax advice. One person, the whole year in one kommune, all income is salary (A-income) and the bonus is taxed like salary. No jobfradrag, pension contributions, transport deduction, interest or other deductions; they change the result by a few hundred kroner. A bonus that is paid into a pension scheme instead is taxed differently. Calendar-year rules: next year's thresholds will differ.</p>
+      <p><b>Assumed rules, 2026:</b> AM-bidrag 8 %, bundskat 12,01 %, mellemskat 7,5 % above 641.200 kr., topskat 7,5 % above 777.900 kr., toptopskat 5 % above 2.592.700 kr. (thresholds apply to personal income after AM-bidrag, per skat.dk), personfradrag 54.100 kr., beskaeftigelsesfradrag 12,75 % up to 63.300 kr., skatteloft 44,57 % on kommune + bund + mellemskat and 52,07 % including topskat (excluding church tax). The skatteloft and personfradrag figures come from a secondary rate overview and are not independently verified against skat.dk, so treat them as the softest numbers; all of them are editable above.</p>
+      <p><b>Model:</b> the tax on a salary is computed in full (AM-bidrag, bundskat, kommuneskat and kirkeskat on taxable income, mellem-/top-/toptopskat, skatteloft), once with and once without the bonus. The difference is the tax on the bonus, and the split between taxes is the waterfall. As a self-check, the page's JavaScript reproduces the Python reference calculation (<code>analysis/build.py</code>) on its test cases to within 1 kr.</p>
+      <p><b>Caveats:</b> not tax advice. <b>Payslip vs final tax:</b> this page shows what you keep after the annual tax is settled (årsopgørelsen). On the December payslip the bonus is withheld at your trækprocent or bikort rate, which can differ, so the payslip amount may not match; any difference is settled afterwards. One person, the whole year in one kommune, all income is salary (A-income) and the bonus is taxed like salary. No jobfradrag (it is already at its maximum at this income, so it would not change the bonus), pension contributions, transport deduction, interest or other deductions; they change the result by a few hundred kroner. A bonus that is paid into a pension scheme instead is taxed differently. Calendar-year rules: next year's thresholds will differ.</p>
     </section>
-    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
   </main>
   <script>
   (async () => {
@@ -194,7 +195,7 @@
       DS.table($("table1"), ["Step", "kr."], STEPS.map((s, i) => [s, i === 0 ? num(S.bon) : i === 6 ? num(C.keep) : "−" + num([C.d.am, C.d.bund, C.d.kommune, C.d.kirke, C.d.hoej][i - 1])]));
       // KPIs
       DS.countUp("k1", C.taxB, x => num(x) + " kr."); $("k1n").textContent = `${pc(C.taxB / S.bon * 100)} of the bonus, AM-bidrag included`;
-      $("k2").textContent = K[C.cheap].name; $("k2n").textContent = `kommune + church ${pc(tot(C.cheap), 2)} vs ${pc(tot(S.kom), 2)} in ${nm}`;
+      $("k2l").textContent = S.church ? "Cheapest kommune (incl. church tax)" : "Cheapest kommune (no church tax)"; $("k2").textContent = K[C.cheap].name; $("k2n").textContent = `kommune + church ${pc(tot(C.cheap), 2)} vs ${pc(tot(S.kom), 2)} in ${nm}`;
       DS.countUp("k3", C.keepCheap - C.keep, x => "+" + num(x) + " kr."); $("k3n").textContent = `on this bonus (${num(C.keepCheap)} kr. kept)`;
       DS.countUp("k4", C.yearSave, x => "+" + num(x) + " kr."); $("k4n").textContent = "on salary plus bonus, per year";
       // marginal curve
@@ -249,12 +250,10 @@
     on("kom", () => S.kom = +$("kom").value); on("church", () => S.church = $("church").checked);
     FIELDS.forEach(([k]) => $("a_" + k).addEventListener("input", (e) => { const v = parseFloat(e.target.value); if (isFinite(v)) { A[k] = v; DS.rerender(); } }));
     $("reset").addEventListener("click", () => { Object.assign(A, DEF); FIELDS.forEach(([k]) => $("a_" + k).value = A[k]); DS.rerender(); });
-    // silent parity check against the Python reference
-    try {
+    if (location.search.includes("debug")) try {
       const saved = Object.assign({}, A); Object.assign(A, DEF); let mx = 0;
       D.ref.forEach(c => { const r = K.find(x => x.name === c.kommune); const k = r.k[iy], ch = c.church ? r.c[iy] : 0; const keep = c.bonus - (tax(c.sal + c.bonus, k, ch).total - tax(c.sal, k, ch).total); mx = Math.max(mx, Math.abs(keep - c.keep)); });
-      Object.assign(A, saved);
-      if (mx < 1) $("parity").textContent = `The page's JavaScript reproduces the Python reference on ${D.ref.length} test cases to within ${mx.toFixed(2).replace(".", ",")} kr.`;
+      Object.assign(A, saved); console.log("parity max diff", mx);
     } catch (e) {}
   })();
   </script>

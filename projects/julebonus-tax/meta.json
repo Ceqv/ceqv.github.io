@@ -25,6 +25,7 @@
     "kommune",
     "tax calculator"
   ],
-  "data": "mixed",
-  "order": 20
+  "data": "computed",
+  "order": 21,
+  "new": true
 }

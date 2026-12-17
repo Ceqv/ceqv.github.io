@@ -10,7 +10,7 @@
     "regression"
   ],
   "data": "real",
-  "order": 14,
+  "order": 15,
   "oneliner": "CAPE says the market is expensive. I asked 150 years of data whether that has ever predicted weak returns.",
   "keywords": [
     "CAPE",
@@ -27,5 +27,6 @@
     "out-of-sample",
     "regression",
     "fremtidigt afkast"
-  ]
+  ],
+  "new": false
 }

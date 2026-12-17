@@ -10,7 +10,7 @@
     "long-term investing"
   ],
   "data": "real",
-  "order": 13,
+  "order": 14,
   "oneliner": "I checked every start date since 1871 to see how long you have to hold stocks before you can't lose.",
   "keywords": [
     "time in the market",
@@ -25,5 +25,6 @@
     "missing the best days",
     "drawdown",
     "rolling returns"
-  ]
+  ],
+  "new": false
 }

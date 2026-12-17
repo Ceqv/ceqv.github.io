@@ -80,18 +80,11 @@
         <div id="sc" class="chart" style="height:420px"></div>
         <details class="table-view"><summary>Show data table</summary><div id="table-sc"></div></details>
       </div>
-      <div class="card">
+      <div class="card span-2">
         <h2 id="t-box">Pay is compressed</h2>
         <div class="sub">Each dot is one 4-digit occupation (DISCO-08, at least 1,000 full-time employees), grouped by its 1-digit major group; hourly earnings in kr. Box = middle half of occupations in the group (unweighted).</div>
         <div id="box" class="chart" style="height:440px"></div>
         <details class="table-view"><summary>Show data table</summary><div id="table-box"></div></details>
-      </div>
-      <div class="card">
-        <h2 id="t-gap">Women earn less in the same job</h2>
-        <div class="sub">Women's hourly earnings relative to men's within the same occupation; the 8 largest gaps in each direction. Only occupations with enough employees of both sexes.</div>
-        <div class="controls" style="margin:4px 0 6px"><div class="control"><label for="minn">At least <span class="val" id="minn-val"></span> women and men</label><input type="range" id="minn" min="300" max="3000" step="100" value="300"></div></div>
-        <div id="gap" class="chart" style="height:440px"></div>
-        <details class="table-view"><summary>Show data table</summary><div id="table-gap"></div></details>
       </div>
     </div>
 
@@ -110,11 +103,19 @@
       <datalist id="jobs"></datalist>
     </div>
 
+      <div class="card" style="margin-top:18px">
+        <h2 id="t-gap">Side quest: do women earn less in the same job?</h2>
+        <div class="sub">Women's hourly earnings relative to men's within the same occupation; the 8 largest gaps in each direction. Only occupations with enough employees of both sexes.</div>
+        <div class="controls" style="margin:4px 0 6px"><div class="control"><label for="minn">At least <span class="val" id="minn-val"></span> women and men</label><input type="range" id="minn" min="300" max="3000" step="100" value="300"></div></div>
+        <div id="gap" class="chart" style="height:440px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table-gap"></div></details>
+      </div>
+
     <div class="grid cols-4" style="margin-top:18px">
       <div class="kpi"><div class="label">Top vs bottom common job</div><div class="value" id="k1">–</div><div class="note" id="k1n"></div></div>
       <div class="kpi"><div class="label">Middle half of jobs</div><div class="value" id="k2">–</div><div class="note">kr./h, 25th to 75th percentile of occupations</div></div>
       <div class="kpi"><div class="label">Median gap, same job</div><div class="value" id="k3">–</div><div class="note" id="k3n"></div></div>
-      <div class="kpi"><div class="label">Gap, all employees</div><div class="value" id="k4">–</div><div class="note">women vs men, whole labour market (mix of jobs included)</div></div>
+      <div class="kpi"><div class="label">Gap, all employees</div><div class="value" id="k4">–</div><div class="note">women relative to men, whole labour market (mix of jobs included; negative = women earn less)</div></div>
     </div>
 
     <section class="card" style="margin-top:22px">
@@ -128,10 +129,10 @@
       <p><b>Source:</b> <a href="https://www.statbank.dk/LONS20">Statistics Denmark, table LONS20</a> (earnings by occupation, DISCO-08, 2025): all sectors, all forms of pay (hourly and salaried), employee group total, measures "earnings in DKK per hour worked" (<code>FORINKL</code>) and "number of full-time employees in the earnings statistics" (<code>ANTAL</code>), for both sexes, men and women. Fetched from the StatBank API (<a href="https://api.statbank.dk/v1/documentation">documentation</a>); <code>analysis/build.py</code> regenerates <code>data/salary.json</code>.</p>
       <p><b>What "hourly earnings" means:</b> Statistics Denmark's "earnings per hour worked" is the total pay including pension contributions paid by the employer, fringe benefits and irregular payments (bonuses, holiday supplements), divided by hours worked. It is higher than the base hourly rate on your payslip. It covers full-time employees only, public and private.</p>
       <p><b>Game rules:</b> each round draws five occupations from the 139 with at least 3,000 full-time employees, at least two from office, managerial and professional work (DISCO groups 1-4) and two from service and manual work (groups 5-9). Score = mean absolute percentage miss, |guess / actual - 1|. The "blind guesser" is the single best constant wage (the one that minimises the average miss over those 139 jobs). The over- or under-estimation diagnosis compares your average signed error on the two kinds of work and needs at least one guess of each; with five guesses it is a hint, not a statistic. The slider spans 100 to 1,000 kr./h on a log scale.</p>
-      <p><b>Gender comparison:</b> women's earnings divided by men's within each 4-digit occupation with at least the chosen number of full-time employees of each sex (default 300). Raw differences, not adjusted for age, experience, seniority, hours or region, so they are not a measure of discrimination. Missing cells ("..") are suppressed by Statistics Denmark for confidentiality and dropped.</p>
+      <p><b>Populations:</b> the occupation tables cover 230 occupations with at least 1.000 full-time employees; the guessing game draws only from the 139 with at least 3.000, and the gender chart uses the occupations with enough women and men (300 of each by default, adjustable), so the three counts differ by design. <b>Gender comparison:</b> women's earnings divided by men's within each 4-digit occupation with at least the chosen number of full-time employees of each sex (default 300). Raw differences, not adjusted for age, experience, seniority, hours or region, so they are not a measure of discrimination. Missing cells ("..") are suppressed by Statistics Denmark for confidentiality and dropped.</p>
       <p><b>Caveats:</b> a 4-digit occupation is broad ("Generalist medical practitioners" includes GPs of very different experience), averages hide a lot of spread, and the statistic is an average of hourly earnings, not a salary offer. There is no data here on how other people guess, so there is no "average player" comparison.</p>
     </section>
-    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
   </main>
   <script>
   (async () => {
@@ -245,7 +246,7 @@
         DS.layout({ margin: { l: 10, r: 20, t: 10, b: 44 }, xaxis: { title: "Women's pay relative to men's (same occupation)", tickformat: "+.0%", zeroline: true }, yaxis: { autorange: "reversed", automargin: true, tickfont: { size: 10 } }, bargap: .25 }), DS.config);
       $("t-gap").textContent = rows.length ? `In ${rows.length - womenMore} of ${rows.length} comparable jobs women earn less: the median gap is ${pc(Math.abs(med), 1)}` : "No occupation meets this size filter";
       DS.table($("table-gap"), ["Occupation", "Women (kr./h)", "Men (kr./h)", "Gap"], rows.map(r => [nm(r.o), kr(r.o.wk), kr(r.o.wm), (r.gap >= 0 ? "+" : "−") + pc(Math.abs(r.gap), 1)]));
-      $("k3").textContent = rows.length ? pc(med, 1) : "–"; $("k3n").textContent = `median over ${rows.length} jobs with ≥ ${kr(S.minn)} of each sex; women earn more in ${womenMore}`;
+      $("k3").textContent = rows.length ? (med < 0 ? "−" : "+") + pc(Math.abs(med), 1) : "–"; $("k3n").textContent = `median over ${rows.length} jobs with ≥ ${kr(S.minn)} of each sex; women earn more in ${womenMore}; negative = women earn less`;
       $("i2b").textContent = rows.length ? pc(Math.abs(med), 1) : "–";
     }
     function renderAnswer() {
@@ -260,13 +261,13 @@
         $("ans-h").innerHTML = m < base ? `Yes, better than a blind guess: <em>${pc(m)}</em> off` : `Not yet: <em>${pc(m)}</em> off, a blind guess gets ${pc(base)}`;
         $("ans-p1").innerHTML = `${fin ? "Across five jobs" : `After ${A.length} of 5`} your average miss is <strong>${pc(m)}</strong> against <strong>${pc(base)}</strong> for naming the same ${kr(bestG)} kr./h every time.` + (d ? ` Over all your guesses so far, you ${d.h < d.p - .05 ? "underestimate service and manual work relative to office work" : d.h > d.p + .05 ? "overestimate service and manual work relative to office work" : "treat office and manual jobs about equally"} (average error ${d.h >= 0 ? "+" : "−"}${pc(Math.abs(d.h))} over ${d.nh} manual/service guess(es), ${d.p >= 0 ? "+" : "−"}${pc(Math.abs(d.p))} and ${d.np} office one(s)).` : "");
       }
-      $("ans-p2").innerHTML = `The reason the bar is so low: among the ${POOL.length} biggest jobs the best-paid earns only ${ratio.toLocaleString("da-DK", { maximumFractionDigits: 1 })} times the worst-paid. A general practitioner earns ${kr(OCC.find(o => o.c === "2211").w)} kr./h, a cleaner ${kr(OCC.find(o => o.c === "9112").w)} kr./h. <em style="opacity:.8">What would change this: other years, other hour definitions (these include pension and benefits), or a sample of rarer jobs.</em>`;
+      $("ans-p2").innerHTML = `The reason the bar is so low: among the ${POOL.length} biggest jobs the best-paid earns only ${ratio.toLocaleString("da-DK", { maximumFractionDigits: 1 })} times the worst-paid. A general practitioner earns ${kr(OCC.find(o => o.c === "2211").w)} kr./h, a cleaner ${kr(OCC.find(o => o.c === "9112").w)} kr./h. <em style="opacity:.8">What would change this: other years, other hour definitions (these earnings include employer pension contributions and benefits), or a sample of rarer jobs.</em>`;
     }
     function renderKpis() {
       const all = OCC.map(o => o.w), top = POOL[0], sorted = [...POOL].sort((a, b) => a.w - b.w), lo = sorted[0], hi = sorted[sorted.length - 1];
       $("k1").textContent = (hi.w / lo.w).toLocaleString("da-DK", { maximumFractionDigits: 1 }) + "×"; $("k1n").textContent = `${nm(hi)} (${kr(hi.w)}) vs ${nm(lo)} (${kr(lo.w)}) kr./h, among ${POOL.length} biggest jobs`;
       $("k2").textContent = `${kr(q(all, .25))}–${kr(q(all, .75))}`; $("i1a").textContent = kr(q(all, .25)); $("i1b").textContent = kr(q(all, .75));
-      const g = 1 - D.total.wk / D.total.wm; $("k4").textContent = pc(g, 1); $("i2a").textContent = pc(g, 1);
+      const g = D.total.wk / D.total.wm - 1; $("k4").textContent = "−" + pc(Math.abs(g), 1); $("i2a").textContent = pc(Math.abs(g), 1);
     }
     function renderAll() {
       DS.onRender(() => { renderDist(); renderScatter(); renderBox(); renderGap(); }, "main");

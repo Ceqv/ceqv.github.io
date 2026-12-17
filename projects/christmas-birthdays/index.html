@@ -32,7 +32,7 @@
       <div class="kicker">Danish Christmas · <span class="badge real">Real data (Statistics Denmark)</span></div>
       <h1>Is <em>Christmas Eve</em> the worst day to be born in Denmark?</h1>
       <p class="question">Born on 24 December and always told your birthday gets lost? I counted 1,1 million Danish births from 2007 to 2025, day by day.</p>
-      <p class="lede">Yes, if "worst" means "rarest": only <strong id="lede-n">67 %</strong> as many babies arrive on 24 December as on an average day, fewer than on any other date of the year, and the toy below gives the same number at its default.</p>
+      <p class="lede">Yes, if "worst" means "rarest": only <strong id="lede-n">67 %</strong> as many babies arrive on 24 December as on an average day, fewer than on any other date in these 19 years, though 25 December is only a few points behind.</p>
     </section>
 
     <section class="toy">
@@ -88,7 +88,7 @@
 
     <section class="answer">
       <div class="q">So, is Christmas Eve the worst day to be born?</div>
-      <h2 id="ans-h">Yes: the rarest birthday, at <em>67 %</em> of an average day</h2>
+      <h2 id="ans-h">Yes: among the rarest birthdays, at <em>67 %</em> of an average day</h2>
       <p id="ans-p1"></p>
       <p id="ans-p2"></p>
     </section>
@@ -111,12 +111,12 @@
     <section class="card method">
       <h2>Method &amp; data</h2>
       <p><b>Sources:</b> <a href="https://www.statbank.dk/FODDAG">Statistics Denmark, table FODDAG</a> (live births by day of birth, month and year, 2007-2025, 1.145.696 births) and <a href="https://www.statbank.dk/BEV3A">table BEV3A</a> (monthly live births, 1901 to September 2026, series "Livebirths"). Both are fetched through the public StatBank API by <code>analysis/build.py</code> and cached locally.</p>
-      <p><b>Raw index:</b> mean births on a calendar date (sum over years divided by the number of years in which it exists) divided by the mean over all date-years (165,1). 29 February exists in 5 of the 19 years (2008, 2012, 2016, 2020, 2024), so it uses 5 values and is noisy; its rank is shown but uncertain. Rank 1 = rarest of 366 days.</p>
-      <p><b>Adjusted index:</b> a Poisson regression of daily births on year-month and weekday dummies, fitted on ordinary days only. Excluded from the fit: New Year's Day, 1 May, 5 June, 24, 25, 26 and 31 December, and the Easter-linked days (Maundy Thursday, Good Friday, Easter Sunday and Monday, Ascension, Whit Sunday and Monday, and Store bededag up to 2023). The adjusted index is actual births divided by the model's expectation, summed over years. It removes weekday mix and seasonality, not other effects such as school holidays.</p>
+      <p><b>Raw index:</b> mean births on a calendar date (sum over years divided by the number of years in which it exists) divided by the mean over all date-years (165,1). 29 February exists in 5 of the 19 years (2008, 2012, 2016, 2020, 2024), so it uses 5 values and is noisy; its rank is shown but uncertain. Rank 1 = rarest of 366 days. Ranks among the very rarest days are fragile: 24 December leads 25 December by about 90 births in 19 years, roughly 1,4 standard errors, so the order of the top three could easily flip with other years.</p>
+      <p><b>Adjusted index:</b> a Poisson regression of daily births on year-month and weekday dummies, fitted on ordinary days only. Excluded from the fit: New Year's Day, 1 May, 5 June, 24, 25, 26 and 31 December, and the Easter-linked days (Maundy Thursday, Good Friday, Easter Sunday and Monday, Ascension, Whit Sunday and Monday, and Store bededag up to 2023). The adjusted index is actual births divided by the model's expectation, summed over years. It removes weekday mix and seasonality, not other effects such as school holidays. The December level is also fitted on 27-30 December, which are themselves depressed between-holiday days, so December's expectation is slightly low and the adjusted dip is if anything conservative.</p>
       <p><b>Conception estimate:</b> birth date minus 38 weeks (266 days), a common rule for the interval from conception to birth; the slider changes it from 36 to 40 weeks. Individual pregnancies vary by several weeks, so treat it as a rough guess.</p>
       <p><b>Caveats:</b> only 19 years, so a single day has about 19 values and an index like 74 % has a standard error of roughly 3-4 percentage points (counts are about 100 per day). Whether "worst" should mean "rarest" is a joke the title makes on purpose. Nothing here says anything about how children born on those days fare.</p>
     </section>
-    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
   </main>
   <script>
   (async () => {
@@ -154,8 +154,8 @@
     }
     function words(r) {
       const v = val(r), rk = S.basis === "raw" ? r.rr : r.ra, nm = dayName(r.m, r.d);
-      if (rk === 1) return `${nm}: the rarest birthday in Denmark. Your parents picked the quietest day of the year.`;
-      if (rk <= 5) return `${nm}: one of the five rarest birthdays. The maternity ward is on holiday too.`;
+      if (rk === 1) return `${nm}: the rarest birthday in these data, narrowly ahead of 25 December and 1 January. You arrived on the quietest day of the year.`;
+      if (rk <= 5) return `${nm}: one of the five rarest birthdays, close to the very rarest. The maternity ward is on holiday too.`;
       if (rk <= 20) return `${nm}: among the 20 rarest. Holiday-adjacent, probably.`;
       if (v >= 1.07) return `${nm}: a popular one, ${pc(v - 1)} busier than average.`;
       if (v >= .97) return `${nm}: a perfectly average birthday.`;
@@ -182,7 +182,7 @@
       document.getElementById("hk-l").textContent = `${dayName(r.m, r.d)} vs ${S.basis === "raw" ? "an average day" : "a comparable day"}`;
       DS.countUp("hk", v, x => pc(x));
       const diff = v - 1;
-      document.getElementById("hk-n").textContent = `${nf(Math.abs(diff) * 100, 0)} % ${diff < 0 ? "fewer" : "more"} babies than normal · rank ${rk} of 366 (1 = rarest) · ${nf(r.mean, 0)} births a year`;
+      document.getElementById("hk-n").textContent = `${nf(Math.abs(diff) * 100, 0)} % ${diff < 0 ? "fewer" : "more"} babies than normal · rank ${rk} of 366 (1 = rarest; the top three are close) · ${nf(r.mean, 0)} births a year`;
       verdict(words(r));
       document.getElementById("conc").innerHTML = conception(r);
       document.getElementById("wk-val").textContent = S.wk + " weeks";
@@ -227,13 +227,13 @@
       const s2 = second("raw"), a2 = second("adj"), b = D[1224];
       const f = q => `${dayName(q.m, q.d)} (${pc(q.raw)})`;
       document.getElementById("lede-n").textContent = pc(b.raw);
-      document.getElementById("ans-h").innerHTML = `Yes: the rarest birthday, at <em>${pc(b.raw)}</em> of an average day`;
-      document.getElementById("ans-p1").innerHTML = `<strong>Over 2007-2025, 24 December had ${nf(b.n)} births, ${nf(b.mean, 0)} a year against ${nf(C.avg, 0)} on an average day: ${pc(b.raw)}.</strong> It is the lowest of all 366 dates. Next come ${f(s2[0])}, ${f(s2[1])} and ${f(s2[2])}. Adjusted for weekday and month, 24 Dec still has only ${pc(b.adj)} of the births an ordinary day would get, and still ranks first.`;
+      document.getElementById("ans-h").innerHTML = `Yes: among the rarest birthdays, at <em>${pc(b.raw)}</em> of an average day`;
+      document.getElementById("ans-p1").innerHTML = `<strong>Over 2007-2025, 24 December had ${nf(b.n)} births, ${nf(b.mean, 0)} a year against ${nf(C.avg, 0)} on an average day: ${pc(b.raw)}.</strong> It is the lowest of all 366 dates, but not by a clear margin: 25 December has about 90 more births over the 19 years, a gap of roughly 1,4 standard errors (Poisson noise), so 24 and 25 December and 1 January are close to a three-way tie for rarest. Next come ${f(s2[0])}, ${f(s2[1])} and ${f(s2[2])}. Adjusted for weekday and month, 24 Dec still has only ${pc(b.adj)} of the births an ordinary day would get, and still ranks first, with 25 December close behind.`;
       document.getElementById("ans-p2").innerHTML = `<strong>What would change this answer:</strong> fewer scheduled births. The dip sits exactly on public holidays, which fits planned caesareans and inductions, though this data cannot tell them apart from spontaneous births. With 19 years each date has about ${nf(b.n / b.k, 0)} births a year, so the index is good to a few percentage points, not more.`;
       document.getElementById("k1").textContent = nf(b.n);
       document.getElementById("k1n").textContent = `${nf(b.mean, 0)} a year on average`;
       document.getElementById("k2").textContent = pc(b.adj);
-      document.getElementById("k2n").textContent = `rank ${b.ra} of 366 after adjusting`;
+      document.getElementById("k2n").textContent = `rank ${b.ra} of 366 after adjusting, a near-tie with 25 Dec`;
       document.getElementById("k3").textContent = (satVsMon >= 0 ? "+" : "") + nf(satVsMon * 100, 0) + " %";
     })();
     function renderK4() { const r = D[key(S.m, S.d)], nn = r.ny.filter(n => n != null).length, below = r.ny.filter((n, i) => n != null && n < r.ex[i]).length; document.getElementById("k4").textContent = `${below} of ${nn}`; document.getElementById("k4n").textContent = `${dayName(r.m, r.d)}, below the weekday-adjusted expectation`; }

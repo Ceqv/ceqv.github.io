@@ -28,6 +28,8 @@
   "data": "mixed",
   "order": 1,
   "oneliner": "Only by eating more: I simulated who gets the almond in the risalamande, and which tricks actually work.",
+  "new": false,
+  "featured": 2,
   "thumb": "assets/thumbs/risalamande-almond.webp"
  },
  {
@@ -58,6 +60,7 @@
   "data": "simulated",
   "order": 2,
   "oneliner": "Fair dice, unfair evening: a simulation of why the stealing round leaves people empty-handed.",
+  "new": false,
   "thumb": "assets/thumbs/pakkeleg-simulator.webp"
  },
  {
@@ -91,6 +94,7 @@
    "24 december",
    "Christmas Eve"
   ],
+  "new": false,
   "thumb": "assets/thumbs/white-christmas-odds.webp"
  },
  {
@@ -123,6 +127,7 @@
   "data": "mixed",
   "order": 4,
   "oneliner": "I gave a linear program a calorie budget and the whole julefrokost buffet: calories run out long before money.",
+  "new": false,
   "thumb": "assets/thumbs/julefrokost-optimizer.webp"
  },
  {
@@ -156,6 +161,8 @@
    "juletid",
    "tv-serie"
   ],
+  "new": false,
+  "featured": 4,
   "thumb": "assets/thumbs/julekalender-history.webp"
  },
  {
@@ -187,6 +194,7 @@
   ],
   "data": "real",
   "order": 6,
+  "new": true,
   "thumb": "assets/thumbs/black-friday-vs-christmas.webp"
  },
  {
@@ -194,7 +202,7 @@
   "title": "Is Christmas Eve the worst day to be born in Denmark?",
   "category": "Danish Christmas",
   "tagline": "Every Danish birth 2007-2025 by calendar day (Statistics Denmark): Christmas Eve has two thirds of an average day's babies, even after adjusting for weekday. Pick your birthday and see where it ranks.",
-  "oneliner": "I counted every Danish birth since 2007: 24 December is the rarest birthday of the year, at 67 % of an average day.",
+  "oneliner": "I counted every Danish birth since 2007: 24 December is among the rarest birthdays of the year, at 67 % of an average day.",
   "tags": [
    "Statistics Denmark",
    "StatBank",
@@ -221,6 +229,7 @@
   ],
   "data": "real",
   "order": 7,
+  "new": true,
   "thumb": "assets/thumbs/christmas-birthdays.webp"
  },
  {
@@ -253,6 +262,7 @@
   ],
   "data": "real",
   "order": 8,
+  "new": true,
   "thumb": "assets/thumbs/christmas-trade-balance.webp"
  },
  {
@@ -282,8 +292,10 @@
    "sunset",
    "daylight"
   ],
-  "data": "simulated",
+  "data": "computed",
   "order": 9,
+  "new": true,
+  "featured": 1,
   "thumb": "assets/thumbs/lyset-vender.webp"
  },
  {
@@ -299,7 +311,7 @@
    "gift swap",
    "fairness"
   ],
-  "data": "simulated",
+  "data": "computed",
   "order": 10,
   "oneliner": "In a group of eight the hat fails 63 % of the time. I worked out why the answer barely depends on group size.",
   "keywords": [
@@ -316,6 +328,7 @@
    "Monte Carlo",
    "juleaften"
   ],
+  "new": true,
   "thumb": "assets/thumbs/nissevenner-hat.webp"
  },
  {
@@ -346,15 +359,16 @@
    "bridge days",
    "optimiser"
   ],
-  "data": "curated",
+  "data": "computed",
   "order": 11,
+  "new": true,
   "thumb": "assets/thumbs/juleferie-optimizer.webp"
  },
  {
   "slug": "julehjerter",
-  "title": "How many different flettede julehjerter can you weave, and which ones fall apart?",
+  "title": "How many different flettede julehjerter can you weave, and which ones truly interlock?",
   "category": "Danish Christmas",
-  "tagline": "Weave a paper heart cell by cell and see at once whether it holds. Exact counts, no data: 22,730 of the 65,536 four-strip weaves hold together.",
+  "tagline": "Weave a paper heart cell by cell and see at once whether it holds together. Exact counts, no data: 22.730 of the 65.536 four-strip weaves interlock.",
   "tags": [
    "combinatorics",
    "Burnside",
@@ -376,10 +390,45 @@
    "kombinatorik",
    "weaving"
   ],
-  "data": "simulated",
+  "data": "computed",
   "order": 12,
-  "oneliner": "With 4 strips per side there are 65,536 ways to weave a julehjerte. I counted exactly: 22,730 hold together.",
+  "oneliner": "With 4 strips per side there are 65.536 ways to weave a julehjerte. I counted exactly: 22.730 hold together.",
+  "new": true,
+  "featured": 3,
   "thumb": "assets/thumbs/julehjerter.webp"
+ },
+ {
+  "slug": "christmas-hot100",
+  "title": "How Billboard's rules hid Christmas songs from the charts, then unleashed them",
+  "category": "Danish Christmas",
+  "tagline": "US Billboard Hot 100, 1958 to 2020: holiday songs held 5-8 slots, vanished when the rules moved them off the chart, and returned after streams were counted and weighted. Real US chart data, ending in 2021.",
+  "oneliner": "Christmas songs filled 24 of the Hot 100 in Christmas week 2020, against 0,4 a week in 1963-2011, a gap driven largely by Billboard's chart rules.",
+  "tags": [
+   "Billboard",
+   "Hot 100",
+   "charts",
+   "streaming",
+   "music",
+   "US data"
+  ],
+  "keywords": [
+   "jul",
+   "julesange",
+   "julehits",
+   "Christmas songs",
+   "Billboard Hot 100",
+   "Mariah Carey",
+   "All I Want for Christmas Is You",
+   "streaming",
+   "hitliste",
+   "musik",
+   "charts",
+   "juletid"
+  ],
+  "data": "real",
+  "order": 13,
+  "new": true,
+  "thumb": "assets/thumbs/christmas-hot100.webp"
  },
  {
   "slug": "time-in-the-market",
@@ -393,7 +442,7 @@
    "long-term investing"
   ],
   "data": "real",
-  "order": 13,
+  "order": 14,
   "oneliner": "I checked every start date since 1871 to see how long you have to hold stocks before you can't lose.",
   "keywords": [
    "time in the market",
@@ -409,6 +458,7 @@
    "drawdown",
    "rolling returns"
   ],
+  "new": false,
   "thumb": "assets/thumbs/time-in-the-market.webp"
  },
  {
@@ -423,7 +473,7 @@
    "regression"
   ],
   "data": "real",
-  "order": 14,
+  "order": 15,
   "oneliner": "CAPE says the market is expensive. I asked 150 years of data whether that has ever predicted weak returns.",
   "keywords": [
    "CAPE",
@@ -441,6 +491,7 @@
    "regression",
    "fremtidigt afkast"
   ],
+  "new": false,
   "thumb": "assets/thumbs/cape-valuation.webp"
  },
  {
@@ -455,7 +506,7 @@
    "rebalancing"
   ],
   "data": "real",
-  "order": 15,
+  "order": 16,
   "oneliner": "Stocks, bonds, or 60/40? I rebalanced every month since 1871 to find out.",
   "keywords": [
    "60/40",
@@ -472,6 +523,7 @@
    "realafkast",
    "pension"
   ],
+  "new": false,
   "thumb": "assets/thumbs/stocks-vs-bonds.webp"
  },
  {
@@ -490,8 +542,8 @@
    "Statistics Denmark"
   ],
   "data": "mixed",
-  "order": 16,
-  "oneliner": "How much can you spend each year without running out of money? 8,000 simulated retirements, now with Danish taxes.",
+  "order": 17,
+  "oneliner": "8,000 simulated retirements, now with Danish taxes.",
   "keywords": [
    "4 % rule",
    "safe withdrawal rate",
@@ -506,6 +558,7 @@
    "lagerbeskatning",
    "aktiesparekonto"
   ],
+  "new": false,
   "thumb": "assets/thumbs/fire-monte-carlo.webp"
  },
  {
@@ -523,8 +576,8 @@
    "Statistics Denmark"
   ],
   "data": "mixed",
-  "order": 17,
-  "oneliner": "Would an F-kort have beaten a fixed-rate loan? I replayed every Danish mortgage since 2003, including 2022.",
+  "order": 18,
+  "oneliner": "I replayed every Danish mortgage since 2003, including the 2022 rate shock.",
   "keywords": [
    "F-kort",
    "fixed rate",
@@ -539,6 +592,8 @@
    "variabel rente",
    "Statistics Denmark"
   ],
+  "new": false,
+  "featured": 5,
   "thumb": "assets/thumbs/danish-mortgage.webp"
  },
  {
@@ -570,14 +625,15 @@
    "leverage"
   ],
   "data": "real",
-  "order": 18,
+  "order": 19,
+  "new": true,
   "thumb": "assets/thumbs/flat-vs-stocks.webp"
  },
  {
   "slug": "julerally",
   "title": "Does the Danish stock market leave a present under the tree?",
   "category": "Finance",
-  "tagline": "Thirty Decembers of the OMXC all-share index from Statistics Denmark: monthly returns, hit rates and an exact luck test for any set of months you pick.",
+  "tagline": "Thirty Decembers of the OMXC all-share index from Statistics Denmark: monthly returns, hit rates and an shuffle test for any set of months you pick.",
   "oneliner": "December was the Danish stock market's most reliable month since 1996, up in 22 of 30 years. I checked whether that's a gift or a coincidence.",
   "tags": [
    "StatBank",
@@ -602,7 +658,8 @@
    "permutation"
   ],
   "data": "real",
-  "order": 19,
+  "order": 20,
+  "new": true,
   "thumb": "assets/thumbs/julerally.webp"
  },
  {
@@ -632,8 +689,9 @@
    "kommune",
    "tax calculator"
   ],
-  "data": "mixed",
-  "order": 20,
+  "data": "computed",
+  "order": 21,
+  "new": true,
   "thumb": "assets/thumbs/julebonus-tax.webp"
  },
  {
@@ -641,7 +699,7 @@
   "title": "Can you guess what Danes earn?",
   "category": "Finance",
   "tagline": "A five-round guessing game on Statistics Denmark's 2025 hourly earnings for 230 occupations: score yourself against a blind guesser, see how compressed Danish pay is, and how the gender gap looks within the same job.",
-  "oneliner": "I guessed the hourly pay of a doctor, a cook and a software developer, then scored myself against StatBank.",
+  "oneliner": "Five jobs, 2025 official hourly pay, and a blind guesser to beat: how far off are you, and why is Danish pay so hard to guess?",
   "tags": [
    "StatBank",
    "LONS20",
@@ -666,7 +724,8 @@
    "kr. per time"
   ],
   "data": "real",
-  "order": 21,
+  "order": 22,
+  "new": true,
   "thumb": "assets/thumbs/salary-guess.webp"
  },
  {
@@ -683,7 +742,7 @@
    "interactive"
   ],
   "data": "real",
-  "order": 22,
+  "order": 23,
   "oneliner": "What makes a candy win a head-to-head duel, and can a regression design one that beats a Snickers?",
   "keywords": [
    "candy",
@@ -699,6 +758,7 @@
    "win percent",
    "OLS"
   ],
+  "new": false,
   "thumb": "assets/thumbs/candy-power-ranking.webp"
  },
  {
@@ -714,7 +774,7 @@
    "interactive"
   ],
   "data": "real",
-  "order": 23,
+  "order": 24,
   "oneliner": "Build a song with sliders and a model guesses its genre, and how sure it is.",
   "keywords": [
    "spotify",
@@ -730,6 +790,7 @@
    "edm",
    "rap"
   ],
+  "new": false,
   "thumb": "assets/thumbs/spotify-genre.webp"
  },
  {
@@ -746,7 +807,7 @@
    "interactive"
   ],
   "data": "real",
-  "order": 24,
+  "order": 25,
   "oneliner": "Pick two board games you love and get a well-rated third from 4,600 candidates.",
   "keywords": [
    "catan",
@@ -762,6 +823,7 @@
    "bayesian rating",
    "terraforming mars"
   ],
+  "new": false,
   "thumb": "assets/thumbs/boardgame-recommender.webp"
  },
  {
@@ -777,7 +839,7 @@
    "forecast"
   ],
   "data": "real",
-  "order": 25,
+  "order": 26,
   "oneliner": "Global warming took off around 1975. When do the models say we cross 1.5 °C?",
   "keywords": [
    "global warming",
@@ -794,6 +856,7 @@
    "Danmark",
    "opvarmning"
   ],
+  "new": false,
   "thumb": "assets/thumbs/global-temperature.webp"
  },
  {
@@ -809,7 +872,7 @@
    "archery"
   ],
   "data": "simulated",
-  "order": 26,
+  "order": 27,
   "oneliner": "Two archers, one target: the tight-but-off-centre one or the centred-but-shaky one: who hits more?",
   "keywords": [
    "kyudo",
@@ -823,6 +886,8 @@
    "tekichu",
    "japansk bueskydning"
   ],
+  "new": false,
+  "featured": 6,
   "thumb": "assets/thumbs/kyudo-simulator.webp"
  },
  {
@@ -854,12 +919,13 @@
    "fossilfri"
   ],
   "data": "mixed",
-  "order": 27,
+  "order": 28,
+  "new": true,
   "thumb": "assets/thumbs/last-petrol-car.webp"
  },
  {
   "slug": "wedding-dates",
-  "title": "Did Danes stampede to the altar on 26-06-26?",
+  "title": "How many Danes married on 26-06-26?",
   "category": "Free choice",
   "tagline": "Every Danish wedding by calendar day 2007-2025 (Statistics Denmark): pretty dates like 07-07-07 and 12-12-12 pull in several times a normal day's couples. Pick any date up to 2030 and see the model's forecast, piece by piece.",
   "oneliner": "On 12-12-12, a Wednesday, 1,382 couples married in Denmark. I fitted a model that predicts how many will say yes on any date, and then asked it about 26-06-26.",
@@ -887,46 +953,15 @@
    "Poisson regression"
   ],
   "data": "real",
-  "order": 28,
-  "thumb": "assets/thumbs/wedding-dates.webp"
- },
- {
-  "slug": "christmas-hot100",
-  "title": "When did Christmas songs take over the charts?",
-  "category": "Free choice",
-  "tagline": "Every holiday song on the US Billboard Hot 100 from 1958 to 2020: near-zero for decades, then a sudden takeover. Real US chart data, ending in 2021.",
-  "oneliner": "I tracked 126 holiday recordings on the US Billboard Hot 100 since 1958: by Christmas week 2020 a quarter of the chart was Christmas.",
-  "tags": [
-   "Billboard",
-   "Hot 100",
-   "charts",
-   "streaming",
-   "music",
-   "US data"
-  ],
-  "keywords": [
-   "jul",
-   "julesange",
-   "julehits",
-   "Christmas songs",
-   "Billboard Hot 100",
-   "Mariah Carey",
-   "All I Want for Christmas Is You",
-   "streaming",
-   "hitliste",
-   "musik",
-   "charts",
-   "juletid"
-  ],
-  "data": "real",
   "order": 29,
-  "thumb": "assets/thumbs/christmas-hot100.webp"
+  "new": true,
+  "thumb": "assets/thumbs/wedding-dates.webp"
  },
  {
   "slug": "coalition-builder",
   "title": "How small a swing would have flipped the 2026 Folketing election?",
   "category": "Free choice",
-  "tagline": "Rebuild the 2026 Danish seat count from StatBank vote totals (175 mainland seats, 2 % threshold, checked against the official result), group the parties yourself and find the smallest swing that gives a group 90 seats.",
+  "tagline": "Rebuild the 2026 Danish seat count from StatBank vote totals (175 mainland seats, 2 % threshold, checked against the official result), group the parties yourself and find the cheapest swing that gives either group a majority.",
   "tags": [
    "StatBank",
    "elections",
@@ -937,7 +972,7 @@
   ],
   "data": "real",
   "order": 30,
-  "oneliner": "I rebuilt the 2026 seat count from the votes, checked it against the official result, and searched for the fewest voters who change whether a group reaches 90 seats.",
+  "oneliner": "I rebuilt the 2026 seat count from the votes, checked it against the official result, and searched for the cheapest swing that gives either of two groups a majority.",
   "keywords": [
    "Folketingsvalg",
    "valg 2026",
@@ -952,6 +987,7 @@
    "largest remainder",
    "StatBank"
   ],
+  "new": true,
   "thumb": "assets/thumbs/coalition-builder.webp"
  }
 ]

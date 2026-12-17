@@ -12,6 +12,11 @@
 .toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:22px;align-items:start}
 .toy-side{display:flex;flex-direction:column;gap:14px}
 .toy .kpi.hero-kpi .value{font-size:3rem}
+.hero-pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:6px 0 6px}
+.hero-pair .kpi .value{font-size:2.5rem}
+.hero-sum{font-size:.95rem;color:var(--text-secondary);margin:0 0 14px}
+.check summary{cursor:pointer}
+#cross-note{min-height:1.4em;color:var(--text-primary)}
 .verdict{font-family:var(--display);font-style:italic;font-size:1.05rem;min-height:2.8em;color:var(--text-secondary)}
 .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:4px 0 14px}
 .chip{border:1px solid var(--border);border-radius:14px;padding:8px 10px;background:var(--surface-1);display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center}
@@ -29,6 +34,7 @@
 .check b{color:var(--text-primary)}
 #sweep{min-width:150px;justify-content:center}
 @media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 16px}}
+@media (max-width:560px){.hero-pair{grid-template-columns:1fr}.hero-pair .kpi .value{font-size:2.1rem}}
 </style>
 </head>
 <body>
@@ -43,40 +49,45 @@
     <section class="hero">
       <div class="kicker">Free choice · <span class="badge real">Real data (StatBank)</span></div>
       <h1>How small a <em>swing</em> would have flipped the 2026 Folketing election?</h1>
-      <p class="question">A majority needs 90 of the 179 seats, and the seat count is nearly proportional, so the answer depends on which parties you put together. You choose the groups; the page does the arithmetic and takes no side.</p>
-      <p class="lede">With the starting groups below, Group 1 was <strong id="lede-gap">6</strong> seats short of 90 and would have needed about <strong id="lede-n">102.000</strong> voters to switch to it. This page's seat count reproduces the official 2026 mainland result exactly.</p>
+      <p class="question" id="question">A majority needs <span class="maj">88</span> of the 175 mainland seats (the 4 Faroese and Greenlandic seats are left out of both groups by default). The seat count is nearly proportional, so the answer depends on which parties you put together. You choose the groups; the page treats both identically and takes no side.</p>
+      <p class="lede" id="lede">With the starting groups below (an alphabetical split by party letter, chosen only because it carries no political meaning), Group 1 holds <strong id="lede-a">115</strong> and Group 2 holds <strong id="lede-b">60</strong> of the 175 mainland seats. The group that is behind would need about <strong id="lede-n">0</strong> voters to switch to it, by the cheapest route tested. This page's seat count reproduces the official 2026 mainland result exactly.</p>
     </section>
 
     <section class="toy">
-      <div class="check" id="check"></div>
+      <details class="check" id="checkd"><summary id="check"></summary><p class="small muted" id="check-more" style="margin:6px 0 0"></p></details>
       <div class="presets">
         <span class="lbl">Starting groups</span>
-        <button id="pre-media" type="button">Common media grouping</button>
         <button id="pre-alpha" type="button">Alphabetical split (A–M vs O–Å)</button>
         <button id="pre-clear" type="button">Clear</button>
         <span class="small muted" id="pre-note"></span>
       </div>
       <div class="chips" id="chips" role="group" aria-label="Assign each party to Group 1, Group 2 or neither"></div>
+      <div class="hero-pair" aria-live="polite">
+        <div class="kpi hero-kpi"><div class="label" id="hero1-label">Group 1: voters who must switch</div><div class="value" id="hero1-n">–</div><div class="note" id="hero1-note"></div></div>
+        <div class="kpi hero-kpi"><div class="label" id="hero2-label">Group 2: voters who must switch</div><div class="value" id="hero2-n">–</div><div class="note" id="hero2-note"></div></div>
+      </div>
+      <div class="hero-sum" id="hero-sum"></div>
       <div class="controls">
-        <div class="control"><label for="target">Group that needs 90 seats</label><select id="target"><option value="1">Group 1</option><option value="2">Group 2</option></select></div>
+        <div class="control"><label for="target">Group shown in the chart and the slider</label><select id="target"><option value="1">Group 1</option><option value="2">Group 2</option></select></div>
         <div class="control"><label for="from">Voters switch away from</label><select id="from"></select></div>
-        <div class="control"><label for="swing">Voters who switch: <span class="val" id="swing-val"></span></label><input type="range" id="swing" min="0" max="500000" step="100" value="0"></div>
+        <div class="control"><label for="swing">Voters who switch: <span class="val" id="swing-val"></span></label><input type="range" id="swing" min="0" max="1000000" step="100" value="0"></div>
         <button id="sweep" class="primary" type="button">▶ Sweep the swing</button>
         <details class="more-knobs"><summary>More knobs</summary><div class="controls">
           <div class="control"><label for="to">…and switch to</label><select id="to"></select></div>
-          <div class="control"><label for="na1">North Atlantic seats for Group 1: <span class="val" id="na1-val"></span></label><input type="range" id="na1" min="0" max="4" step="1" value="0"></div>
-          <div class="control"><label for="na2">North Atlantic seats for Group 2: <span class="val" id="na2-val"></span></label><input type="range" id="na2" min="0" max="4" step="1" value="0"></div>
+          <div class="control"><label for="namode">North Atlantic seats (4)</label><select id="namode"><option value="excl">Left out of both groups (majority of 175 = 88)</option><option value="incl">Assign them below (majority of 179 = 90)</option></select></div>
+          <div class="control"><label for="na1">North Atlantic seats for Group 1: <span class="val" id="na1-val"></span></label><input type="range" id="na1" min="0" max="4" step="1" value="0" disabled></div>
+          <div class="control"><label for="na2">North Atlantic seats for Group 2: <span class="val" id="na2-val"></span></label><input type="range" id="na2" min="0" max="4" step="1" value="0" disabled></div>
         </div></details>
       </div>
       <div class="toy-grid">
         <div>
           <h2 id="t1" style="font-size:1.05rem;margin:0 0 4px">Seats by group</h2>
-          <div class="sub">Each block is one party's seats (letters, official order); the dashed line is the 90-seat majority of 179. The 4 North Atlantic seats are not in the data: they sit with "Neither" unless you assign them in More knobs.</div>
+          <div class="sub"><span id="seatsub"></span> The 2026 North Atlantic seats are not in the StatBank tables used here, so they are left out of both groups unless you assign them in More knobs.</div>
+          <div class="sub" id="cross-note" aria-live="polite"></div>
           <div id="seatbar" class="chart" style="height:300px"></div>
           <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
         </div>
         <div class="toy-side">
-          <div class="kpi hero-kpi"><div class="label" id="hero-label">Voters who must switch for Group 1 to reach 90</div><div class="value" id="hero-n">–</div><div class="note" id="hero-note"></div></div>
           <div class="kpi"><div class="label">At the swing you set</div><div class="value" id="cur-seats">–</div><div class="note" id="cur-note"></div></div>
         </div>
       </div>
@@ -115,17 +126,17 @@
     </div>
 
     <section class="answer">
-      <div class="q">So, how small a swing would have flipped it?</div>
-      <h2 id="ans-h">About <em>102.000</em> voters</h2>
+      <div class="q">So, how small a swing would have flipped it? Both groups, same rules.</div>
+      <h2 id="ans-h"></h2>
       <p id="ans-p1"></p>
       <p id="ans-p2"></p>
     </section>
 
     <div class="section-label">Going deeper</div>
     <section class="card">
-      <div class="insight"><b>Small parties near the line carry the drama.</b> In 2026 the Citizens' Party (H) cleared 2 % by only <span id="ins-h">4.575</span> votes and held 4 seats; the next closest party, The Alternative (Å), was <span id="ins-a">20.418</span> votes above it. Those few thousand votes decide who gets 4 or 5 seats and where the 90 line falls.</div>
-      <div class="insight"><b>The count is proportional, so a seat costs about <span id="ins-seat">20.400</span> votes.</b> That is valid votes divided by 175 (the quota). A swing "from everyone else" to one group helps it twice: it gains votes and the rest lose them, which is why the answer is smaller than 6 seats × quota.</div>
-      <div class="insight"><b>It is a choice of groups, not a fact about the election.</b> Move one party between groups, or change the North Atlantic seats, and the number changes. Nothing here predicts who would actually have formed a government.</div>
+      <div class="insight"><b>Small parties near the line carry the drama.</b> In 2026 the Citizens' Party (H) cleared 2 % by only <span id="ins-h">4.575</span> votes and held 4 seats; the next closest party, The Alternative (Å), was <span id="ins-a">20.418</span> votes above it. Those few thousand votes decide who gets 4 or 5 seats and where the majority line falls. It also means the cheapest route to a majority can run through a party near the line: take enough votes from it and it drops out, and its seats are re-shared.</div>
+      <div class="insight"><b>The count is proportional, so a seat costs about <span id="ins-seat">20.400</span> votes.</b> That is valid votes divided by 175 (the quota). A swing "from everyone else" to one group helps it twice: it gains votes and the rest lose them, which is why the swing needed is smaller than the seat gap × quota.</div>
+      <div class="insight"><b>It is a choice of groups, not a fact about the election.</b> Move one party between groups, or change the North Atlantic seats, and the number changes. The starting split is alphabetical by party letter and carries no political reading. Nothing here predicts who would actually have formed a government.</div>
     </section>
 
     <div class="section-label">How it works</div>
@@ -133,11 +144,12 @@
       <h2>Method &amp; data</h2>
       <p><b>Sources:</b> Statistics Denmark <a href="https://www.statbank.dk/FVKOM">FVKOM</a> (votes per party and kommune, elections 2007-2026), <a href="https://www.statbank.dk/FVKAND">FVKAND</a> (elected candidates, men plus women, per party: the official mainland seat count), cross-checked against <a href="https://www.statbank.dk/FVPANDEL">FVPANDEL</a> (published vote shares; largest difference 0,05 percentage points). <code>analysis/build.py</code> downloads, caches and rebuilds the two small JSON files.</p>
       <p><b>Seat model:</b> the Folketing has 175 mainland seats (135 constituency seats in 10 multi-member constituencies plus 40 compensatory seats that make the nationwide result proportional) and 4 more from Greenland and the Faroe Islands. This page works at the national level: parties with at least 2 % of valid votes share 175 seats by the largest-remainder method with the Hare quota (valid votes of qualifying parties / 175). Because the compensatory seats exist to equalise the national result, a party's <i>total</i> is determined nationally, which is why this simplification reproduces the official totals. It does not say which constituency a seat is won in.</p>
-      <p><b>Validation:</b> in 2007, 2011, 2015, 2019 and 2026 the model gives exactly the official seat for each of the 175 seats; in 2022 it is one seat off for two parties (The Social Democratic Party 49 vs 50 official, Venstre 24 vs 23). Official seats come from StatBank, so for 2026 the comparison is against the published result, not against another model. The 2022 gap is probably down to simplification: the real procedure runs through the constituencies and three larger regions, so rounding can differ by a seat; the real threshold rules also let a party qualify with a constituency seat or with a full quota in two of the three regions, which this page ignores (no 2026 party relied on that). I could not open the election act itself in this environment, so the rules above are summarised from memory of the Danish system; the match with the official results is the test that matters.</p>
-      <p><b>Swing:</b> "N voters switch" removes N votes from the parties you select as source (proportionally to their 2026 votes, never more than they have) and adds them to the target group's parties (proportionally to their votes), or to one party if you pick it under More knobs. The total of valid votes stays fixed, so the 2 % line stays at 71.353 votes. The smallest swing is found by scanning swings of 250 voters and then bisecting to the exact voter. Per kommune = N / 98. Group 1 and Group 2 are labels you control; the starting grouping is a common media convention used only to have a default.</p>
-      <p><b>Caveats:</b> real voters do not move pro rata; swings are not independent of turnout; the 4 North Atlantic seats are fixed inputs (0 by default); the 90-seat majority is 90 of 179. 2026 vote counts are the StatBank release at build time and may be revised. Christiansø (a separate voting area with no recorded votes in 2026) is left out of the kommune chart.</p>
+      <p><b>Validation:</b> in 2007, 2011, 2015, 2019 and 2026 the model gives exactly the official seat for each of the 175 seats; in 2022 it is one seat off for two parties (The Social Democratic Party 49 vs 50 official, Venstre 24 vs 23). Official seats come from StatBank, so for 2026 the comparison is against the published result, not against another model. The 2022 gap is probably down to simplification: the real procedure runs through the constituencies and three larger regions, so rounding can differ by a seat; the real threshold rules also let a party qualify with a constituency seat or with a full quota in two of the three regions, which this page ignores (no 2026 party relied on that). The rules above are a summary of the Danish system and were not checked line by line against the election act; the match with the official results is the test that matters.</p>
+      <p><b>Swing:</b> "N voters switch" removes N votes from the parties you select as source (proportionally to their 2026 votes, never more than they have) and adds them to the target group's parties (proportionally to their votes), or to one party if you pick it under More knobs. The total of valid votes stays fixed, so the 2 % line stays at 71.353 votes. <b>"Cheapest route tested"</b> (the default source) is not a single pro-rata swing: for each group the page tries every source it offers (all parties outside the group pro rata; the other group; the unassigned parties; each party outside the group on its own), finds for each the smallest swing that reaches the majority (a scan in steps of 250 voters, then a bisection to the exact voter inside the first step that works), and reports the lowest. It is the minimum over those routes, not a proven global minimum over every possible mix of sources. Because a party that falls under 2 % loses all its seats, the seat count is not smooth in the swing and the first step that works is not always the only one. Per kommune = N / 98.</p>
+      <p><b>Groups:</b> Group 1 and Group 2 are labels you control and are drawn in two neutral colours (purple and teal) with no party meaning. The starting split is alphabetical by party letter (A, B, C, F, H, I, M against O, V, Æ, Ø, Å) and assigns every party that passed the threshold; it is a deliberately non-political convention used only so the page has something to show. Use the chips to build any grouping you like.</p>
+      <p><b>Caveats:</b> real voters do not move pro rata; swings are not independent of turnout; the 4 North Atlantic seats (Greenland and the Faroe Islands) are left out of both groups by default, so the majority is 88 of 175; if you assign them, it becomes 90 of 179. Who holds them in 2026 is not in the StatBank tables used here and is not independently verified. 2026 vote counts are the StatBank release at build time and may be revised. Christiansø (a separate voting area with no recorded votes in 2026) is left out of the kommune chart.</p>
     </section>
-    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
   </main>
   <script>
   (async () => {
@@ -169,22 +181,26 @@
       const s = hare(q), out = {}; Object.keys(votes).forEach(k => out[k] = s[k] || 0); return out;
     }
     // state
-    const S = { grp: {}, target: 1, from: "others", to: "target", swing: 0, na1: 0, na2: 0, year: 2026, drop: "H", kp: "A", sweeping: false };
-    const MEDIA = { 1: ["A", "B", "F", "Å", "Ø"], 2: ["C", "I", "O", "V", "Æ"] };
+    const S = { grp: {}, target: 1, from: "best", to: "target", swing: 0, na1: 0, na2: 0, namode: "excl", year: 2026, drop: "H", kp: "A", sweeping: false };
+    // Starting split: alphabetical by party letter, no political reading
+    const ALPHA = { 1: ["A", "B", "C", "F", "H", "I", "M"], 2: ["O", "V", "Æ", "Ø", "Å"] };
     const setGroups = (g1, g2) => { PARTIES.forEach(k => S.grp[k] = g1.includes(k) ? 1 : g2.includes(k) ? 2 : 0); };
-    setGroups(MEDIA[1], MEDIA[2]);
+    setGroups(ALPHA[1], ALPHA[2]);
     const inGroup = (g) => PARTIES.filter(k => S.grp[k] === g);
+    const incl = () => S.namode === "incl";
+    const MAJ = () => incl() ? 90 : 88, TOTAL = () => incl() ? 179 : 175;
 
-    function sourceKeys(recips) {
+    function sourceKeys(recips, t, from) {
       let src;
-      if (S.from === "others") src = KEYS.filter(k => !inGroup(S.target).includes(k));
-      else if (S.from === "g1") src = inGroup(1); else if (S.from === "g2") src = inGroup(2); else if (S.from === "gn") src = [...inGroup(0), "Ind"];
-      else src = [S.from];
+      if (from === "others") src = KEYS.filter(k => !inGroup(t).includes(k));
+      else if (from === "g1") src = inGroup(1); else if (from === "g2") src = inGroup(2); else if (from === "gn") src = [...inGroup(0), "Ind"];
+      else src = [from];
       return src.filter(k => !recips.includes(k));
     }
-    function recipients() { return S.to === "target" ? inGroup(S.target) : [S.to]; }
-    function votesAfter(N) {
-      const v = { ...VOTES }, rec = recipients(), src = sourceKeys(rec);
+    const toFor = (t) => (S.to === "target" || S.grp[S.to] !== t) ? "target" : S.to;
+    function recipients(t, to) { return to === "target" ? inGroup(t) : [to]; }
+    function votesAfter(N, t, from, to) {
+      const v = { ...VOTES }, rec = recipients(t, to), src = sourceKeys(rec, t, from);
       const st = src.reduce((a, k) => a + VOTES[k], 0), rt = rec.reduce((a, k) => a + VOTES[k], 0);
       if (!st || !rt) return { v, moved: 0 };
       const moved = Math.min(N, st);
@@ -192,25 +208,47 @@
       rec.forEach(k => v[k] += moved * VOTES[k] / rt);
       return { v, moved };
     }
-    const naFor = (g) => g === 1 ? S.na1 : g === 2 ? S.na2 : 4 - S.na1 - S.na2;
+    const naFor = (g) => !incl() ? 0 : g === 1 ? S.na1 : g === 2 ? S.na2 : 4 - S.na1 - S.na2;
     const groupSeats = (s, g) => PARTIES.filter(k => S.grp[k] === g).reduce((a, k) => a + s[k], 0) + naFor(g);
-    const need = () => 90 - naFor(S.target) - 0;
-    function minSwing() {
-      const rec = recipients(), src = sourceKeys(rec), cap = src.reduce((a, k) => a + VOTES[k], 0);
-      if (!cap || !rec.length) return { n: null, why: !rec.length ? "empty" : "nosrc" };
-      const ok = (N) => { const s = seatsOf(votesAfter(N).v, V); return PARTIES.filter(k => S.grp[k] === S.target).reduce((a, k) => a + s[k], 0) + naFor(S.target) >= 90; };
-      if (ok(0)) return { n: 0 };
+    // smallest swing (in voters) that gives group t a majority, for one fixed source
+    function minSwing(t, from, to) {
+      const rec = recipients(t, to), src = sourceKeys(rec, t, from), cap = src.reduce((a, k) => a + VOTES[k], 0);
+      if (!rec.length) return { n: null, why: "empty" };
+      if (!cap) return { n: null, why: "nosrc" };
+      const ok = (N) => groupSeats(seatsOf(votesAfter(N, t, from, to).v, V), t) >= MAJ();
+      if (ok(0)) return { n: 0, from };
       let lo = 0, hi = null;
       for (let N = 250; N <= cap; N += 250) { if (ok(N)) { hi = N; break; } lo = N; }
       if (hi === null) { if (ok(cap)) hi = cap; else return { n: null, why: "unreachable" }; }
       while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (ok(mid)) hi = mid; else lo = mid; }
-      return { n: hi };
+      return { n: hi, from };
     }
+    // cheapest route: minimum over every source the page offers
+    function bestSwing(t) {
+      const to = toFor(t);
+      if (S.from !== "best") return minSwing(t, S.from, to);
+      const o = 3 - t, cands = ["others"];
+      if (inGroup(o).length) cands.push("g" + o);
+      if (inGroup(0).length) cands.push("gn");
+      PARTIES.filter(k => S.grp[k] !== t).forEach(k => cands.push(k));
+      const res = cands.map(c => minSwing(t, c, to)), good = res.filter(r => r.n !== null);
+      if (!good.length) return res[0];
+      const best = good.reduce((a, b) => b.n < a.n ? b : a);
+      const prorata = res.find(r => r.from === "others");
+      return { ...best, prorata: prorata && prorata.n !== null ? prorata.n : null, tried: cands.length };
+    }
+    // parties that lose all seats by falling under the threshold at swing N
+    function dropped(N, t, from, to) {
+      const v = votesAfter(N, t, from, to).v, s0 = seatsOf(VOTES, V), s1 = seatsOf(v, V);
+      return PARTIES.filter(k => s0[k] > 0 && s1[k] === 0 && S.grp[k] !== t);
+    }
+    const effFrom = (t) => S.from === "best" ? ((MSALL && MSALL[t] && MSALL[t].from) || "others") : S.from;
 
     // ---------- controls ----------
+    let MSALL = null;
     const nameOf = (k) => `${k}: ${NAME[k]}`;
     function fillSelects() {
-      $("from").innerHTML = `<option value="others">All parties outside the group</option><option value="g1">Group 1</option><option value="g2">Group 2</option><option value="gn">Neither (and independents)</option>` + KEYS.map(k => `<option value="${k}">${k === "Ind" ? "Independent candidates" : nameOf(k)}</option>`).join("");
+      $("from").innerHTML = `<option value="best">Cheapest route tested (searches all sources below)</option><option value="others">All parties outside the group</option><option value="g1">Group 1</option><option value="g2">Group 2</option><option value="gn">Neither (and independents)</option>` + KEYS.map(k => `<option value="${k}">${k === "Ind" ? "Independent candidates" : nameOf(k)}</option>`).join("");
       $("to").innerHTML = `<option value="target">The group, in proportion to votes</option>` + PARTIES.map(k => `<option value="${k}">${nameOf(k)}</option>`).join("");
       $("drop").innerHTML = PARTIES.map(k => `<option value="${k}"${k === S.drop ? " selected" : ""}>${nameOf(k)}</option>`).join("");
       $("kp").innerHTML = PARTIES.map(k => `<option value="${k}"${k === S.kp ? " selected" : ""}>${nameOf(k)}</option>`).join("");
@@ -228,18 +266,19 @@
       });
     }
     function applyPreset(g1, g2, note) { setGroups(g1, g2); $("pre-note").textContent = note; refreshAll(true); }
+    const approx = (n) => n >= 10000 ? Math.round(n / 1000) * 1000 : n >= 1000 ? Math.round(n / 100) * 100 : n;
 
     // ---------- toy ----------
-    let MS = null;
-    const cap = (g) => g === 1 ? "Group 1" : g === 2 ? "Group 2" : "Neither";
-    function sourceLabel() {
-      return S.from === "others" ? `all parties outside ${cap(S.target)}` : S.from === "g1" ? "Group 1" : S.from === "g2" ? "Group 2" : S.from === "gn" ? "the unassigned parties" : S.from === "Ind" ? "independent candidates" : nameOf(S.from);
+        const cap = (g) => g === 1 ? "Group 1" : g === 2 ? "Group 2" : "Neither";
+    function srcName(from, t) {
+      return from === "others" ? `all parties outside Group ${t}, pro rata` : from === "g1" ? "Group 1" : from === "g2" ? "Group 2" : from === "gn" ? "the unassigned parties" : from === "Ind" ? "independent candidates" : nameOf(from);
     }
-    function destLabel() { return S.to === "target" ? cap(S.target) : nameOf(S.to); }
+    function sourceLabel() { return srcName(effFrom(S.target), S.target); }
+    function destLabel() { const to = toFor(S.target); return to === "target" ? cap(S.target) : nameOf(to); }
     function renderToy() {
-      const col = DS.colors(), c1 = DS.series(0), c2 = DS.series(1);
+      const col = DS.colors(), c1 = DS.series(6), c2 = DS.series(2);
       document.documentElement.style.setProperty("--g1", c1); document.documentElement.style.setProperty("--g2", c2);
-      const { v, moved } = votesAfter(S.swing), s = seatsOf(v, V), s0 = seatsOf(VOTES, V);
+      const { v, moved } = votesAfter(S.swing, S.target, effFrom(S.target), toFor(S.target)), s = seatsOf(v, V), s0 = seatsOf(VOTES, V);
       syncChips(s0);
       const gc = { 1: c1, 2: c2, 0: col.text2 };
       const rows = ["Group 1", "Group 2", "Neither"], rg = [1, 2, 0];
@@ -248,39 +287,64 @@
         return { type: "bar", orientation: "h", y: rows, x, name: k, showlegend: false, marker: { color: gc[g], line: { color: col.surface, width: 2 } }, text: x.map(a => a >= 8 ? `${k} ${a}` : a > 0 ? k : ""), textposition: "inside", insidetextanchor: "middle", textangle: 0, constraintext: "none", textfont: { color: "#fff", size: 12 }, customdata: x.map(() => [NAME[k], p1(v[k] / V * 100)]), hovertemplate: `${k}: %{customdata[0]}<br>%{x} seats · %{customdata[1]} of votes<extra></extra>` };
       }).filter(t => t.x.some(a => a > 0));
       const na = rg.map(g => naFor(g));
-      traces.push({ type: "bar", orientation: "h", y: rows, x: na, name: "N. Atlantic", showlegend: false, marker: { color: col.grid, line: { color: col.text2, width: 1 } }, text: na.map(a => a >= 8 ? `NA ${a}` : ""), textposition: "inside", textangle: 0, textfont: { color: col.text, size: 11 }, hovertemplate: "North Atlantic seats (fixed input): %{x}<extra></extra>" });
+      if (incl()) traces.push({ type: "bar", orientation: "h", y: rows, x: na, name: "N. Atlantic", showlegend: false, marker: { color: col.grid, line: { color: col.text2, width: 1 } }, text: na.map(a => a >= 8 ? `NA ${a}` : ""), textposition: "inside", textangle: 0, textfont: { color: col.text, size: 11 }, hovertemplate: "North Atlantic seats (fixed input): %{x}<extra></extra>" });
       const tot = rg.map(g => groupSeats(s, g));
       Plotly.react("seatbar", traces, DS.layout({
         barmode: "stack", separators: SEP, margin: { l: 70, r: 40, t: 24, b: 40 }, transition: { duration: 0 },
-        xaxis: { title: "Seats (of 179 incl. North Atlantic)", range: [0, 185], dtick: 30 }, yaxis: { autorange: "reversed", automargin: true },
-        shapes: [{ type: "line", x0: 90, x1: 90, y0: -0.5, y1: 2.5, line: { color: col.text, width: 2, dash: "dash" } }],
-        annotations: [{ x: 90, y: -0.5, text: "90", showarrow: false, yshift: 14, font: { color: col.text, size: 12 } }].concat(rg.map((g, i) => ({ x: 182, y: i, xanchor: "right", text: `<b>${tot[i]}</b>`, showarrow: false, font: { color: col.text, size: 14 } })))
+        xaxis: { title: incl() ? "Seats (of 179 incl. North Atlantic)" : "Seats (of 175 mainland seats)", range: [0, 185], dtick: 30 }, yaxis: { autorange: "reversed", automargin: true },
+        shapes: [{ type: "line", x0: MAJ() - 0.5, x1: MAJ() - 0.5, y0: -0.5, y1: 2.5, line: { color: col.text, width: 2, dash: "dash" } }],
+        annotations: [{ x: MAJ() - 0.5, y: -0.5, text: String(MAJ()), showarrow: false, yshift: 14, font: { color: col.text, size: 12 } }].concat(rg.map((g, i) => ({ x: 182, y: i, xanchor: "right", text: `<b>${tot[i]}</b>`, showarrow: false, font: { color: col.text, size: 14 } })))
       }), DS.config);
       DS.table($("table1"), ["Party", "Group", "Votes", "Share", "Seats at 0 swing", "Seats at your swing"], PARTIES.map(k => [`${k} · ${NAME[k]}`, cap(S.grp[k]), n0(VOTES[k]), p1(VOTES[k] / V * 100), s0[k], s[k]]));
+      $("seatsub").textContent = `Each block is one party's seats (letters, official order); the dashed line is the ${MAJ()}-seat majority of ${TOTAL()}.`;
+      // threshold crossing note
+      const s0n = seatsOf(VOTES, V), lost = PARTIES.filter(k => s0n[k] > 0 && s[k] === 0), gained = PARTIES.filter(k => s0n[k] === 0 && s[k] > 0);
+      $("cross-note").textContent = lost.length || gained.length ? [...lost.map(k => `At this swing ${k} falls under the 2 % line and loses all ${s0n[k]} of its seats, which are re-shared among the other parties.`), ...gained.map(k => `At this swing ${k} climbs over the 2 % line and wins ${s[k]} seats.`)].join(" ") : "";
       // KPIs
       const t = S.target, cur = groupSeats(s, t), oth = groupSeats(s, t === 1 ? 2 : 1);
       $("cur-seats").textContent = `${cur} seats`;
-      $("cur-note").textContent = `Group ${t}${cur >= 90 ? " has" : " is short of"} the 90 line${cur >= 90 ? "" : " by " + (90 - cur)} · Group ${t === 1 ? 2 : 1}: ${oth}`;
-      const r = moved || S.swing;
-      const vt = `Switching ${n0(moved)} voters (${p1(moved / V * 100)} of valid votes, about ${n0(moved / NKOM)} per kommune) from ${sourceLabel()} to ${destLabel()} gives Group 1 ${groupSeats(s, 1)} seats and Group 2 ${groupSeats(s, 2)}.`;
+      $("cur-note").textContent = `Group ${t}${cur >= MAJ() ? " has" : " is short of"} the ${MAJ()} line${cur >= MAJ() ? "" : " by " + (MAJ() - cur)} · Group ${t === 1 ? 2 : 1}: ${oth}`;
+            const vt = `Switching ${n0(moved)} voters (${p1(moved / V * 100)} of valid votes, about ${n0(moved / NKOM)} per kommune) from ${sourceLabel()} to ${destLabel()} gives Group 1 ${groupSeats(s, 1)} seats and Group 2 ${groupSeats(s, 2)}.`;
       let tail = "";
-      if (MS && MS.n !== null) tail = MS.n === 0 ? ` Group ${t} already has 90 with no swing.` : ` Group ${t} first reaches 90 at ${n0(MS.n)} voters.`;
-      else if (MS) tail = MS.why === "empty" ? ` Assign at least one party to Group ${t} first.` : ` No swing from this source gets Group ${t} to 90.`;
+      const MS = MSALL && MSALL[t];
+      if (MS && MS.n !== null) tail = MS.n === 0 ? ` Group ${t} already has ${MAJ()} with no swing.` : ` Group ${t} first reaches ${MAJ()} at ${n0(MS.n)} voters on that route.`;
+      else if (MS) tail = MS.why === "empty" ? ` Assign at least one party to Group ${t} first.` : ` No swing from this source gets Group ${t} to ${MAJ()}.`;
       $("verdict").textContent = vt + tail;
     }
     function renderHero() {
-      MS = minSwing();
-      const t = S.target, el = $("hero-n");
-      $("hero-label").textContent = `Voters who must switch for Group ${t} to reach 90`;
-      if (MS.n === null) { el.textContent = "–"; $("hero-note").textContent = MS.why === "empty" ? "Assign parties to this group" : "Not reachable from this source"; }
-      else {
-        DS.countUp(el, MS.n, x => n0(x), 500);
-        $("hero-note").textContent = MS.n === 0 ? "Already at 90 or more" : `${p1(MS.n / V * 100)} of valid votes · about ${n0(MS.n / NKOM)} per kommune`;
-      }
+      MSALL = { 1: bestSwing(1), 2: bestSwing(2) };
       const s0 = seatsOf(VOTES, V);
+      [1, 2].forEach(t => {
+        const M = MSALL[t], el = $(`hero${t}-n`), note = $(`hero${t}-note`);
+        $(`hero${t}-label`).textContent = `Group ${t}: voters who must switch to reach ${MAJ()}`;
+        if (M.n === null) {
+          el.dataset.v = ""; el.textContent = "–"; setTimeout(() => { if (el.dataset.v === "") el.textContent = "–"; }, 700);
+          note.textContent = M.why === "empty" ? "Assign parties to this group" : M.why === "nosrc" ? "No voters to take from" : "Not reachable from this source";
+        } else if (M.n === 0) {
+          DS.countUp(el, 0, x => n0(x), 300);
+          note.textContent = `Already has a majority: ${groupSeats(s0, t)} of ${TOTAL()} seats`;
+        } else {
+          DS.countUp(el, M.n, x => n0(x), 500);
+          const dr = dropped(M.n, t, M.from, toFor(t)), parts = [`${p1(M.n / V * 100)} of valid votes · about ${n0(M.n / NKOM)} per kommune`, `route: ${srcName(M.from, t)}`];
+          if (dr.length) parts.push(`pushes ${dr.join(", ")} under the 2 % line`);
+          if (S.from === "best" && M.prorata !== null && M.prorata !== undefined && M.from !== "others") parts.push(`pro rata from all others it would take ${n0(M.prorata)}`);
+          note.textContent = parts.join(" · ");
+        }
+      });
+      const a = MSALL[1].n, b = MSALL[2].n;
+      let sum = "";
+      if (a !== null && b !== null) {
+        if (a === 0 && b === 0) sum = "Both groups already have a majority, which cannot happen with disjoint groups; check the assignment.";
+        else if (a === 0 || b === 0) { const w = a === 0 ? 1 : 2, l = 3 - w; sum = `Group ${w} already has a majority. To flip it, Group ${l} would need about ${n0(approx(MSALL[l].n))} voters (cheapest route tested).`; }
+        else sum = `The smaller of the two is Group ${a <= b ? 1 : 2}: about ${n0(approx(Math.min(a, b)))} voters (cheapest route tested for each group).`;
+      } else if (a === null && b === null) sum = "Neither group can reach a majority with this source; assign parties or change the source.";
+      else sum = `Only Group ${a === null ? 2 : 1} can reach a majority from this source.`;
+      $("hero-sum").textContent = sum;
+      $("question").querySelector(".maj").textContent = MAJ();
       if (!renderHero.done) { renderHero.done = true;   // lede states the default grouping only
-        $("lede-gap").textContent = String(Math.max(0, 90 - groupSeats(s0, 1)));
-        if (MS.n !== null) $("lede-n").textContent = n0(Math.round(MS.n / 1000) * 1000); }
+        $("lede-a").textContent = `${groupSeats(s0, 1)}`; $("lede-b").textContent = `${groupSeats(s0, 2)}`;
+        const cand = [1, 2].filter(t => MSALL[t].n !== null && MSALL[t].n > 0).sort((x, y) => MSALL[x].n - MSALL[y].n);
+        if (cand.length) $("lede-n").textContent = n0(approx(MSALL[cand[0]].n)); }
     }
 
     // ---------- other charts ----------
@@ -292,20 +356,21 @@
       $("t2").textContent = wrong === 0 ? `The plain seat count reproduces all 175 official seats in ${y}` : `The plain seat count matches ${ok} of 175 official seats in ${y}`;
       Plotly.react("valid", [
         { type: "bar", x: ks, y: off, name: "Official (StatBank FVKAND)", marker: { color: col.text2 }, hovertemplate: "%{x}: %{y} official seats<extra></extra>" },
-        { type: "bar", x: ks, y: mod, name: "This page's count", marker: { color: DS.series(2) }, hovertemplate: "%{x}: %{y} computed seats<extra></extra>" }],
+        { type: "bar", x: ks, y: mod, name: "This page's count", marker: { color: DS.series(0) }, hovertemplate: "%{x}: %{y} computed seats<extra></extra>" }],
         DS.layout({ barmode: "group", bargap: .25, separators: SEP, xaxis: { title: "Party (official letter)", type: "category" }, yaxis: { title: "Seats", rangemode: "tozero" }, legend: { y: 1.14 } }), DS.config);
       const rows = D.years.map(yy => { const ee = D.elections[yy], q = {}; ee.parties.forEach(p => { if (p.k !== "Ind" && p.votes / ee.valid >= THR) q[p.k] = p.votes; }); const mm = hare(q);
         const bad = ee.parties.filter(p => (mm[p.k] || 0) !== p.official), w = bad.reduce((a, p) => a + Math.abs((mm[p.k] || 0) - p.official), 0) / 2;
         return [yy, ee.official_total, `${N_SEATS - w} of ${N_SEATS}`, bad.length ? bad.map(p => `${p.k}: ${mm[p.k] || 0} vs ${p.official}`).join("; ") : "none"]; });
       DS.table($("table2"), ["Election", "Official mainland seats", "Seats matched", "Differences (computed vs official)"], rows);
-      $("check").innerHTML = `<span>✔</span><span><b>Checked against the official result.</b> For 2026 this page's seat count equals the official number for every party (${P.filter(p => p.official).map(p => p.k + " " + p.official).join(", ")}): 175 of 175. Over six elections (2007-2026) it matches 5 exactly and is one seat off for two parties in 2022. Details under Method.</span>`;
+      $("check").innerHTML = `✔ <b>Checked against the official 2026 result:</b> 175 of 175 mainland seats match.`;
+      $("check-more").textContent = `For 2026 this page's seat count equals the official number for every party (${P.filter(p => p.official).map(p => p.k + " " + p.official).join(", ")}). Over six elections (2007-2026) it matches 5 exactly and is one seat off for two parties in 2022. Details under Method.`;
     }
     function renderThr() {
       const col = DS.colors(), ps = PARTIES, line = V * THR;
       const sh = ps.map(k => VOTES[k] / V * 100), mar = ps.map(k => VOTES[k] - line);
       const close = ps.map((k, i) => ({ k, m: mar[i] })).sort((a, b) => a.m - b.m).slice(0, 2);
       $("t3").textContent = `Two parties finished close to the 2 % line: ${close[0].k} by ${n0(close[0].m)} votes, ${close[1].k} by ${n0(close[1].m)}`;
-      Plotly.react("thr", [{ type: "bar", orientation: "h", y: ps, x: sh, marker: { color: ps.map((k, i) => mar[i] < 25000 ? DS.series(3) : DS.series(2)) }, customdata: ps.map((k, i) => [NAME[k], n0(VOTES[k]), n0(mar[i])]), hovertemplate: "%{y}: %{customdata[0]}<br>%{x:.2f} % of votes (%{customdata[1]} votes)<br>%{customdata[2]} votes above 2 %<extra></extra>", showlegend: false }],
+      Plotly.react("thr", [{ type: "bar", orientation: "h", y: ps, x: sh, marker: { color: ps.map((k, i) => mar[i] < 25000 ? DS.series(3) : DS.series(0)) }, customdata: ps.map((k, i) => [NAME[k], n0(VOTES[k]), n0(mar[i])]), hovertemplate: "%{y}: %{customdata[0]}<br>%{x:.2f} % of votes (%{customdata[1]} votes)<br>%{customdata[2]} votes above 2 %<extra></extra>", showlegend: false }],
         DS.layout({ separators: SEP, margin: { l: 40, r: 20, t: 16, b: 44 }, xaxis: { title: "Share of valid votes (%)", rangemode: "tozero" }, yaxis: { autorange: "reversed", type: "category" }, bargap: .25, shapes: [{ type: "line", x0: 2, x1: 2, yref: "paper", y0: 0, y1: 1, line: { color: col.text, width: 1.5, dash: "dash" } }], annotations: [{ x: 2, yref: "paper", y: 1.0, text: "2 %", showarrow: false, yshift: 10, font: { color: col.text2 } }] }), DS.config);
       DS.table($("table3"), ["Party", "Votes", "Share", "Votes above 2 % line"], ps.map((k, i) => [`${k} · ${NAME[k]}`, n0(VOTES[k]), p1(sh[i]), n0(mar[i])]));
       $("ins-h").textContent = n0(VOTES.H - line); $("ins-a").textContent = n0(VOTES["Å"] - line);
@@ -316,7 +381,7 @@
       const s0 = seatsOf(VOTES, V), s1 = seatsOf(v, V), ks = PARTIES.filter(k => k !== d), ch = ks.map(k => s1[k] - s0[k]);
       Plotly.react("dropc", [
         { type: "bar", x: ks, y: ch.map(c => c > 0 ? c : null), name: "Gains seats", marker: { color: DS.series(0) }, hovertemplate: "%{x}: +%{y} seats<extra></extra>" },
-        { type: "bar", x: ks, y: ch.map(c => c < 0 ? c : null), name: "Loses seats", marker: { color: DS.series(1) }, hovertemplate: "%{x}: %{y} seats<extra></extra>" }],
+        { type: "bar", x: ks, y: ch.map(c => c < 0 ? c : null), name: "Loses seats", marker: { color: col.text2 }, hovertemplate: "%{x}: %{y} seats<extra></extra>" }],
         DS.layout({ barmode: "relative", separators: SEP, xaxis: { title: "Party", type: "category" }, yaxis: { title: "Change in seats", zeroline: true, dtick: 1 }, bargap: .3 }), DS.config);
       const g = (gr) => PARTIES.filter(k => S.grp[k] === gr && k !== d).reduce((a, k) => a + s1[k] - s0[k], 0);
       $("drop-note").textContent = `${d} would lose its ${s0[d]} seats. The others gain ${ch.filter(c => c > 0).reduce((a, b) => a + b, 0)} in total; with your groups that is ${g(1) >= 0 ? "+" : ""}${g(1)} for Group 1 and ${g(2) >= 0 ? "+" : ""}${g(2)} for Group 2 (the remainder goes to parties in neither).`;
@@ -327,7 +392,7 @@
       const rows = K.areas.map((a, i) => ({ a, v: K.votes[i][j], t: K.valid[i], s: K.votes[i][j] / K.valid[i] * 100 })).sort((x, y) => y.s - x.s);
       const nat = VOTES[k] / V * 100, big = rows.filter(r => r.t >= 2000), hi = big[0], lo = big[big.length - 1];
       $("t5").textContent = `${NAME[k]} (${k}) ranges from ${p1(lo.s)} in ${lo.a} to ${p1(hi.s)} in ${hi.a}`;
-      Plotly.react("kom", [{ type: "bar", x: rows.map(r => r.a), y: rows.map(r => r.s), marker: { color: DS.series(2) }, customdata: rows.map(r => [n0(r.v), n0(r.t)]), hovertemplate: "%{x}: %{y:.1f} % (%{customdata[0]} of %{customdata[1]} votes)<extra></extra>", showlegend: false }],
+      Plotly.react("kom", [{ type: "bar", x: rows.map(r => r.a), y: rows.map(r => r.s), marker: { color: DS.series(0) }, customdata: rows.map(r => [n0(r.v), n0(r.t)]), hovertemplate: "%{x}: %{y:.1f} % (%{customdata[0]} of %{customdata[1]} votes)<extra></extra>", showlegend: false }],
         DS.layout({ separators: SEP, bargap: .15, margin: { l: 56, r: 20, t: 16, b: 24 }, xaxis: { showticklabels: false, title: "Voting areas, ordered by share" }, yaxis: { title: "Share of valid votes (%)", rangemode: "tozero" }, shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: nat, y1: nat, line: { color: col.text, width: 1.5, dash: "dash" } }], annotations: [{ xref: "paper", x: 1, y: nat, xanchor: "right", yshift: 10, text: `national ${p1(nat)}`, showarrow: false, font: { color: col.text2, size: 11 } }] }), DS.config);
       DS.table($("table5"), ["Area", "Votes for party", "Valid votes", "Share"], rows.map(r => [r.a, n0(r.v), n0(r.t), p1(r.s)]));
     }
@@ -335,17 +400,21 @@
     // ---------- wiring ----------
     function refreshAll(recompute) { if (recompute) renderHero(); renderToy(); renderAnswer(); }
     function renderAnswer() {
-      const t = S.target, s0 = seatsOf(VOTES, V), g = groupSeats(s0, t), n = MS && MS.n;
-      if (n === null || n === undefined) { $("ans-h").innerHTML = "No swing from this source gets there"; $("ans-p1").textContent = "Pick another source of voters, or assign more parties to the group."; $("ans-p2").textContent = ""; return; }
-      $("ans-h").innerHTML = n === 0 ? `Group ${t} already has 90 seats` : `About <em>${n0(Math.round(n / 1000) * 1000)}</em> voters`;
-      $("ans-p1").innerHTML = n === 0 ? `With these groups, Group ${t} holds ${g} of the 179 seats before any swing.` : `With these groups, Group ${t} had ${g} seats (${90 - g} short of 90). If ${n0(n)} voters (${p1(n / V * 100)} of the ${n0(V)} valid votes, about ${n0(n / NKOM)} per kommune) had switched from ${sourceLabel()} to ${destLabel()}, it would have reached 90.`;
-      $("ans-p2").textContent = `The seat count is close to proportional, so each seat costs about ${n0(V / N_SEATS)} votes and the smallest swings come from parties near the 2 % line or near a seat boundary. What would change this: different groups, the North Atlantic seats, or voters who do not switch in proportion to party size.`;
+      const s0 = seatsOf(VOTES, V), ph = (t) => { const n = MSALL && MSALL[t].n; return n === null || n === undefined ? "no route from this source" : n === 0 ? "already a majority" : `about <em>${n0(approx(n))}</em> voters`; };
+      $("ans-h").innerHTML = `Group 1: ${ph(1)}<br>Group 2: ${ph(2)}`;
+      const one = (t) => { const M = MSALL[t], g = groupSeats(s0, t);
+        if (M.n === null || M.n === undefined) return `Group ${t} holds ${g} of ${TOTAL()} seats and cannot reach ${MAJ()} from this source. Pick another source, or assign more parties to the group.`;
+        if (M.n === 0) return `Group ${t} holds ${g} of ${TOTAL()} seats before any swing, above the ${MAJ()} line.`;
+        return `Group ${t} holds ${g} seats (${MAJ() - g} short of ${MAJ()}). On the cheapest route tested, ${n0(M.n)} voters (${p1(M.n / V * 100)} of the ${n0(V)} valid votes, about ${n0(M.n / NKOM)} per kommune) switching from ${srcName(M.from, t)} would get it there.`; };
+      $("ans-p1").innerHTML = one(1) + "<br>" + one(2);
+      $("ans-p2").textContent = `Both numbers use the same rules. "Cheapest route tested" is the lowest of the single sources the page offers, not a proven minimum over every possible mix of voters. The seat count is close to proportional, so each seat costs about ${n0(V / N_SEATS)} votes, and the smallest swings come from parties near the 2 % line or near a seat boundary. What would change this: different groups, the North Atlantic seats, or voters who do not switch in proportion to party size.`;
     }
+    const ALPHA_NOTE = "Starting split: A, B, C, F, H, I, M vs O, V, Æ, Ø, Å (alphabetical by party letter, every party over 2 % assigned, no political meaning).";
     fillSelects(); buildChips();
     DS.onRender(() => { renderToy(); }, "toy");
     DS.onRender(renderValid, "valid"); DS.onRender(renderThr, "thr"); DS.onRender(renderDrop, "drop"); DS.onRender(renderKom, "kom");
     renderHero(); renderToy(); renderAnswer();
-    $("target").addEventListener("change", e => { S.target = +e.target.value; S.from = "others"; $("from").value = "others"; S.to = "target"; $("to").value = "target"; S.swing = 0; $("swing").value = 0; $("swing-val").textContent = "0"; refreshAll(true); });
+    $("target").addEventListener("change", e => { S.target = +e.target.value; S.from = "best"; $("from").value = "best"; S.to = "target"; $("to").value = "target"; S.swing = 0; $("swing").value = 0; $("swing-val").textContent = "0"; refreshAll(true); });
     $("from").addEventListener("change", e => { S.from = e.target.value; refreshAll(true); });
     $("to").addEventListener("change", e => { S.to = e.target.value; refreshAll(true); });
     DS.bind("swing", v => { S.swing = +v; renderToy(); }, v => n0(+v));
@@ -353,15 +422,15 @@
     $("year").addEventListener("change", e => { S.year = +e.target.value; renderValid(); }); $("year").value = S.year;
     $("drop").addEventListener("change", e => { S.drop = e.target.value; renderDrop(); });
     $("kp").addEventListener("change", e => { S.kp = e.target.value; renderKom(); });
-    $("pre-media").onclick = () => applyPreset(MEDIA[1], MEDIA[2], "A, B, F, Å, Ø vs C, I, O, V, Æ; H and M start unassigned. A starting point only, not a judgement.");
-    $("pre-alpha").onclick = () => applyPreset(["A", "B", "C", "F", "H", "I", "M"], ["O", "V", "Æ", "Ø", "Å"], "Split by letter only, to show the tool has no built-in sides.");
+    $("pre-alpha").onclick = () => applyPreset(ALPHA[1], ALPHA[2], ALPHA_NOTE);
     $("pre-clear").onclick = () => applyPreset([], [], "Everyone is unassigned: pick your own groups.");
-    $("pre-note").textContent = "A, B, F, Å, Ø vs C, I, O, V, Æ; H and M start unassigned. A starting point only, not a judgement.";
+    $("pre-note").textContent = ALPHA_NOTE;
+    $("namode").addEventListener("change", e => { S.namode = e.target.value; $("na1").disabled = $("na2").disabled = !incl(); refreshAll(true); });
 
-    // delight: sweep the swing up to the point where the group reaches 90
+    // delight: sweep the swing up to the point where the group reaches the majority
     $("sweep").onclick = () => {
       if (S.sweeping) return; renderHero();
-      const slider = $("swing"), top = MS && MS.n ? Math.min(+slider.max, Math.ceil(MS.n / 100) * 100) : +slider.max * 0.4;
+      const slider = $("swing"), M = MSALL[S.target], top = M && M.n ? Math.min(+slider.max, Math.ceil(M.n / 100) * 100) : +slider.max * 0.4;
       const set = (x) => { slider.value = x; S.swing = +slider.value; $("swing-val").textContent = n0(S.swing); renderToy(); };
       if (DS && matchMedia("(prefers-reduced-motion: reduce)").matches) { set(top); return; }
       S.sweeping = true; $("sweep").textContent = "… counting"; const t0 = performance.now(), dur = 3200;

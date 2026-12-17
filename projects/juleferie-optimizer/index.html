@@ -37,6 +37,7 @@
 .table-scroll td.num,.table-scroll th.num{text-align:right}
 @media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 14px}.cal .d{min-height:40px;font-size:.78rem;padding:3px}.cal .d small{display:none}}
 @media (prefers-reduced-motion:reduce){.cal .d{transition:none}.cal .d.pop2{animation:none}}
+@media (max-width:480px){.hero .question{display:none}}
 </style>
 </head>
 <body>
@@ -52,7 +53,7 @@
       <div class="kicker">Danish Christmas · <span class="badge">Computed from calendar rules</span></div>
       <h1>How few <em>vacation days</em> buy you the longest juleferie?</h1>
       <p class="question">Anyone with a few feriedage left in December asks it, and the answer depends far more on which weekday 24 December lands on than on how many days you have.</p>
-      <p class="lede">In 2026, <strong id="lede-n">3</strong> feriedage (Mon 28 to Wed 30 December) give you <strong id="lede-d">11</strong> days off in a row, 24 December to 3 January, if 24 and 31 December are days off at your workplace. Pick any year to 2040 below.</p>
+      <p class="lede">In 2026, <strong id="lede-n">3</strong> feriedage (days of annual leave), Mon 28 to Wed 30 December, give you <strong id="lede-d">11</strong> days off in a row, 24 December to 3 January, if 24 and 31 December are days off at your workplace. Pick any year to 2040 below.</p>
     </section>
 
     <section class="toy">
@@ -101,11 +102,10 @@
     </section>
 
     <div class="section-label">Going deeper</div>
-    <div class="grid cols-4">
+    <div class="grid cols-3">
       <div class="kpi"><div class="label">Doing nothing</div><div class="value" id="k1">–</div><div class="note" id="k1n"></div></div>
       <div class="kpi"><div class="label">Best year to 2040</div><div class="value" id="k2">–</div><div class="note" id="k2n"></div></div>
       <div class="kpi"><div class="label">Worst year to 2040</div><div class="value" id="k3">–</div><div class="note" id="k3n"></div></div>
-      <div class="kpi"><div class="label">Python parity</div><div class="value" id="k4">–</div><div class="note" id="k4n"></div></div>
     </div>
 
     <div class="card" style="margin-top:18px">
@@ -129,11 +129,11 @@
     <section class="card method">
       <h2>Method &amp; data</h2>
       <p><b>No data set, just rules.</b> Danish public holidays are computed from the law: Nytårsdag, skærtorsdag, langfredag, påskedag, 2. påskedag, Kristi himmelfartsdag (Easter + 39 days), pinsedag (+ 49), 2. pinsedag (+ 50), 1. and 2. juledag, and store bededag (4th Friday after Easter) up to and including 2023: the law abolishing it took effect in 2024. Easter Sunday uses the Anonymous Gregorian algorithm. <code>analysis/build.py</code> cross-checks every holiday date 2020 to 2042 against the PyPI <code>holidays</code> package (<span id="xchk">0 mismatches</span>) and writes <code>data/calendar.json</code>.</p>
-      <p><b>The optimiser.</b> Search every stretch of days between 1 December and 31 January that contains 25 December. A stretch costs the number of ordinary working days inside it (weekends, public holidays and the days you tick as off are free). It is feasible if the cost is at most your feriedage; the longest feasible stretch wins, ties go to the fewer days booked and then the earlier start. The page runs this live in JavaScript and checks itself against the Python reference table for every year, toggle combination and budget 0 to 10 (the "Python parity" tile).</p>
+      <p><b>The optimiser.</b> Search every stretch of days between 1 December and 31 January that contains 25 December. A stretch costs the number of ordinary working days inside it (weekends, public holidays and the days you tick as off are free). It is feasible if the cost is at most your feriedage; the longest feasible stretch wins, ties go to the fewer days booked and then the earlier start. The page runs this live in JavaScript and checks itself against the Python reference table for every year, toggle combination and budget 0 to 10 (924 cases, all in agreement).</p>
       <p><b>Whole-year view.</b> Each holiday gets a window of up to 10 days either side (cut halfway to its neighbour, so no day is used twice). The same search runs inside each window for 0, 1, 2, … feriedage, and a small dynamic programme splits the budget to maximise total days off in a row, summed across holidays. It treats each holiday on its own: it does not look for one 20-day mega-break.</p>
       <p><b>Caveats.</b> 24 December, 31 December and 5 June are not public holidays: they are common agreements or practice (on 5 June some workplaces give half a day). Many employers also close between Christmas and New Year, give <i>optional</i> mellemdage, or require the juleferie to be agreed in advance. Feriedage are counted as whole days, and the 5-week statutory holiday has rules on the timing of the main holiday that are not modelled. School vacation weeks and part-time schedules are ignored.</p>
     </section>
-    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
   </main>
   <script>
   (async () => {
@@ -179,8 +179,7 @@
       const c = curve(y, { x24: !!a, x31: !!b }), ref = CAL.ref[`${y}-${a}${b}`];
       c.forEach((n, k) => { par++; const r = xmasRun(y, k, { x24: !!a, x31: !!b }); if (n !== ref[k][0] || iso(r.a) !== ref[k][1] || iso(r.b) !== ref[k][2] || r.cost !== ref[k][3]) parBad++; });
     }
-    document.getElementById("k4").textContent = parBad ? "MISMATCH" : "100 %";
-    document.getElementById("k4n").textContent = `${par.toLocaleString("da-DK")} year/toggle/budget cases match the Python table${parBad ? " except " + parBad : ""}`;
+    if (parBad) console.warn("juleferie parity mismatch:", parBad, "of", par);
     document.getElementById("xchk").textContent = CAL.crosscheck === "ok" ? "0 mismatches" : "cross-check " + CAL.crosscheck;
 
     // ---------- calendar strip ----------

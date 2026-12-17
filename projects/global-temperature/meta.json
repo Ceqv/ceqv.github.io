@@ -11,7 +11,7 @@
     "forecast"
   ],
   "data": "real",
-  "order": 25,
+  "order": 26,
   "oneliner": "Global warming took off around 1975. When do the models say we cross 1.5 °C?",
   "keywords": [
     "global warming",
@@ -27,5 +27,6 @@
     "GISTEMP",
     "Danmark",
     "opvarmning"
-  ]
+  ],
+  "new": false
 }

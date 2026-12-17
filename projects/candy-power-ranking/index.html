@@ -165,7 +165,7 @@
       <p><b>Caveats.</b> Only 85 observations for 11 predictors, so intervals are wide. In-sample R² (<span id="r2"></span>) overstates predictive power; the CV R² is the honest number. Win% reflects a particular online poll, and trait combinations outside the data (e.g. fruity chocolate bars) are extrapolations. Closest-candy uses Euclidean distance on the traits and percentiles.</p>
       <p><b>Invention search.</b> Every one of the 2<sup>9</sup> trait combinations is crossed with a 5-point sugar and 5-point price grid (12,800 designs), scored by the OLS and the forest (uncertainty: OLS robust SE; forest spread across trees). Novelty is the Euclidean distance to the nearest real candy; the plausibility penalty subtracts (points per distance unit) x distance from the predicted win%. The Pareto frontier keeps designs that no other design beats on both predicted win% and closeness to reality. Distant designs are extrapolations, so a high score far from every real candy is a hypothesis, not a forecast.</p>
     </section>
-    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
   </main>
   <script>
   const LABEL = {chocolate:"Chocolate",fruity:"Fruity",caramel:"Caramel",peanutyalmondy:"Peanutty / almond",nougat:"Nougat",crispedricewafer:"Crisped rice / wafer",hard:"Hard",bar:"Bar",pluribus:"Many in a bag (pluribus)",sugarpercent:"Sugar (full range)",pricepercent:"Price (full range)"};

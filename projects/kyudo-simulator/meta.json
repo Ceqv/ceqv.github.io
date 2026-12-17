@@ -11,7 +11,7 @@
     "archery"
   ],
   "data": "simulated",
-  "order": 26,
+  "order": 27,
   "oneliner": "Two archers, one target: the tight-but-off-centre one or the centred-but-shaky one: who hits more?",
   "keywords": [
     "kyudo",
@@ -24,5 +24,7 @@
     "simulation",
     "tekichu",
     "japansk bueskydning"
-  ]
+  ],
+  "new": false,
+  "featured": 6
 }

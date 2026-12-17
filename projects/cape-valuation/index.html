@@ -134,7 +134,7 @@
       <p><strong>Out-of-sample backtest:</strong> <code>analysis/build.py</code> (<code>oos_backtest</code>) walks forward month by month from 1920. At month t it fits OLS on ln(CAPE) using only origins whose h-year outcome had finished by t (origin index &le; t - 12h), predicts the h-year return starting at t, and stores the realized value (available once t + h years has passed). Benchmark = the expanding mean of the same known outcomes. R²<sub>OS</sub> = 1 - SSE<sub>model</sub>/SSE<sub>mean</sub> (Campbell and Thompson, 2008): positive means the valuation model beats just guessing the historical average. Overlapping windows make neighbouring errors strongly correlated, so there are far fewer independent forecasts than months, and R²<sub>OS</sub> near zero is not statistically distinguishable from small positive or negative values. Parameters and CAPE are not revised (Shiller's series is used as it stands), so real-time data issues are not modelled.</p>
       <p><strong>Caveats:</strong> structural change (accounting standards, buybacks, lower interest rates) may have shifted the "fair" CAPE upward; the era filter shows how the estimate moves. The latest CAPE is outside most of the data, so the model extrapolates. Colors group observations by the era in which the CAPE was measured. Not investment advice.</p>
     </section>
-    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
   </main>
   <script>
   (async function () {
