@@ -1023,5 +1023,47 @@
   ],
   "new": true,
   "thumb": "assets/thumbs/recipe-roulette.webp"
+ },
+ {
+  "slug": "holidays-today",
+  "title": "What can we celebrate today?",
+  "category": "Free choice",
+  "tagline": "Every holiday, feast, national day and odd observance on any day from 2025 to 2032, with the origin story of each of 435 of them.",
+  "tags": [
+   "calendars",
+   "lunar calendars",
+   "public holidays",
+   "storytelling",
+   "interactive"
+  ],
+  "data": "mixed",
+  "order": 32,
+  "oneliner": "Pick a day and get every holiday on Earth that falls on it, from Saturnalia to Bhutan's National Day, with where it came from.",
+  "keywords": [
+   "helligdag",
+   "helligdage",
+   "mærkedag",
+   "holiday",
+   "holidays",
+   "festival",
+   "fest",
+   "i dag",
+   "today",
+   "Diwali",
+   "Ramadan",
+   "Eid",
+   "Hanukkah",
+   "Christmas",
+   "jul",
+   "Nowruz",
+   "Lunar New Year",
+   "national day",
+   "public holiday",
+   "calendar",
+   "kalender",
+   "origin"
+  ],
+  "new": true,
+  "thumb": "assets/thumbs/holidays-today.webp"
  }
 ]

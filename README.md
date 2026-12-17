@@ -35,6 +35,7 @@ Interactive data science projects by Cédric, live at **https://ceqv.github.io**
 | 29 | [How many Danes married on 26-06-26?](projects/wedding-dates/) | Free choice | real |
 | 30 | [How many voters would have to switch to give a group of parties a majority?](projects/coalition-builder/) | Free choice | real |
 | 31 | [What should I cook tonight, and what will it cost?](projects/recipe-roulette/) | Free choice | mixed |
+| 32 | [What can we celebrate today?](projects/holidays-today/) | Free choice | mixed |
 
 ## How it works
 Each project in `projects/<slug>/` has a Python analysis (`analysis/build.py`) that downloads public data
