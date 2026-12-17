@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What can we celebrate today? · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>
+    .datebar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+    .datebar input[type=date] { font: inherit; font-size: 1rem; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
+    .datebar button { min-width: 42px; }
+    .datebar .grow { flex: 1; }
+    .datebar input[type=search] { font: inherit; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); width: 260px; max-width: 100%; }
+    .daytitle { font-family: var(--display); font-size: 1.7rem; font-weight: 560; margin: 6px 0 2px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 14px; }
+    .chip { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); border-radius: 99px; padding: 3px 11px; font-size: .8rem; cursor: pointer; }
+    .chip.on { background: var(--cat); border-color: var(--cat); color: var(--bg); font-weight: 600; }
+    .chip .n { font-family: var(--mono); font-size: .7rem; opacity: .75; margin-left: 4px; }
+    .hols { display: flex; flex-direction: column; gap: 14px; }
+    .hol { background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px; }
+    .hol-head { display: flex; gap: 14px; align-items: flex-start; }
+    .hol-head .em { font-size: 2.3rem; line-height: 1; }
+    .hol h2 { font-size: 1.4rem; margin: 0 0 4px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill { display: inline-block; border: 1px solid var(--border); border-radius: 99px; padding: 1px 9px; font-size: .74rem; background: var(--surface-1); white-space: nowrap; }
+    .pill.k { border-color: var(--cat); color: var(--cat); font-weight: 600; }
+    .where { font-size: .86rem; color: var(--text-secondary); margin: 10px 0 4px; }
+    .offin { font-size: .84rem; margin: 4px 0 6px; }
+    .offin b { font-weight: 600; }
+    .origin summary { cursor: pointer; font-weight: 600; font-size: .92rem; color: var(--cat); margin-top: 6px; }
+    .origin .story p { font-size: .96rem; line-height: 1.62; margin: 10px 0; max-width: 72ch; }
+    .origin h4 { font-family: var(--mono); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); margin: 14px 0 2px; }
+    .origin .now { font-size: .93rem; line-height: 1.55; margin: 4px 0; max-width: 72ch; }
+    .fact { margin: 12px 0 4px; padding: 9px 13px; border-left: 3px solid var(--cat); background: var(--surface-1); border-radius: 0 8px 8px 0; font-size: .9rem; max-width: 72ch; }
+    .hnote { font-size: .78rem; color: var(--text-secondary); margin-top: 8px; max-width: 72ch; }
+    .offlist { display: flex; flex-wrap: wrap; gap: 6px; }
+    .offlist span { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 4px 9px; font-size: .82rem; }
+    .uplist { list-style: none; padding: 0; margin: 0; font-size: .86rem; }
+    .uplist li { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+    .uplist li:hover .t { color: var(--cat); }
+    .uplist .d { font-family: var(--mono); font-size: .72rem; color: var(--text-secondary); min-width: 54px; padding-top: 2px; }
+    .uplist .t { flex: 1; min-width: 0; }
+    .empty { padding: 18px; color: var(--text-secondary); }
+    .az { width: 100%; border-collapse: collapse; font-size: .85rem; }
+    .az td, .az th { padding: 5px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    .az tr { cursor: pointer; } .az tbody tr:hover td { background: var(--surface-2); }
+    .az-wrap { max-height: 520px; overflow: auto; }
+    @media (max-width: 860px) { .daytitle { font-size: 1.35rem; } .hol { padding: 14px; } .hol-head .em { font-size: 1.8rem; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Free choice / What can we celebrate today?</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/holidays-today">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Free choice · <span class="badge">Curated stories</span> <span class="badge real">Real calendars</span></div>
+      <h1>What can we celebrate <em>today?</em></h1>
+      <p class="question">Pick any day from 2025 to 2032 and see every holiday, feast, national day and odd observance on Earth that falls on it, with the story of where each one came from.</p>
+      <p class="lede" id="lede">Loading…</p>
+    </section>
+
+    <section class="toy">
+      <div class="datebar">
+        <button type="button" id="prev" title="Previous day">◀</button>
+        <input type="date" id="date" min="2025-01-01" max="2032-12-31">
+        <button type="button" id="next" title="Next day">▶</button>
+        <button type="button" id="today">Today</button>
+        <button type="button" id="random">🎲 Surprise me</button>
+        <span class="grow"></span>
+        <input type="search" id="find" list="names" placeholder="Find a holiday (e.g. Diwali)…" aria-label="Find a holiday">
+        <datalist id="names"></datalist>
+      </div>
+      <div class="daytitle" id="daytitle">–</div>
+      <div class="chips" id="chips"></div>
+      <div class="toy-grid">
+        <div>
+          <div class="hols" id="hols"></div>
+          <div class="section-label" style="margin:18px 0 6px" id="off-label">Also a day off today</div>
+          <div class="offlist" id="offlist"></div>
+        </div>
+        <div class="toy-side">
+          <div class="kpi"><div class="label">Things to celebrate</div><div class="value" id="k-n">–</div><div class="note" id="k-n-n"></div></div>
+          <div class="kpi"><div class="label">Countries with a day off</div><div class="value" id="k-c">–</div><div class="note" id="k-c-n"></div></div>
+          <div class="kpi"><div class="label">Coming up</div><ul class="uplist" id="up"></ul></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid cols-2" style="margin-top:16px">
+      <div class="card span-2">
+        <h2 id="t-heat">When the world takes the day off</h2>
+        <div class="sub" id="s-heat">Number of countries and territories (of 251) with a public holiday on each day of the year. Weeks run left to right, Monday at the top. Click a day to open it.</div>
+        <div id="c-heat" class="chart" style="height:300px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="tb-heat"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t-top">Christmas and New Year give the most countries a day off</h2>
+        <div class="sub">Holidays from the catalogue ranked by how many countries and territories make them a public holiday.</div>
+        <div id="c-top" class="chart" style="height:560px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="tb-top"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t-cty">Who gets the most days off</h2>
+        <div class="sub" id="s-cty">Distinct public-holiday dates per country in the selected year (including 'observed' days moved off weekends). Denmark in orange.</div>
+        <div id="c-cty" class="chart" style="height:560px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="tb-cty"></div></details>
+      </div>
+      <div class="card span-2">
+        <h2 id="t-mon">There is no quiet month</h2>
+        <div class="sub" id="s-mon">Holidays in the catalogue that start in each month of the selected year, by type.</div>
+        <div id="c-mon" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="tb-mon"></div></details>
+      </div>
+    </div>
+
+    <div class="insight card" style="margin-top:16px" id="ins1"></div>
+    <div class="insight card" style="margin-top:12px" id="ins2"></div>
+
+    <section class="card" style="margin-top:16px">
+      <h2>All <span id="az-n">–</span> holidays, A to Z</h2>
+      <div class="sub">Click a row to jump to its next date after the day you are looking at.</div>
+      <div class="az-wrap"><table class="az"><thead><tr><th></th><th>Holiday</th><th>Type</th><th>Next date</th><th>Public holiday in</th></tr></thead><tbody id="az"></tbody></table></div>
+    </section>
+
+    <section class="card method" style="margin-top:16px">
+      <h2>Method & data</h2>
+      <p><b>Two sources.</b> (1) A hand-written catalogue of <span id="m-n">435</span> holidays, feasts, national days, UN international days, remembrance days, astronomical events and a few silly ones, each with an origin story, how it is marked today and often a 'did you know'. The stories were written for this page from standard reference histories; where a tradition is a legend or disputed, the text says so. (2) Every national public holiday for 251 countries and territories from the open-source <a href="https://github.com/vacanza/holidays">python-holidays</a> library (version 0.111), with English names. Where a public holiday is the same thing as a catalogue entry (same holiday, same dates) the two are linked, so you can see where something is a day off; about 62% of the public-holiday rows link to a story. About 91% of days from 2025 to 2032 have at least one story; on the rest, the public holidays of other countries fill in.</p>
+      <p><b>Dates.</b> Each catalogue entry has a rule, turned into real dates for 2025–2032 by a small calendar engine in <code>analysis/engine.py</code>: fixed dates; nth-weekday rules (Thanksgiving, Mother's Day); Western and Orthodox Easter (<code>dateutil</code>) and everything that hangs off them; Hebrew dates via <code>pyluach</code>; Islamic dates on Saudi Arabia's Umm al-Qura calendar via <code>hijridate</code>; Chinese lunar dates via <code>lunardate</code>; Hindu, Tibetan, Mongolian, Thai and Buddhist dates from python-holidays' lunisolar tables (Indian civil practice); Nowruz from the Persian calendar; and equinoxes and solstices from Meeus' <i>Astronomical Algorithms</i> (UTC dates).</p>
+      <p><b>Caveats.</b> Islamic months begin with the sighting of the new moon, so real dates can differ by a day between countries; Jewish and Islamic days begin at sunset the evening before. Hindu festivals are sometimes held a day apart in different regions. Multi-day festivals show on every day they run. The catalogue is big but not everything: thousands of local saints' days, regional festivals and invented 'national X day' marketing days are left out. Public-holiday lists only cover national holidays (not regional ones) and follow python-holidays' coverage. The day you see is your device's local date.</p>
+      <p><b>Code.</b> <code>python3 analysis/build.py</code> rebuilds <code>data/holidays.json</code> (about 1 MB). The catalogue lives in <code>analysis/catalog_*.py</code>.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · projects by Cédric.</footer>
+  </main>
+  <script>
+  (async function () {
+    const $ = (id) => document.getElementById(id);
+    const D = await DS.loadJSON("data/holidays.json");
+    const MIN = "2025-01-01", MAX = "2032-12-31";
+    const KINDS = ["Religious", "National day", "Folk & cultural", "Remembrance", "International day", "Sky & seasons", "Historical", "Fun & quirky"];
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const pad = (n) => String(n).padStart(2, "0");
+    const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const parse = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+    const addDays = (s, k) => { const d = parse(s); d.setDate(d.getDate() + k); return iso(d); };
+    const diff = (a, b) => Math.round((parse(a) - parse(b)) / 864e5);
+    const clamp = (s) => (s < MIN ? MIN : s > MAX ? MAX : s);
+    const longDate = (s) => parse(s).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    const shortLong = (s) => parse(s).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+    const shortDate = (s) => parse(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    const C = D.catalog, byId = Object.fromEntries(C.map((h) => [h.id, h]));
+    const nCountries = Object.keys(D.countries).length;
+    const cname = (cc) => D.countries[cc][1] + " " + D.countries[cc][0];
+
+    function active(s) {
+      const out = [];
+      for (const h of C) for (const o of h.occ) {
+        const k = diff(s, o);
+        if (k >= 0 && k < (h.days || 1)) { out.push({ h, k }); break; }
+      }
+      return out;
+    }
+    function nextOcc(h, s) { return h.occ.find((o) => o >= s) || null; }
+    const pubRows = (s) => D.public[s] || [];
+    const offCountries = (s) => new Set(pubRows(s).map((r) => r[0]));
+
+    let cur = clamp(new URLSearchParams(location.search).get("date") || iso(new Date()));
+    let kind = "All", openId = null;
+
+    // ---------- the toy ----------
+    function render() {
+      $("date").value = cur;
+      history.replaceState(null, "", "?date=" + cur);
+      const act = active(cur), rows = pubRows(cur), off = offCountries(cur);
+      const linkedToday = new Set(rows.map((r) => r[2]).filter(Boolean));
+      act.sort((a, b) => (linkedToday.has(b.h.id) - linkedToday.has(a.h.id)) || ((b.h.countries || []).length - (a.h.countries || []).length) || (KINDS.indexOf(a.h.kind) - KINDS.indexOf(b.h.kind)));
+      const isToday = cur === iso(new Date());
+      $("daytitle").textContent = (isToday ? "Today, " : "") + longDate(cur);
+
+      const counts = {}; act.forEach(({ h }) => (counts[h.kind] = (counts[h.kind] || 0) + 1));
+      $("chips").innerHTML = ["All", ...KINDS.filter((k) => counts[k])].map((k) =>
+        `<button type="button" class="chip${k === kind ? " on" : ""}" data-k="${esc(k)}">${esc(k)}<span class="n">${k === "All" ? act.length : counts[k]}</span></button>`).join("");
+      $("chips").querySelectorAll(".chip").forEach((b) => b.onclick = () => { kind = b.dataset.k; render(); });
+      if (kind !== "All" && !counts[kind]) kind = "All";
+      const shown = act.filter(({ h }) => kind === "All" || h.kind === kind);
+
+      $("hols").innerHTML = shown.length ? shown.map(({ h, k }, i) => {
+        const today = rows.filter((r) => r[2] === h.id).map((r) => r[0]);
+        const open = openId ? openId === h.id : i === 0;
+        const story = h.story.split(/\n\n+/).map((p) => `<p>${esc(p)}</p>`).join("");
+        const dayN = (h.days || 1) > 1 ? `<span class="pill">Day ${k + 1} of ${h.days}</span>` : "";
+        const tot = (h.countries || []).length;
+        return `<article class="hol" id="h-${h.id}">
+          <div class="hol-head"><div class="em">${h.emoji}</div><div><h2>${esc(h.name)}</h2>
+          <div class="meta"><span class="pill k">${esc(h.kind)}</span>${h.tradition ? `<span class="pill">${esc(h.tradition)}</span>` : ""}${dayN}${tot ? `<span class="pill">Public holiday in ${tot} ${tot === 1 ? "country" : "countries"}</span>` : ""}</div></div></div>
+          <div class="where">Who celebrates: ${esc(h.where)}</div>
+          ${today.length ? `<div class="offin"><b>A day off today in:</b> ${today.map(cname).join(", ")}</div>` : ""}
+          <details class="origin"${open ? " open" : ""}><summary>Where it comes from</summary>
+            <div class="story">${story}</div>
+            <h4>How it's marked today</h4><p class="now">${esc(h.today)}</p>
+            ${h.fact ? `<div class="fact"><b>Did you know?</b> ${esc(h.fact)}</div>` : ""}
+            ${h.note ? `<div class="hnote">ⓘ ${esc(h.note)}</div>` : ""}
+          </details></article>`;
+      }).join("") : `<div class="hol empty">Nothing from the catalogue falls on this day${kind !== "All" ? " in this category" : ""}. Check the public holidays below, or hit 🎲.</div>`;
+      openId = null;
+
+      const others = rows.filter((r) => !r[2] || !act.some(({ h }) => h.id === r[2]));
+      $("off-label").textContent = others.length ? (isToday ? "Also a public holiday today" : "Also a public holiday on this day") : "No other public holidays on this day";
+      $("offlist").innerHTML = others.map((r) => `<span>${cname(r[0])}: ${esc(D.names[r[1]])}</span>`).join("");
+
+      DS.countUp("k-n", act.length, (x) => Math.round(x));
+      $("k-n-n").textContent = act.length ? `${act.filter(({ h }) => h.kind === "Religious").length} religious, ${act.filter(({ h }) => h.kind === "National day").length} national, ${act.filter(({ h }) => !["Religious", "National day"].includes(h.kind)).length} other` : "a rare quiet day";
+      DS.countUp("k-c", off.size, (x) => Math.round(x));
+      $("k-c-n").textContent = off.size ? `of ${nCountries} countries and territories` : `none of ${nCountries} countries and territories`;
+
+      const ups = [];
+      for (let k = 1; k <= 21 && ups.length < 8; k++) {
+        const s = addDays(cur, k); if (s > MAX) break;
+        for (const h of C) if (h.occ.includes(s) && h.kind !== "International day") ups.push({ s, h });
+      }
+      ups.sort((a, b) => a.s.localeCompare(b.s) || (b.h.countries || []).length - (a.h.countries || []).length);
+      $("up").innerHTML = ups.slice(0, 8).map((u) => `<li data-s="${u.s}" data-id="${u.h.id}"><span class="d">${shortDate(u.s)}</span><span class="t">${u.h.emoji} ${esc(u.h.name)}</span></li>`).join("");
+      $("up").querySelectorAll("li").forEach((li) => li.onclick = () => go(li.dataset.s, li.dataset.id));
+
+      const top = act[0];
+      $("lede").textContent = act.length
+        ? `${isToday ? "Today" : longDate(cur)}, ${act.length} holidays and observances are running and ${off.size} ${off.size === 1 ? "country has" : "countries have"} a public holiday. ${top ? "Top of the list: " + top.h.name + "." : ""} The catalogue holds ${C.length} of them, each with its origin story.`
+        : `Nothing from the catalogue falls on ${longDate(cur)}, but ${off.size} countries have a public holiday.`;
+      drawYear(+cur.slice(0, 4));
+    }
+    function go(s, id) { cur = clamp(s); openId = id || null; kind = "All"; render(); if (id) { const el = $("h-" + id); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); } else window.scrollTo({ top: document.querySelector(".toy").offsetTop - 70, behavior: "smooth" }); }
+
+    $("prev").onclick = () => { cur = clamp(addDays(cur, -1)); render(); };
+    $("next").onclick = () => { cur = clamp(addDays(cur, 1)); render(); };
+    $("today").onclick = () => { cur = clamp(iso(new Date())); render(); };
+    $("date").onchange = (e) => { if (e.target.value) { cur = clamp(e.target.value); render(); } };
+    $("random").onclick = () => { const h = C[Math.floor(Math.random() * C.length)]; go(nextOcc(h, cur) || h.occ[0], h.id); };
+    $("names").innerHTML = C.map((h) => `<option value="${esc(h.name)}">`).join("");
+    $("find").onchange = (e) => {
+      const q = e.target.value.trim().toLowerCase(); if (!q) return;
+      const h = C.find((x) => x.name.toLowerCase() === q) || C.find((x) => x.name.toLowerCase().includes(q)) || C.find((x) => x.story.toLowerCase().includes(q));
+      if (h) { go(nextOcc(h, cur) || h.occ[h.occ.length - 1], h.id); e.target.value = ""; }
+    };
+
+    // ---------- charts ----------
+    let drawnYear = null;
+    function drawYear(y) {
+      if (y === drawnYear) { markHeat(); return; }
+      drawnYear = y;
+      // heatmap: countries off per day
+      const start = `${y}-01-01`, days = diff(`${y + 1}-01-01`, start);
+      const off0 = (parse(start).getDay() + 6) % 7, W = Math.ceil((days + off0) / 7);
+      const z = Array.from({ length: 7 }, () => Array(W).fill(null)), txt = Array.from({ length: 7 }, () => Array(W).fill("")), cd = Array.from({ length: 7 }, () => Array(W).fill(null));
+      const dayRows = [];
+      for (let k = 0; k < days; k++) {
+        const s = addDays(start, k), p = k + off0, w = Math.floor(p / 7), dw = p % 7;
+        const rows = pubRows(s), n = new Set(rows.map((r) => r[0])).size;
+        const names = {}; rows.forEach((r) => { const nm = r[2] ? byId[r[2]].name : D.names[r[1]]; names[nm] = (names[nm] || 0) + 1; });
+        const topN = Object.entries(names).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([a, b]) => `${a} (${b})`).join("<br>");
+        z[dw][w] = n; cd[dw][w] = s; txt[dw][w] = `<b>${longDate(s)}</b><br>${n} countries off${topN ? "<br>" + topN : ""}`;
+        dayRows.push([s, n, topN.replace(/<br>/g, "; ")]);
+      }
+      const mons = Array.from({ length: 12 }, (_, m) => { const s = `${y}-${pad(m + 1)}-01`; return Math.floor((diff(s, start) + off0) / 7); });
+      DS.onRender(() => {
+        const c = DS.colors();
+        Plotly.react("c-heat", [{ type: "heatmap", z, text: txt, customdata: cd, hovertemplate: "%{text}<extra></extra>", xgap: 2, ygap: 2,
+          colorscale: [[0, c.surface], [0.02, c.seq[0]], [0.15, c.seq[1]], [0.4, c.seq[2]], [0.7, c.seq[3]], [1, c.seq[4]]], zmin: 0, zmax: 200,
+          colorbar: { thickness: 10, len: 0.9, title: { text: "countries", side: "right", font: { size: 11, color: c.text2 } }, tickfont: { size: 10, color: c.text2 } } }],
+          DS.layout({ margin: { l: 40, r: 10, t: 10, b: 30 }, yaxis: { autorange: "reversed", tickvals: [0, 2, 4, 6], ticktext: ["Mon", "Wed", "Fri", "Sun"], showgrid: false, zeroline: false },
+            xaxis: { tickvals: mons, ticktext: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], showline: false, zeroline: false }, shapes: heatShape() }), DS.config);
+      });
+      const hEl = $("c-heat"); if (!hEl.dataset.bound) { hEl.dataset.bound = 1; hEl.on && hEl.on("plotly_click", (ev) => { const s = ev.points[0].customdata; if (s) go(s); }); }
+      const busiest = dayRows.slice().sort((a, b) => b[1] - a[1]);
+      const zeroDays = dayRows.filter((r) => r[1] === 0).length;
+      $("t-heat").textContent = `In ${y}, ${shortLong(busiest[0][0])} is the day the most countries take off (${busiest[0][1]} of ${nCountries})`;
+      $("s-heat").textContent = `Number of countries and territories (of ${nCountries}) with a public holiday on each day of ${y}. Weeks run left to right, Monday at the top. Only ${zeroDays} days of the year are a public holiday nowhere. Click a day to open it.`;
+      DS.table($("tb-heat"), ["Date", "Countries off", "Most common holidays"], busiest.slice(0, 40).map((r) => [r[0], r[1], r[2]]));
+
+      // countries with most public holidays this year
+      const per = {};
+      for (const [s, rows] of Object.entries(D.public)) if (s.startsWith(String(y))) rows.forEach((r) => { (per[r[0]] = per[r[0]] || new Set()).add(s); });
+      const ranking = Object.entries(per).map(([cc, set]) => [cc, set.size]).sort((a, b) => b[1] - a[1]);
+      const top = ranking.slice(0, 24); const dk = ranking.find((r) => r[0] === "DK"); const dkRank = ranking.findIndex((r) => r[0] === "DK") + 1;
+      if (dk && !top.includes(dk)) top.push(dk);
+      const median = ranking[Math.floor(ranking.length / 2)][1];
+      DS.onRender(() => {
+        const c = DS.colors();
+        Plotly.react("c-cty", [{ type: "bar", orientation: "h", y: top.map((r) => cname(r[0])).reverse(), x: top.map((r) => r[1]).reverse(),
+          marker: { color: top.map((r) => r[0] === "DK" ? DS.series(1) : DS.series(0)).reverse() }, hovertemplate: "%{y}: %{x} days<extra></extra>" }],
+          DS.layout({ margin: { l: 170, r: 20, t: 10, b: 40 }, xaxis: { title: { text: `public-holiday dates in ${y}` } },
+            shapes: [{ type: "line", x0: median, x1: median, yref: "paper", y0: 0, y1: 1, line: { color: c.text2, width: 1, dash: "dot" } }],
+            annotations: [{ x: median, yref: "paper", y: 1, text: `median ${median}`, showarrow: false, yanchor: "bottom", font: { size: 10, color: c.text2 } }] }), DS.config);
+      });
+      $("t-cty").textContent = `${cname(ranking[0][0]).slice(5)} tops ${y} with ${ranking[0][1]} days off; Denmark ranks ${dkRank} of ${ranking.length}`;
+      DS.table($("tb-cty"), ["Rank", "Country", "Public-holiday dates"], ranking.map((r, i) => [i + 1, cname(r[0]), r[1]]));
+
+      // catalogue by month and kind
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const cnt = Object.fromEntries(KINDS.map((k) => [k, Array(12).fill(0)]));
+      C.forEach((h) => h.occ.forEach((o) => { if (o.startsWith(String(y))) cnt[h.kind][+o.slice(5, 7) - 1]++; }));
+      const tot = months.map((_, m) => KINDS.reduce((a, k) => a + cnt[k][m], 0));
+      const maxM = tot.indexOf(Math.max(...tot)), minM = tot.indexOf(Math.min(...tot));
+      DS.onRender(() => {
+        Plotly.react("c-mon", KINDS.map((k, i) => ({ type: "bar", name: k, x: months, y: cnt[k], marker: { color: DS.series(i) }, hovertemplate: `${k}: %{y}<extra>%{x}</extra>` })),
+          DS.layout({ barmode: "stack", yaxis: { title: { text: "holidays starting that month" } }, margin: { t: 50 } }), DS.config);
+      });
+      $("t-mon").textContent = `${months[maxM]} is the busiest month in ${y} (${tot[maxM]}), ${months[minM]} the quietest (${tot[minM]}), but no month is empty`;
+      DS.table($("tb-mon"), ["Month", ...KINDS, "Total"], months.map((m, i) => [m, ...KINDS.map((k) => cnt[k][i]), tot[i]]));
+      markHeat();
+    }
+    function heatShape() {
+      const y = +cur.slice(0, 4), start = `${y}-01-01`, off0 = (parse(start).getDay() + 6) % 7, p = diff(cur, start) + off0;
+      const w = Math.floor(p / 7), dw = p % 7;
+      return [{ type: "rect", x0: w - 0.5, x1: w + 0.5, y0: dw - 0.5, y1: dw + 0.5, line: { color: DS.series(1), width: 2.5 } }];
+    }
+    function markHeat() { const el = $("c-heat"); if (el && el.layout) Plotly.relayout(el, { shapes: heatShape() }); }
+
+    // static chart: which catalogue holidays are public holidays in the most countries
+    const topH = C.filter((h) => (h.countries || []).length).sort((a, b) => b.countries.length - a.countries.length).slice(0, 22);
+    DS.onRender(() => {
+      Plotly.react("c-top", [{ type: "bar", orientation: "h", y: topH.map((h) => h.emoji + " " + h.name.replace(/ \(.*\)$/, "")).reverse(), x: topH.map((h) => h.countries.length).reverse(),
+        customdata: topH.map((h) => h.id).reverse(), marker: { color: DS.series(0) }, hovertemplate: "%{y}: %{x} countries<extra></extra>" }],
+        DS.layout({ margin: { l: 220, r: 20, t: 10, b: 40 }, xaxis: { title: { text: "countries and territories where it is a public holiday" } } }), DS.config);
+    });
+    const tEl = $("c-top"); tEl.on && tEl.on("plotly_click", (ev) => { const h = byId[ev.points[0].customdata]; go(nextOcc(h, cur) || h.occ[0], h.id); });
+    DS.table($("tb-top"), ["Holiday", "Countries"], C.filter((h) => (h.countries || []).length).sort((a, b) => b.countries.length - a.countries.length).map((h) => [h.name, h.countries.length]));
+
+    // insights
+    const nC = (id) => (byId[id].countries || []).length;
+    $("ins1").innerHTML = `<b>The world's shared days off.</b> New Year's Day (${nC("new-years-day")} of ${nCountries} countries and territories) and Christmas (${nC("christmas")}) are the most widely shared public holidays by far, followed by International Workers' Day (${nC("labour-day")}), Good Friday (${nC("good-friday")}) and Easter Monday (${nC("easter-monday")}). The Christian numbers are inflated by dozens of small islands and overseas territories that inherited a British, French or Dutch calendar. Eid al-Fitr (${nC("eid-al-fitr")}) and Eid al-Adha (${nC("eid-al-adha")}) are a day off in nearly every Muslim-majority country.`;
+    const cals = {}; C.forEach((h) => cals[h.cal] = (cals[h.cal] || 0) + 1);
+    const ram = byId["ramadan"].occ;
+    $("ins2").innerHTML = `<b>Moving targets.</b> ${cals["fixed date"]} of the ${C.length} holidays sit on a fixed date. The other ${C.length - cals["fixed date"]} move: ${cals["the moon"]} follow the moon (Islamic, Jewish, Chinese, Hindu and Buddhist calendars), ${cals["Easter"]} hang off Easter, ${cals["weekday rule"]} follow a weekday rule like 'fourth Thursday of November', and ${cals["the sun"]} follow the sun itself. The Islamic year is 11 days shorter than ours, so Ramadan slides through all the seasons in about 33 years: it starts on ${shortDate(ram[0])} 2025 and on ${shortDate(ram.filter((o) => o.startsWith("2032"))[0])} 2032.`;
+
+    // A-Z table
+    $("az-n").textContent = C.length; $("m-n").textContent = C.length;
+    function drawAZ() {
+      const list = C.slice().sort((a, b) => a.name.localeCompare(b.name));
+      $("az").innerHTML = list.map((h) => { const n = nextOcc(h, cur); return `<tr data-id="${h.id}"><td>${h.emoji}</td><td>${esc(h.name)}</td><td>${esc(h.kind)}</td><td>${n ? shortDate(n) + " " + n.slice(0, 4) : "–"}</td><td>${(h.countries || []).length || ""}</td></tr>`; }).join("");
+      $("az").querySelectorAll("tr").forEach((tr) => tr.onclick = () => { const h = byId[tr.dataset.id]; go(nextOcc(h, cur) || h.occ[h.occ.length - 1], h.id); });
+    }
+    drawAZ();
+    render();
+  })();
+  </script>
+</body>
+</html>
