@@ -13,6 +13,9 @@ import json, pathlib
 import numpy as np
 import pandas as pd
 import ingredients, recipes, statbank
+import steps_a, steps_b, steps_c, steps_d
+
+STEPS = {**steps_a.STEPS, **steps_b.STEPS, **steps_c.STEPS, **steps_d.STEPS}
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "data"
 TABLE = "PRIS01"
@@ -80,7 +83,7 @@ def main():
         veg = not (groups & {"meat", "cured", "fish"}) and not (set(keys) & NOT_VEG)
         vegan = veg and not (set(keys) & ANIMAL)
         rec_out.append(dict(
-            id=i, kitchen=r["kitchen"], name=r["name"], local=r["local"], minutes=r["minutes"], method=r["method"],
+            id=i, kitchen=r["kitchen"], name=r["name"], local=r["local"], minutes=r["minutes"], method=r["method"], steps=STEPS[r["name"]],
             ing=[[x["key"], x["g"], x["label"]] for x in r["ingredients"]],
             kcal=round(tot["kcal"]), p=round(tot["p"], 1), f=round(tot["f"], 1), c=round(tot["c"], 1),
             kr=round(tot["kr"], 2), grams=round(tot["grams"]), diet="vegan" if vegan else "vegetarian" if veg else "meat/fish"))

@@ -7,6 +7,7 @@ calories and protein you have left today, with macros per serving and an estimat
 
 **Files**
 - `recipes.py`: the backlog, one line per dish: `kitchen | dish | local name | minutes | ingredient:grams[:label] ... | method`. Add your own cookbook favourites here.
+- `steps_a.py` to `steps_d.py`: a 4 to 6 step method per dish (heat, times, order), written for one serving.
 - `ingredients.py`: 145 ingredients with kcal/protein/fat/carbs per 100 g, an assumed regular 2025 price per kg, a sale group and the matching Statistics Denmark CPI item; plus the offer assumptions per sale group.
 - `build.py`: macros = sum of grams x nutrition; price = assumed 2025 price x PRIS01 index (latest month / 2025 average); exports per CPI item the last two months vs the prior twelve, the year-on-year change and the month-to-month noise.
 - `statbank.py`: tiny cached client for the open StatBank API.
