@@ -25,17 +25,19 @@
 
   // Base Plotly layout: recessive grid, no dual axes, hover enabled.
   function layout(extra = {}) {
-    const c = colors();
+    const c = colors(), narrow = innerWidth < 560;
+    const axis = { gridcolor: c.grid, zerolinecolor: c.border, linecolor: c.border, tickcolor: "rgba(0,0,0,0)",
+      automargin: true, tickfont: { size: narrow ? 10 : 11, color: c.text2 }, title: { font: { size: 11, color: c.text2 }, standoff: 8 } };
     const base = {
       paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
-      font: { family: css("--font"), color: c.text, size: 12 },
-      margin: { l: 56, r: 20, t: 16, b: 44 },
-      xaxis: { gridcolor: c.grid, zerolinecolor: c.border, linecolor: c.border, tickcolor: c.border, automargin: true },
-      yaxis: { gridcolor: c.grid, zerolinecolor: c.border, linecolor: c.border, tickcolor: c.border, automargin: true },
-      hoverlabel: { bgcolor: c.surface, bordercolor: c.border, font: { color: c.text, family: css("--font") } },
-      legend: { orientation: "h", y: 1.12, x: 0, font: { color: c.text2 } },
-      hovermode: "closest",
-      bargap: 0.2,
+      font: { family: css("--font"), color: c.text, size: narrow ? 11 : 12 },
+      margin: narrow ? { l: 40, r: 8, t: 28, b: 36 } : { l: 56, r: 20, t: 28, b: 44 },
+      xaxis: { ...axis, showgrid: false, showline: true },
+      yaxis: { ...axis },
+      hoverlabel: { bgcolor: c.surface, bordercolor: c.border, font: { color: c.text, family: css("--font"), size: 12 } },
+      legend: { orientation: "h", x: 0, xanchor: "left", y: 1.02, yanchor: "bottom", font: { color: c.text2, size: narrow ? 10.5 : 11.5 },
+        itemsizing: "constant", bgcolor: "rgba(0,0,0,0)" },
+      hovermode: "closest", bargap: 0.22,
       transition: { duration: 280, easing: "cubic-in-out" },
     };
     return deepMerge(base, extra);
@@ -149,6 +151,23 @@
   document.addEventListener("DOMContentLoaded", () => {
     const btn = document.getElementById("theme-toggle");
     if (btn) btn.addEventListener("click", toggleTheme);
+
+    // Resize plots whenever their container changes (details toggles, font swap, grid collapse)
+    if ("ResizeObserver" in window && window.Plotly) {
+      const ro = new ResizeObserver((es) => es.forEach((e) => { if (e.target._fullLayout) Plotly.Plots.resize(e.target); }));
+      const watch = () => document.querySelectorAll(".js-plotly-plot:not([data-ro])").forEach((el) => { el.dataset.ro = 1; ro.observe(el); });
+      watch(); new MutationObserver(watch).observe(document.body, { childList: true, subtree: true });
+    }
+
+    // Invite the first touch on the toy
+    const toy = document.querySelector(".toy");
+    if (toy && !reduced()) {
+      const target = toy.querySelector("button.primary, .controls input[type=range], .controls button");
+      let touched = false;
+      const stop = () => { touched = true; target && target.classList.remove("nudge"); };
+      ["pointerdown", "input", "keydown"].forEach((t) => toy.addEventListener(t, stop, { once: true, capture: true }));
+      setTimeout(() => { if (!touched && target) target.classList.add("nudge"); }, 2500);
+    }
 
     // Pop KPI values when they change
     const mo = new MutationObserver((muts) => {
