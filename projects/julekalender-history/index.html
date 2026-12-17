@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Danish TV julekalendere through the decades · Infinite Data Science</title>
+  <title>Which julekalender should you watch next? · Infinite Data Science</title>
   <link rel="stylesheet" href="../../assets/theme.css">
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
@@ -11,6 +11,18 @@
 .toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:22px;align-items:start}
 .toy-side{display:flex;flex-direction:column;gap:14px}
 .toy .kpi.hero-kpi .value{font-size:3.2rem}
+.rec-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:6px}
+.rec{border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;background:var(--surface-1);animation:thunk .3s ease-out both}
+.rec .rk{font-family:var(--mono);font-size:.72rem;color:var(--cat);text-transform:uppercase;letter-spacing:.06em}
+.rec .t{font-family:var(--display);font-size:1.3rem;line-height:1.2;margin:6px 0 2px}
+.rec .m{font-family:var(--mono);font-size:.75rem;color:var(--text-secondary)}
+.rec .why{font-size:.9rem;margin-top:8px}
+.rec .d{font-size:.82rem;color:var(--text-secondary);margin-top:6px}
+.rec .bar{height:6px;border-radius:3px;background:var(--surface-2);margin-top:10px;overflow:hidden}.rec .bar i{display:block;height:100%;background:var(--cat)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips span{font-family:var(--mono);font-size:.68rem;padding:2px 8px;border-radius:99px;background:var(--surface-2);color:var(--text-secondary)}
+.picked{font-size:.92rem;color:var(--text-secondary);margin:12px 0 0;min-height:2.4em}
+.hero-kpi-row{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:12px}
+@media (max-width:860px){.rec-grid{grid-template-columns:1fr}}
 .dice-card{border:1px dashed var(--border);border-radius:var(--radius);padding:14px 16px;min-height:150px}
 .dice-card .t{font-family:var(--display);font-size:1.25rem;line-height:1.2;margin:8px 0 2px}
 .dice-card .m{font-family:var(--mono);font-size:.72rem;color:var(--cat);text-transform:uppercase;letter-spacing:.06em}
@@ -35,12 +47,48 @@
   <main class="page">
     <section class="hero">
       <div class="kicker">Danish Christmas · <span class="badge">Curated</span></div>
-      <h1>Where did all the <em>comedy</em> go?</h1>
-      <p class="lede">I tagged <strong>71 DR and TV 2 julekalendere</strong> from 1962 to 2025, and none since 2008 is a comedy (0 of 18, against 13 of 53 before). Poke at the timeline, or roll the dice for a calendar to rewatch.</p>
+      <h1>Which <em>julekalender</em> should you watch next?</h1>
+      <p class="question">Pick the one you loved; I match it on format, tone, setting, magic and audience across 82 DR and TV 2 calendars from 1962 to 2026.</p>
+      <p class="lede">Start from <strong id="lede-fav">The Julekalender</strong> (1991) and the closest match is <strong id="lede-top">–</strong>, <strong id="lede-n">–</strong> similar. Pick your own below.</p>
     </section>
-    <div class="note-box"><b>Curated, and possibly wrong.</b> Years, titles and channels follow the list on <a href="https://lex.dk/tv-julekalender">lex.dk</a> and the channel-by-year lists at <a href="https://skjalden.com/nordic-yule-calendars-julekalendere/">skjalden.com</a> (original DR and TV 2 premieres only; adult late-night shows and most entries after 2019 are not included). Theme tags, settings and descriptions are my own summaries. Calendars added in the second pass (36) carry sourced titles, years and channels but cautious descriptions; where I only know the title, the description says so. Spot an error or a missing calendar? Please tell me and I will fix it.</div>
 
     <section class="toy">
+      <div class="controls">
+        <div class="control" style="flex:2;min-width:260px"><label for="fav">My favourite julekalender</label><select id="fav"></select></div>
+        <div class="control"><label for="decw">Prefer the same era <span class="val" id="decw-val"></span></label><input type="range" id="decw" min="0" max="50" step="5" value="20"></div>
+        <button id="surprise" class="primary" style="align-self:end"><span id="dice">🎲</span> Surprise me</button>
+      </div>
+      <div class="hero-kpi-row"><div class="kpi hero-kpi" style="min-width:200px"><div class="label">Best match</div><div class="value" id="hk">–</div><div class="note" id="hkn"></div></div>
+        <div class="picked" id="picked" style="flex:1;min-width:240px"></div></div>
+      <div id="recs" class="rec-grid"></div>
+      <div class="small muted" id="rec-foot" style="margin-top:10px"></div>
+    </section>
+
+    <div class="section-label">Why these matches</div>
+    <div class="grid cols-2">
+      <div class="card">
+        <h2 id="t-sim">Closest matches</h2>
+        <div class="sub">Every calendar I can compare with your pick: premiere year against similarity (0-100 %). Ringed dots are the top three; hover for the title.</div>
+        <div id="simplot" class="chart"></div>
+      </div>
+      <div class="card">
+        <h2 id="t-comp">What the calendars are made of</h2>
+        <div class="sub">Share of each decade's calendars by feature value, among calendars where I know the feature. Grey = unknown (counted in the n under each bar, not in the shares).</div>
+        <div class="card-ctl"><label for="fsel">Feature</label><select id="fsel"></select></div>
+        <div id="comp" class="chart"></div>
+      </div>
+    </div>
+
+    <section class="answer">
+      <div class="q">So, which julekalender should you watch next?</div>
+      <h2 id="ans-h">–</h2>
+      <p id="ans-p1"></p>
+      <p id="ans-p2"></p>
+    </section>
+
+    <div class="section-label">Going deeper: did Danish julekalendere stop being comedies?</div>
+    <div class="note-box" id="cov-note"></div>
+    <section class="toy" style="margin-top:6px">
       <div class="controls">
         <div class="control"><label for="th">Theme</label><select id="th"></select></div>
         <div class="control"><label for="ch">Channel</label><select id="ch"><option value="all">DR and TV 2</option><option value="DR">DR</option><option value="TV 2">TV 2</option></select></div>
@@ -54,19 +102,20 @@
           <div class="small muted">One dot per calendar and theme tag (calendars with several tags appear in several rows). Hover for the title.</div></div>
         <div class="toy-side">
           <div class="kpi hero-kpi"><div class="label">Calendars in view</div><div class="value" id="k1">–</div><div class="note" id="k1n"></div></div>
-          <div class="dice-card"><button id="roll" class="primary"><span id="dice">🎲</span> Roll a calendar</button><div id="rolled" class="small muted" style="margin-top:10px">Picks a random calendar from what is in view and rings it on the timeline.</div></div>
+          <div class="kpi"><div class="label">Most common theme</div><div class="value" id="k2" style="font-size:1.6rem">–</div><div class="note" id="k2n"></div></div>
+          <div class="kpi"><div class="label">Featuring nisser</div><div class="value" id="k3" style="font-size:1.6rem">–</div><div class="note" id="k3n"></div></div>
+          <div class="kpi"><div class="label">Average per decade</div><div class="value" id="k4" style="font-size:1.6rem">–</div><div class="note">calendars in this curated set</div></div>
         </div>
       </div>
     </section>
 
-    <div class="section-label">What the data says</div>
-    <div class="grid cols-3">
-      <div class="kpi"><div class="label">Most common theme</div><div class="value" id="k2">–</div><div class="note" id="k2n"></div></div>
-      <div class="kpi"><div class="label">Featuring nisser</div><div class="value" id="k3">–</div><div class="note" id="k3n"></div></div>
-      <div class="kpi"><div class="label">Average per decade</div><div class="value" id="k4">–</div><div class="note">calendars in this curated set</div></div>
-    </div>
-
     <div class="grid cols-2" style="margin-top:18px">
+      <div class="card span-2">
+        <h2 id="t6">The comedy decline</h2>
+        <div class="sub">Calendars carrying the comedy tag per era, by hand tags and by a keyword-rule tagger (fixed regex rules on title + one-line description). Not affected by the filters above.</div>
+        <div id="eras" class="chart short"></div>
+        <details><summary>Show test results</summary><div id="ctab"></div></details>
+      </div>
       <div class="card">
         <h2>Magic arrives in the 1990s and family never leaves</h2>
         <div class="sub" id="heat-sub">Calendars per decade carrying each theme tag. Column labels show how many calendars the decade has in total.</div>
@@ -80,41 +129,28 @@
         <div id="co" class="chart"></div>
         <div class="legend-note" id="co-leg"></div>
       </div>
-    </div>
-    <div class="section-label">Going deeper</div>
-    <div class="grid cols-2">
       <div class="card span-2">
         <h2 id="t5">Family and magic dominate; time travel is rare</h2>
         <div class="sub">Calendars per theme within the current filter.</div>
         <div id="bars" class="chart short"></div>
       </div>
       <div class="card span-2">
-        <h2 id="t6">The comedy decline is real in these tags, but its p-value is weaker than it looks</h2>
-        <div class="sub">Calendars carrying the comedy tag per era, by hand tags and by a keyword-rule tagger (fixed regex rules on title + one-line description). Not affected by the filters above.</div>
-        <div id="eras" class="chart short"></div>
-        <details><summary>Show test results</summary><div id="ctab"></div></details>
-      </div>
-      <div class="card span-2">
         <h2>All calendars</h2>
-        <div class="sub">Search by title, theme, setting or description. "Tags (rules)" are the keyword-rule tagger output; "Keyword cluster" comes from TF-IDF + KMeans on my own descriptions, so it mostly reflects my wording.</div>
+        <div class="sub">Search by title, theme, setting, feature or description. "?" = I do not know that feature.</div>
         <input type="text" id="q" placeholder="Search…" style="width:100%;max-width:360px;margin-bottom:8px">
         <div id="tbl"></div>
       </div>
     </div>
 
-    <section class="card" style="margin-top:22px">
-      <div class="insight"><b>Nisser peaked in the 1980s–90s.</b> Four of the seven nisser calendars are from 1984–1995; the last one in this set is Nissernes Ø (2003).</div>
-      <div class="insight"><b>Magic overtakes comedy.</b> Magic tags go from 0 before 1990 to 9 in the 1990s and 8 in the 2010s, while comedy peaks in the 1990s (7 calendars) and is gone after 2007.</div>
-      <div class="insight"><b>Does "no comedies in the modern era" survive?</b> Partly. I added 36 calendars and a second, rule-based tagger. With a cut at 2008, comedy is 13 of 53 calendars before and 0 of 18 after (hand tags; the rule tagger gives 12 of 53 and 0 of 18, Cohen's kappa 0.95 for the comedy tag). Fisher p = 0.03; bootstrapping calendars gives a 95% interval of 14 to 37 percentage points for the drop, never touching zero. But the cut was picked after seeing the gap: scanning every possible cut and permuting the labels gives p = 0.09 (hand) and 0.13 (rules), so it is not significant at 5% once that choice is paid for. Also: the kappa is inflated because I wrote both the tags and the descriptions the rules read, adult calendars on TV 2 Zulu/Charlie and DR2 are excluded, and modern fantasy series may contain jokes without being tagged. Verdict: a consistent drop in this data, not a proven change in the world.</div>
-      <div class="insight"><b>Time travel is new.</b> All three time-travel calendars are from 2003 or later (Jesus &amp; Josefine, Tidsrejsen, Tidsrejsen 2).</div>
-    </section>
+    <section class="card" style="margin-top:22px" id="insights"></section>
 
     <div class="section-label">How it works</div>
     <section class="card method">
       <h2>Method &amp; data</h2>
-      <p><b>Source and curation:</b> year, title and channel come from the <a href="https://lex.dk/tv-julekalender">Den Store Danske (lex.dk) list of TV julekalendere</a>, cross-checked with the <a href="https://www.kb.dk/en/inspiration/christmas/danish-tv-christmas-calendars-charts">Royal Library's overview</a> for a few early titles (Jesus &amp; Josefine is TV 2, not DR). Only original premieres on DR1 and TV 2 are included; reruns, DR2/adult late-night series, compilations, calendars whose channel sources disagree (Den hemmelige tunnel, 1997) and anything after 2019 that I could not verify were dropped, so the set is a selection, not the complete history. The 36 calendars added later (mostly 1962-1990 children's calendars and the 1990s TV 2 series) take title, year and channel from the skjalden.com list, cross-checked where possible against icheckmovies.com, the Royal Library page and an AAU thesis; I could not reach lex.dk or Danish Wikipedia in full from my build environment, so the lex.dk list is the basis of the first 35 only. Rerun counts are omitted since I have no reliable figures.</p>
-      <p><b>What is mine:</b> theme tags (nisser, time travel, magic, family, historical, comedy), settings and one-line descriptions are my own classification, based on titles and general knowledge, and for some entries rest mostly on the title. Treat them as approximate.</p>
-      <p><b>Analysis</b> (<code>analysis/build.py</code>): theme counts per decade, a co-occurrence matrix normalised by Jaccard and lift (diagonal masked), and TF-IDF with KMeans (k=4) on titles plus descriptions. Since the text is self-written, the clusters mainly recover series names and my wording; they are a demonstration of the technique, not evidence. <b>Comedy test:</b> second tagging pass = fixed keyword regexes on title + description (build.py, <code>RULES</code>); agreement via Cohen kappa per theme; Fisher exact test at the 2008 cut; bootstrap over calendars (10,000 resamples) for the drop in comedy share; and a permutation max-test over all cuts (2,000 shuffles) to account for the post-hoc cut. The two tag sets are not independent judgements, since the same person wrote both tags and descriptions. Small counts (71 items) mean the decade patterns are suggestive only. TV 2 and DR channel assignments are as listed on lex.dk.</p>
+      <p><b>Source and curation:</b> year, title and channel come from the <a href="https://lex.dk/tv-julekalender">Den Store Danske (lex.dk) list of TV julekalendere</a>, whose year-by-year list marks reruns; only first airings on DR (DR1 and DR Ramasjang) and TV 2 are included, so a "gap" year such as DR 2008 or TV 2 2010 mostly means that only reruns aired. Cross-checks: the <a href="https://skjalden.com/nordic-yule-calendars-julekalendere/">skjalden.com</a> channel lists (to 2018/2019), the Royal Library overview, icheckmovies.com, thetvdb.com (plots for Kometernes Jul and Julehjertets Hemmelighed) and thelocal.dk (the two 2026 calendars, Den Store Julefortælling and I Nissernes Tjeneste). Excluded on purpose: reruns, DR2 / TV 2 Zulu / TV 2 Charlie adult series (Jul på Vesterbro, Natholdets Julekalender, 24 stjerners julekalender), imported Swedish calendars (Lasse-Majas Detektivbureau), compilations, and calendars whose channel sources disagree (Den hemmelige tunnel, 1997). Rerun counts are omitted.</p>
+      <p><b>What is mine:</b> theme tags, settings, descriptions and the recommender features are my own classification. For the classics, formats, eras and audiences come from the AAU thesis "Dansk tv julekalender til tiden. Fra dukker til drama" and thelocal.dk; the rest is my reading of the title and general knowledge. Where I did not know a feature it is stored as unknown and left out of the similarity, never guessed. Many 1960s-80s and DR Ramasjang calendars are mostly unknown, and the page says so on the result cards. One correction in this version: Andersens Julehemmelighed was tagged historical but is an adult comedy (thelocal.dk).</p>
+      <p><b>Recommender</b> (<code>analysis/features.py</code>, scoring in this page): features are format (live action, puppets, animation, mixed), setting (contemporary, historical, fantasy world, future), main characters (kids, teens, adults, nisser, animals; sets), tone (comedy, adventure, drama, spooky, musical, mystery; sets), magic (none, some, central; ordinal), audience (children, family, adult; ordinal), plus a franchise key where the titles make it certain (Alletiders, Nissebanden, Trolderik, Tinka, Valdes, Tidsrejsen, Decembervej, the 1970s puppet towns). Per feature the match is 1 or 0 (Jaccard for sets, distance for ordinals), weighted 0.15 / 0.20 / 0.20 / 0.20 / 0.10 / 0.15, and averaged over the features known for both calendars; this is multiplied by (0.6 + 0.4 x the share of total weight that was comparable) so a match on two features cannot look like a perfect match. A calendar is excluded if less than 0.3 of the weight is comparable. A same-franchise bonus of 0.15 is added, and the final score blends in year proximity exp(-years apart / 15) with the "Prefer the same era" weight (default 20 %). The weights are my judgement, not fitted: there is no ground truth for "if you liked A you will like B", so treat the ranking as a conversation starter.</p>
+      <p><b>Comedy test</b> (<code>analysis/build.py</code>): a second tagging pass = fixed keyword regexes on title + description; Cohen kappa per theme; Fisher exact test at the 2008 cut; bootstrap over calendars (10,000 resamples) for the drop in comedy share; and a permutation max-test over all cuts (2,000 shuffles) to account for the post-hoc cut. The two tag sets are not independent judgements, since the same person wrote tags and descriptions. Caveat added in this version: 11 of the calendars added for 2011-2026 are ones where I know little more than the title and I tagged them family, not comedy; that mechanically strengthens the "no comedies since 2008" result (the all-cuts permutation p moved from 0.09 to about 0.04), so I would not lean on it. Adult comedy calendars did continue after 2008 on DR2 and TV 2 Zulu, which this list leaves out by design. Theme co-occurrence uses Jaccard and lift with the diagonal masked.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
   </main>
@@ -124,16 +160,15 @@
     const decs = []; for (let d = 1960; d <= 2020; d += 10) decs.push(d);
     d0.innerHTML = decs.map(d => `<option value="${d}">${d}s</option>`).join(""); d1.innerHTML = decs.map(d => `<option value="${d}">${d}s</option>`).join(""); d1.value = 2020;
     th.innerHTML = `<option value="all">All themes</option>` + T.map(t => `<option>${t}</option>`).join("");
-    const clLabel = (i) => D.clusters[i].top_terms.slice(0, 3).join(", ");
-    const rgba = (hex, a) => { const n = parseInt(hex.replace("#", ""), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+        const rgba = (hex, a) => { const n = parseInt(hex.replace("#", ""), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
     const chCol = (c) => c === "DR" ? DS.series(0) : DS.series(1);
-    let search = "", picked = null;
+    let search = "";
     const cap = (s) => s[0].toUpperCase() + s.slice(1);
     function filtered() {
       const lo = +d0.value, hi = +d1.value;
       return all.filter(c => (ch.value === "all" || c.channel === ch.value) && c.year >= lo && c.year < hi + 10 && (th.value === "all" || c.tags.includes(th.value)));
     }
-    function render() {
+    function renderDeep() {
       const F = filtered(), col = DS.colors(), lo = +d0.value, hi = +d1.value;
       const cnt = {}; T.forEach(t => cnt[t] = 0); F.forEach(c => c.tags.forEach(t => cnt[t]++));
       const top = T.slice().sort((a, b) => cnt[b] - cnt[a]);
@@ -145,7 +180,6 @@
       // scatter
       const traces = ["DR", "TV 2"].map(chn => { const pts = []; F.filter(c => c.channel === chn).forEach(c => c.tags.forEach(t => pts.push([c.year, t, c.title]))); 
         return { x: pts.map(p => p[0]), y: pts.map(p => p[1]), text: pts.map(p => p[2]), mode: "markers", name: chn, marker: { size: 11, color: chCol(chn), opacity: .85, line: { width: 1, color: col.surface } }, hovertemplate: "<b>%{text}</b><br>%{x}, %{y}<extra>" + chn + "</extra>" }; });
-      if (picked && F.includes(picked)) traces.push({ x: picked.tags.map(() => picked.year), y: picked.tags, mode: "markers", name: "Rolled", hoverinfo: "skip", marker: { size: 24, color: "rgba(0,0,0,0)", line: { width: 3, color: DS.css("--cat") } } });
       Plotly.react("scatter", traces, DS.layout({ margin: { l: 90, r: 20, t: 16, b: 44 }, xaxis: { title: "Premiere year", range: [1960, 2028] }, yaxis: { type: "category", categoryorder: "array", categoryarray: T.slice().reverse() } }), DS.config);
 
       // decade heatmap (count or share of the decade's calendars)
@@ -191,6 +225,9 @@
       Plotly.react("eras", [["hand", "Hand tags"], ["kw", "Keyword rules"]].map(([k, nm], i) => ({ type: "bar", name: nm, x: E.map(e => `${e.label}<br>(n=${e.n})`), y: E.map(e => e[k] / e.n), customdata: E.map(e => [e[k], e.n]), marker: { color: DS.series(i) }, hovertemplate: "%{x}: %{customdata[0]} of %{customdata[1]} calendars (%{y:.0%})<extra>" + nm + "</extra>" })),
         DS.layout({ barmode: "group", bargap: .3, margin: { l: 60, r: 20, t: 8, b: 56 }, yaxis: { title: "Share with comedy tag", tickformat: ".0%", rangemode: "tozero" }, legend: { orientation: "h", y: 1.12 } }), DS.config);
       const pc = (x) => (100 * x).toFixed(0) + "%";
+      const nPre = CT.hand.pre_n, nPost = CT.hand.post_n;
+      document.getElementById("t6").textContent = `${CT.hand.pre_comedy} of ${nPre} calendars before 2008 were comedies, ${CT.hand.post_comedy} of ${nPost} since (but the cut-off was chosen after looking)`;
+
       DS.table(ctab, ["Tag set", "Before 2008", "From 2008", "Drop (95% bootstrap)", "Fisher p", "All-cuts permutation p"],
         [["Hand tags", `${CT.hand.pre_comedy}/${CT.hand.pre_n}`, `${CT.hand.post_comedy}/${CT.hand.post_n}`, `${pc(CT.hand.drop)} (${pc(CT.hand.boot_lo)} to ${pc(CT.hand.boot_hi)})`, CT.hand.fisher_p.toFixed(3), CT.hand.scan_perm_p.toFixed(2)],
          ["Keyword rules", `${CT.kw.pre_comedy}/${CT.kw.pre_n}`, `${CT.kw.post_comedy}/${CT.kw.post_n}`, `${pc(CT.kw.drop)} (${pc(CT.kw.boot_lo)} to ${pc(CT.kw.boot_hi)})`, CT.kw.fisher_p.toFixed(3), CT.kw.scan_perm_p.toFixed(2)],
@@ -198,22 +235,130 @@
 
       // table
       const q = search.toLowerCase();
-      const rows = F.filter(c => !q || [c.title, c.channel, c.tags.join(" "), c.setting, c.desc, c.tags_kw.join(" "), clLabel(c.cluster)].join(" ").toLowerCase().includes(q)).sort((a, b) => b.year - a.year)
-        .map(c => [c.year, c.title, c.channel, c.tags.join(", "), c.tags_kw.join(", "), c.setting, c.desc, clLabel(c.cluster)]);
-      DS.table(tbl, ["Year", "Title", "Channel", "Themes (hand)", "Tags (rules)", "Setting", "Description (own summary)", "Keyword cluster"], rows);
+      const rows = F.filter(c => !q || [c.title, c.channel, c.tags.join(" "), c.setting, c.desc, c.tags_kw.join(" "), featTxt(c)].join(" ").toLowerCase().includes(q)).sort((a, b) => b.year - a.year)
+        .map(c => [c.year, c.title, c.channel, c.tags.join(", "), c.format, c.era, c.audience, c.tone.join(", ") || "?", c.desc]);
+      DS.table(tbl, ["Year", "Title", "Channel", "Themes (hand)", "Format", "Setting", "Audience", "Tone", "Description (own summary)"], rows);
     }
-    DS.onRender(render);
+    // ---------- recommender ----------
+    const esc = (x) => String(x).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+    const FW = { format: .15, era: .20, prot: .20, tone: .20, magic: .10, audience: .15 };
+    const ORD = { magic: ["none", "some", "central"], audience: ["children", "family", "adult"] };
+    const isKnown = (c, k) => (k === "prot" || k === "tone") ? c[k].length > 0 : c[k] !== "?";
+    const knownN = (c) => Object.keys(FW).filter(k => isKnown(c, k)).length;
+    const featTxt = (c) => [c.format, c.era, c.magic, c.audience, ...c.tone, ...c.prot, c.series].filter(x => x && x !== "?").join(" ");
+    const SERIES = { alletiders: "Alletiders", nissebanden: "Nissebanden", trolderik: "Trolderik", tinka: "Tinka", valdes: "Valdes Jul", tidsrejsen: "Tidsrejsen", decembervej: "Decembervej", dukkeby: "the 1970s puppet towns" };
+    function featSim(a, b, k) {
+      if (k === "prot" || k === "tone") { const A = new Set(a[k]), B = new Set(b[k]); const i = [...A].filter(x => B.has(x)).length; return i / (A.size + B.size - i); }
+      if (ORD[k]) return 1 - Math.abs(ORD[k].indexOf(a[k]) - ORD[k].indexOf(b[k])) / (ORD[k].length - 1);
+      return a[k] === b[k] ? 1 : 0;
+    }
+    function scorePair(a, b, lam) {
+      let w = 0, sv = 0;
+      Object.keys(FW).forEach(k => { if (isKnown(a, k) && isKnown(b, k)) { w += FW[k]; sv += FW[k] * featSim(a, b, k); } });
+      if (w < 0.3) return null;
+      const same = a.series && a.series === b.series;
+      const f = Math.min(1, sv / w * (0.6 + 0.4 * w) + (same ? 0.15 : 0));
+      const prox = Math.exp(-Math.abs(a.year - b.year) / 15);
+      return { score: (1 - lam) * f + lam * prox, f, w, same, prox };
+    }
+    function because(a, b) {
+      const sh = (k) => isKnown(a, k) && isKnown(b, k);
+      const inter = (k) => a[k].filter(x => b[k].includes(x));
+      const FA = { live: "live-action", puppets: "puppet-show", animation: "animated", mixed: "live-action-and-puppet" };
+      const TN = { comedy: "comedies", adventure: "adventures", drama: "dramas", spooky: "spooky tales", musical: "musicals", mystery: "mysteries" };
+      const AU = { children: "for children", family: "for the whole family", adult: "for adults" };
+      const ER = { contemporary: "set in a contemporary world", historical: "set in the past", fantasy: "set in a fantasy world", future: "set in the future" };
+      const MG = { none: "with no magic", some: "with a little magic", central: "with magic at the centre" };
+      const chips = []; let base = "calendars", parts = [];
+      const t = sh("tone") ? inter("tone") : [];
+      if (t.length) { base = t.length === 1 ? TN[t[0]] : t.join("-and-") + " stories"; chips.push(...t); }
+      if (sh("format") && a.format === b.format) { base = FA[a.format] + " " + base; chips.push(a.format); }
+      parts.push(base);
+      if (sh("audience") && a.audience === b.audience) { parts.push(AU[a.audience]); chips.push(a.audience); }
+      if (sh("era") && a.era === b.era) { parts.push(ER[a.era]); chips.push(a.era); }
+      const p = sh("prot") ? inter("prot") : [];
+      if (p.length) { parts[parts.length - 1] += ", starring " + p.join(" and "); chips.push(...p); }
+      if (sh("magic") && a.magic === b.magic) { parts[parts.length - 1] += ", " + MG[a.magic]; chips.push("magic: " + a.magic); }
+      let txt = chips.length ? `Both are ${parts.join(" ")}.` : "Little in common on the features I know; ranked mostly on what I do know and on year.";
+      if (a.series && a.series === b.series) { txt += ` Same franchise: ${SERIES[a.series]}.`; chips.unshift("same series"); }
+      return { txt, chips };
+    }
+    const favSel = document.getElementById("fav"), decw = document.getElementById("decw"), fsel = document.getElementById("fsel");
+    favSel.innerHTML = all.map((c, i) => `<option value="${i}">${c.year} · ${esc(c.title)} (${c.channel})${knownN(c) < 3 ? " · little known" : ""}</option>`).join("");
+    favSel.value = all.findIndex(c => c.title === "The Julekalender");
+    let ledeSet = false;
+    function renderRec() {
+      const col = DS.colors(), a = all[+favSel.value], lam = +decw.value / 100;
+      document.getElementById("decw-val").textContent = decw.value + " %";
+      const R = all.map(c => c === a ? null : { c, ...(scorePair(a, c, lam) || { score: null }) }).filter(r => r && r.score !== null)
+        .sort((x, y) => y.score - x.score || Math.abs(x.c.year - a.year) - Math.abs(y.c.year - a.year));
+      const top = R.slice(0, 3), kn = knownN(a);
+      const recs = document.getElementById("recs");
+      if (!top.length) {
+        recs.innerHTML = `<div class="muted" style="grid-column:1/-1;padding:12px 0">I know too little about ${esc(a.title)} (${kn} of 6 features) to match it. Pick another favourite, or hit Surprise me.</div>`;
+        document.getElementById("hk").textContent = "–"; document.getElementById("hkn").textContent = "not enough known features";
+      } else {
+        DS.countUp("hk", top[0].score, x => Math.round(x * 100) + " %"); document.getElementById("hkn").textContent = top[0].c.title;
+        recs.innerHTML = top.map((r, i) => { const b = because(a, r.c); return `<div class="rec"><div class="rk">#${i + 1} match</div><div class="t">${esc(r.c.title)}</div><div class="m">${r.c.year} · ${r.c.channel} · ${Math.round(r.score * 100)} % similar</div>
+          <div class="bar"><i style="width:${Math.round(r.score * 100)}%"></i></div><div class="why">${esc(b.txt)}</div><div class="chips">${b.chips.map(x => `<span>${esc(x)}</span>`).join("")}</div>
+          <div class="d">${esc(r.c.desc)}</div><div class="d">Compared on ${Object.keys(FW).filter(k => isKnown(a, k) && isKnown(r.c, k)).length} of 6 features.</div></div>`; }).join("");
+      }
+      const AUp = { children: "for children", family: "for the family", adult: "for adults" };
+      document.getElementById("picked").innerHTML = `Because you liked <b>${esc(a.title)}</b> (${a.year} · ${a.channel})${kn >= 3 ? `: ${[a.format !== "?" ? a.format : "", a.era !== "?" ? a.era : "", a.tone.join("/"), a.audience !== "?" ? AUp[a.audience] : ""].filter(Boolean).join(", ")}.` : "."} I know ${kn} of 6 features about it${kn < 3 ? ", so matches are weak" : ""}.`;
+      document.getElementById("rec-foot").textContent = `${R.length} of ${all.length - 1} other calendars were comparable (at least 30 % of the feature weight known on both sides). Unknown features are left out, not guessed.`;
+      if (!ledeSet) { ledeSet = true; if (top.length) { document.getElementById("lede-top").textContent = top[0].c.title; document.getElementById("lede-n").textContent = Math.round(top[0].score * 100) + " %"; document.getElementById("lede-fav").textContent = a.title; } }
+      // answer card
+      const h = document.getElementById("ans-h");
+      h.innerHTML = top.length ? `If you loved <em>${esc(a.title)}</em>, try ${top.map(r => esc(r.c.title)).join(", ").replace(/, ([^,]*)$/, " and $1")}` : `Not enough known about <em>${esc(a.title)}</em> to say`;
+      document.getElementById("ans-p1").innerHTML = top.length ? `The best match, <strong>${esc(top[0].c.title)}</strong> (${top[0].c.year}), scores <strong>${Math.round(top[0].score * 100)} %</strong>. ${esc(because(a, top[0].c).txt)} The three picks span ${Math.min(...top.map(r => r.c.year))}–${Math.max(...top.map(r => r.c.year))}.` : `Only ${kn} of 6 features are known for this calendar, so the matcher has nothing to compare.`;
+      document.getElementById("ans-p2").innerHTML = `<strong>What would change this answer:</strong> the weights are my judgement, not fitted (try the era slider: at 0 % only features count, at 50 % years apart matter as much), and ${all.filter(c => knownN(c) < 3).length} of ${all.length} calendars are so poorly known that they rarely appear as matches. Without ground truth on what viewers enjoy, treat this as a conversation starter.`;
+      // similarity plot
+      const topSet = new Set(top.map(r => r.c)), rest = R.filter(r => !topSet.has(r.c));
+      const tr = ["DR", "TV 2"].map(chn => ({ x: rest.filter(r => r.c.channel === chn).map(r => r.c.year), y: rest.filter(r => r.c.channel === chn).map(r => r.score), text: rest.filter(r => r.c.channel === chn).map(r => r.c.title), mode: "markers", name: chn, marker: { size: 9, color: chCol(chn), opacity: .8 }, hovertemplate: "<b>%{text}</b><br>%{x}: %{y:.0%} similar<extra>" + chn + "</extra>" }));
+      tr.push({ x: top.map(r => r.c.year), y: top.map(r => r.score), text: top.map(r => r.c.title), mode: "markers", name: "Top 3", marker: { size: 17, color: "rgba(0,0,0,0)", line: { width: 3, color: DS.css("--cat") } }, hovertemplate: "<b>%{text}</b><br>%{x}: %{y:.0%} similar<extra>top 3</extra>" });
+      tr.push({ x: [a.year], y: [0], text: [a.title], mode: "markers", name: "Your pick", marker: { size: 12, symbol: "diamond", color: col.text }, hovertemplate: "<b>%{text}</b> (your pick, " + a.year + ")<extra></extra>" });
+      document.getElementById("t-sim").textContent = top.length ? `Your top matches premiered ${Math.min(...top.map(r => r.c.year))}–${Math.max(...top.map(r => r.c.year))}; most others are far behind` : "Nothing comparable to plot";
+      Plotly.react("simplot", tr, DS.layout({ xaxis: { title: "Premiere year", range: [1960, 2028] }, yaxis: { title: "Similarity to your pick", tickformat: ".0%", range: [-.04, 1.04] }, annotations: top.length ? [] : [{ text: "Not enough known features to compare", showarrow: false, xref: "paper", yref: "paper", x: .5, y: .5, font: { color: col.text2 } }] }), DS.config);
+    }
+    // composition by decade
+    const COMP = { format: ["Format", ["live", "puppets", "animation", "mixed"]], era: ["Setting", ["contemporary", "historical", "fantasy", "future"]], magic: ["Magic level", ["none", "some", "central"]], audience: ["Audience", ["children", "family", "adult"]] };
+    fsel.innerHTML = Object.entries(COMP).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join(""); fsel.value = "audience";
+    function renderComp() {
+      const k = fsel.value, [lab, vals] = COMP[k];
+      const dd = decs, byD = dd.map(d => all.filter(c => Math.floor(c.year / 10) * 10 === d)), kn = byD.map(l => l.filter(c => c[k] !== "?").length);
+      const tr = vals.map((v, i) => ({ type: "bar", name: v, x: dd.map((d, j) => `${d}s<br>(n=${byD[j].length}, ${byD[j].length - kn[j]} unknown)`), y: byD.map((l, j) => kn[j] ? l.filter(c => c[k] === v).length / kn[j] : 0), customdata: byD.map(l => l.filter(c => c[k] === v).length), marker: { color: DS.series(i) }, hovertemplate: "%{x}<br>" + v + ": %{customdata} calendars (%{y:.0%} of known)<extra></extra>" }));
+      let j = dd.length - 1; while (j > 0 && kn[j] < 3) j--;
+      const lead = vals.map(v => [v, byD[j].filter(c => c[k] === v).length]).sort((a, b) => b[1] - a[1])[0];
+      document.getElementById("t-comp").textContent = `${lab}: ${lead[0]} dominates the ${dd[j]}s (${Math.round(100 * lead[1] / kn[j])} % of ${kn[j]} known)`;
+      Plotly.react("comp", tr, DS.layout({ barmode: "stack", bargap: .25, margin: { l: 56, r: 10, t: 8, b: 70 }, xaxis: { tickfont: { size: 10 } }, yaxis: { title: "Share of known", tickformat: ".0%", range: [0, 1] } }), DS.config);
+    }
+    function insights() {
+      const el = document.getElementById("insights"), CT = D.comedy_test, tc = (t) => all.filter(c => c.tags.includes(t)), N = tc("nisser"), TT = tc("time travel"), M = tc("magic"), Cm = tc("comedy");
+      const inR = (l, a, b) => l.filter(c => c.year >= a && c.year <= b).length, lastC = Math.max(...Cm.map(c => c.year));
+      const pup = all.filter(c => c.format === "puppets");
+      el.innerHTML = [
+        `<b>Nisser peaked in the 1980s-90s, then came back.</b> ${inR(N, 1980, 1999)} of the ${N.length} nisser calendars are from 1980-1999; ${inR(N, 2000, 2019)} fall in 2000-2019 and ${inR(N, 2020, 2026)} are 2026 premieres (${N.filter(c => c.year >= 2020).map(c => esc(c.title)).join(", ")}).`,
+        `<b>Magic overtakes comedy.</b> Magic tags: ${inR(M, 1960, 1989)} before 1990, ${inR(M, 1990, 1999)} in the 1990s, ${inR(M, 2010, 2019)} in the 2010s. Comedy peaks in the 1990s (${inR(Cm, 1990, 1999)} calendars); the last comedy in this list is from ${lastC}.`,
+        `<b>Does "no comedies since 2008" survive?</b> Partly. Hand tags: ${CT.hand.pre_comedy} of ${CT.hand.pre_n} calendars before 2008 versus ${CT.hand.post_comedy} of ${CT.hand.post_n} since (keyword rules: ${CT.kw.pre_comedy} of ${CT.kw.pre_n} and ${CT.kw.post_comedy} of ${CT.kw.post_n}; Cohen's kappa ${CT.kappa_comedy.toFixed(2)}). Fisher p = ${CT.hand.fisher_p.toFixed(3)}; the bootstrap interval for the drop is ${(CT.hand.boot_lo * 100).toFixed(0)} to ${(CT.hand.boot_hi * 100).toFixed(0)} points. But the cut was picked after seeing the gap, and the all-cuts permutation p is ${CT.hand.scan_perm_p.toFixed(2)} (hand) and ${CT.kw.scan_perm_p.toFixed(2)} (rules). Worse, many of the newest entries are calendars where I only know the title and tagged them family, which flatters the result. Adult comedy calendars kept running on DR2 and TV 2 Zulu; this list leaves them out. So it is a pattern in this list, not proof that comedy left Danish Christmas TV.`,
+        `<b>Time travel is new.</b> All ${TT.length} time-travel calendars are from ${Math.min(...TT.map(c => c.year))} or later (${TT.map(c => esc(c.title)).join(", ")}).`,
+        `<b>Puppets were a 1960s-70s thing.</b> The ${pup.length} calendars I know to be puppet shows run ${Math.min(...pup.map(c => c.year))}-${Math.max(...pup.map(c => c.year))}; after that live action takes over (puppets reappear only mixed in, e.g. Trolderik).`
+      ].map(t => `<div class="insight">${t}</div>`).join("");
+    }
+    function coverage() {
+      const k3 = all.filter(c => knownN(c) >= 3).length, per = decs.map(d => `${d}s: ${all.filter(c => Math.floor(c.year / 10) * 10 === d).length}`).join(", ");
+      document.getElementById("cov-note").innerHTML = `<b>Curated, and possibly wrong.</b> ${all.length} original DR and TV 2 premieres (reruns excluded; DR Ramasjang counts as DR); ${k3} of them have at least 3 of the 6 recommender features known. Calendars per decade: ${per}. Adult series on DR2, TV 2 Zulu and TV 2 Charlie are not included, and years with no entry (e.g. TV 2 2010) mostly mean only reruns aired. Spot an error or a missing calendar? Please tell me.`;
+    }
+    DS.onRender(renderRec, "rec"); DS.onRender(renderComp, "comp");
+    favSel.addEventListener("input", renderRec); decw.addEventListener("input", renderRec); fsel.addEventListener("input", renderComp);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.getElementById("roll").addEventListener("click", () => {
-      const F = filtered(); if (!F.length) return;
-      picked = F[Math.floor(Math.random() * F.length)];
-      const dice = document.getElementById("dice"); dice.classList.remove("spin"); void dice.offsetWidth; dice.classList.add("spin");
-      const esc = (x) => String(x).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-      const show = () => { document.getElementById("rolled").innerHTML = `<div class="res"><div class="m">${picked.year} · ${esc(picked.channel)} · ${esc(picked.tags.join(", "))}</div><div class="t">${esc(picked.title)}</div><div class="d">${esc(picked.desc)}</div></div>`; render(); };
-      reduced ? show() : setTimeout(show, 280);
+    document.getElementById("surprise").addEventListener("click", () => {
+      const pool = all.map((c, i) => [c, i]).filter(([c]) => knownN(c) >= 4), pick = pool[Math.floor(Math.random() * pool.length)];
+      favSel.value = pick[1]; const d = document.getElementById("dice"); d.classList.remove("spin"); void d.offsetWidth; d.classList.add("spin"); renderRec();
     });
-    [ch, d0, d1, th, hm, cm].forEach(e => e.addEventListener("input", render));
-    q.addEventListener("input", () => { search = q.value; render(); });
+    DS.onRender(renderDeep, "deep");
+    insights(); coverage();
+    [ch, d0, d1, th, hm, cm].forEach(e => e.addEventListener("input", renderDeep));
+    q.addEventListener("input", () => { search = q.value; renderDeep(); });
   })();
   </script>
 </body>

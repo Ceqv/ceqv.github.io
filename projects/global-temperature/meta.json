@@ -1,8 +1,8 @@
 {
   "slug": "global-temperature",
-  "title": "Global temperature: trend, breakpoint & forecast",
+  "title": "When did warming take off, and when do we cross 1.5 °C?",
   "category": "Free choice",
-  "tagline": "STL decomposition, piecewise trend and ARIMA forecast of NASA GISTEMP and NOAA GCAG anomalies, with warming stripes.",
+  "tagline": "NASA GISTEMP and NOAA GCAG anomalies: warming stripes with the trend break marked, STL decomposition, piecewise and ARIMA forecasts of the 1.5 °C crossing, and Denmark vs the globe.",
   "tags": [
     "climate",
     "time series",
@@ -12,5 +12,20 @@
   ],
   "data": "real",
   "order": 14,
-  "oneliner": "The planet is warming. Denmark is warming faster."
+  "oneliner": "Global warming took off around 1975. When do the models say we cross 1.5 °C?",
+  "keywords": [
+    "global warming",
+    "klima",
+    "klimaændringer",
+    "temperatur",
+    "1.5 degrees",
+    "Paris Agreement",
+    "warming stripes",
+    "breakpoint",
+    "ARIMA",
+    "STL",
+    "GISTEMP",
+    "Danmark",
+    "opvarmning"
+  ]
 }

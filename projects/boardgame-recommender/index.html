@@ -3,39 +3,61 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Board game recommender · Infinite Data Science</title>
+  <title>Tell me two games you love: what should you play next? · Infinite Data Science</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../../assets/theme.css">
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
   <style>
     :root[data-theme="dark"] body[data-cat] { --cat-soft: #2a2622; }
     @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body[data-cat] { --cat-soft: #2a2622; } }
-    .picker { flex: 2 1 320px; } .picker input { width: 100%; }
-    .recs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
-    .rec { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; cursor: pointer; }
-    .rec:hover { border-color: var(--accent); }
-    .rec h3 { font-size: .98rem; margin: 0 0 2px; }
-    .rec .meta { color: var(--text-secondary); font-size: .8rem; }
-    .rec .simbar { height: 6px; border-radius: 3px; background: var(--border); margin: 8px 0 2px; }
+    .combo { position: relative; }
+    .combo input[type=text] { width: 100%; }
+    .combo .hint { font-size: .76rem; color: var(--text-secondary); min-height: 1.1em; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .combo .hint b { color: var(--text-primary); font-weight: 600; }
+    .combo .hint a { color: var(--accent); cursor: pointer; text-decoration: underline; }
+    .sugg { position: absolute; z-index: 30; left: 0; right: 0; top: 62px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--lift); margin: 0; padding: 4px; list-style: none; max-height: 330px; overflow-y: auto; }
+    .sugg li { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; padding: 6px 9px; border-radius: 7px; cursor: pointer; font-size: .88rem; }
+    .sugg li.on, .sugg li:hover { background: var(--surface-2); }
+    .sugg li .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sugg li .nm b { font-weight: 600; }
+    .sugg li .mt { color: var(--text-secondary); font-size: .74rem; white-space: nowrap; font-family: var(--mono); }
+    .sugg li.none { cursor: default; color: var(--text-secondary); }
+    .blend-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 14px; margin: 8px 0 4px; align-items: start; }
+    .blend-picks .control { margin: 0; }
+    .blend-picks .btnwrap { padding-top: 22px; }
+    .qrow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; margin: 10px 0 2px; }
+    .qrow .control { flex: 1 1 380px; }
+    .qrow .qhelp { font-size: .78rem; color: var(--text-secondary); }
+    .verdict { margin: 12px 0 6px; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 0 8px 8px 0; font-size: .92rem; }
+    .recs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .rec { display: flex; flex-direction: column; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; cursor: default; transition: transform .15s, border-color .15s; min-width: 0; }
+    .rec.click { cursor: pointer; } .rec.click:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .rec h3 { font-size: .96rem; line-height: 1.25; margin: 0 0 4px; min-height: 2.5em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .rec h3 .rk { color: var(--text-secondary); font-family: var(--mono); font-weight: 400; margin-right: 6px; font-size: .8rem; }
+    .rec .meta { color: var(--text-secondary); font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rec .simbar { height: 6px; border-radius: 3px; background: var(--border); margin: 10px 0 3px; }
     .rec .simbar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
-    .rec .shared { font-size: .78rem; margin-top: 6px; color: var(--text-secondary); }
-    .tag { display: inline-block; background: var(--surface-1); border: 1px solid var(--border); border-radius: 99px; padding: 0 7px; margin: 2px 3px 0 0; font-size: .74rem; color: var(--text-primary); }
-    .blend-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 8px 0; align-items: end; }
-    .blend-picks input[type=text] { width: 100%; }
+    .rec .per { font-size: .74rem; color: var(--text-secondary); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.2em; }
+    .rec .shared { margin-top: auto; padding-top: 8px; }
+    .rec .shared .lbl { display: block; font-family: var(--mono); font-size: .64rem; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 3px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 4px; height: 54px; overflow: hidden; align-content: flex-start; }
+    .tag { display: inline-block; max-width: 100%; box-sizing: border-box; background: var(--surface-1); border: 1px solid var(--border); border-radius: 99px; padding: 1px 8px; font-size: .72rem; line-height: 1.35; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .tag.all { border-color: var(--accent); font-weight: 700; }
-    .rec .per { font-size: .76rem; color: var(--text-secondary); margin-top: 4px; }
-    .rec.static { cursor: default; }
-    .toy-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; align-items: start; }
+    .tag.more { color: var(--text-secondary); border-style: dashed; }
+    .toy-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; align-items: start; margin-top: 18px; }
     .toy-side { display: flex; flex-direction: column; gap: 14px; }
     .hero-kpi { padding: 22px 24px; }
     .hero-kpi .value { font-size: 4.2rem; line-height: 1; }
     .hero-kpi .note strong { color: var(--bg); font-family: var(--display); font-size: 1.25rem; font-weight: 560; }
-    .toy .blend-picks { align-items: end; }
     .dice.rolling .die { display: inline-block; animation: spin .55s ease-in-out; }
     @keyframes spin { to { transform: rotate(540deg) scale(1.25); } }
     .shuffling { opacity: .6; transition: opacity .1s; }
-    .rec { transition: transform .15s, border-color .15s; } .rec:hover { transform: translateY(-2px); }
-    @media (max-width: 860px) { .toy { padding: 22px 16px; } .toy-grid { grid-template-columns: 1fr; } .hero-kpi .value { font-size: 3.2rem; } }
+    .chart-empty { padding: 40px 12px; text-align: center; }
+    .deeper > summary { cursor: pointer; font-family: var(--mono); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); margin: 40px 0 14px; }
+    @media (max-width: 1000px) { .recs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 860px) { .toy { padding: 22px 16px; } .toy-grid { grid-template-columns: 1fr; } .hero-kpi .value { font-size: 3.2rem; } .blend-picks { grid-template-columns: 1fr; } .blend-picks .btnwrap { padding-top: 0; } }
+    @media (max-width: 520px) { .recs { grid-template-columns: 1fr; } }
     @media (prefers-reduced-motion: reduce) { .dice.rolling .die { animation: none; } }
   </style>
 </head>
@@ -50,16 +72,22 @@
   <main class="page">
     <section class="hero">
       <div class="kicker">Free choice · <span class="badge real">Real data</span></div>
-      <h1>Pick two games you love. <em>Get a third.</em></h1>
+      <h1>Tell me two games you love: <em>what should you play next?</em></h1>
+      <p class="question">Because "most similar" lists are full of reprints and clones, and "top rated" lists ignore your taste. This blends both.</p>
       <p class="lede" id="lede">Loading…</p>
     </section>
 
     <section class="toy" id="blend">
+      <span class="badge" style="margin-bottom:6px">Blend recommender</span>
       <div class="blend-picks">
-        <div class="control"><label for="bp0">Favourite 1</label><input type="text" id="bp0" list="games" autocomplete="off"><datalist id="games"></datalist></div>
-        <div class="control"><label for="bp1">Favourite 2</label><input type="text" id="bp1" list="games" autocomplete="off"></div>
-        <div class="control"><label for="bp2">Favourite 3 (optional)</label><input type="text" id="bp2" list="games" autocomplete="off"></div>
-        <div class="control"><button type="button" class="dice primary" id="dice"><span class="die">🎲</span> Roll two favourites</button></div>
+        <div class="control combo"><label for="bp0">Favourite 1</label><input type="text" id="bp0" autocomplete="off" placeholder="e.g. catan" role="combobox" aria-expanded="false"><ul class="sugg" hidden></ul><div class="hint"></div></div>
+        <div class="control combo"><label for="bp1">Favourite 2</label><input type="text" id="bp1" autocomplete="off" placeholder="e.g. pandemic" role="combobox" aria-expanded="false"><ul class="sugg" hidden></ul><div class="hint"></div></div>
+        <div class="control combo"><label for="bp2">Favourite 3 (optional)</label><input type="text" id="bp2" autocomplete="off" placeholder="optional" role="combobox" aria-expanded="false"><ul class="sugg" hidden></ul><div class="hint"></div></div>
+        <div class="btnwrap"><button type="button" class="dice primary" id="dice"><span class="die">🎲</span> Surprise me</button></div>
+      </div>
+      <div class="qrow">
+        <div class="control"><label for="qw">Quality weight</label><input type="range" id="qw" min="0" max="100" step="5" value="50"><span class="val" id="qw-val"></span>
+          <div class="qhelp">0% = pure look-alikes (ratings ignored). 100% = look-alikes that are also well rated. Ranking = similarity × Bayesian-average rating<sup>weight</sup>.</div></div>
       </div>
       <details class="more-knobs"><summary>More knobs</summary>
         <div class="controls">
@@ -70,10 +98,12 @@
           <div class="control"><label for="y1">Published to</label><input type="range" id="y1" min="1950" max="2023" value="2023"><span class="val" id="y1-val"></span></div>
         </div>
       </details>
-      <h2 id="t-blend" style="margin-top:16px">Games like these</h2>
+      <div class="verdict" id="verdict" aria-live="polite">–</div>
+      <div id="blend-recs" class="recs" style="margin-top:14px"></div>
       <div class="toy-grid">
         <div>
-          <div class="sub" id="s-blend">Taste vectors (48-dimension SVD of mechanics, categories, weight and era) of your favourites are averaged; bars show each recommendation's similarity to each favourite.</div>
+          <h2 id="t-blend">Games like these</h2>
+          <div class="sub" id="s-blend">Similarity of each recommendation to each favourite (cosine on a 48-dimension taste vector of mechanics, categories, weight and era).</div>
           <div id="c-blend" class="chart"></div>
           <details class="table-view"><summary>Show data table</summary><div id="table-blend"></div></details>
         </div>
@@ -84,242 +114,372 @@
       </div>
     </section>
 
-    <div class="section-label">What the data says</div>
-    <div id="blend-recs" class="recs"></div>
-
-    <div class="grid cols-4" style="margin-top:18px">
-      <div class="kpi"><div class="label">Games in index</div><div class="value" id="k-n">–</div><div class="note" id="k-nn">–</div></div>
-      <div class="kpi"><div class="label">Picked game rating</div><div class="value" id="k-r">–</div><div class="note" id="k-rn">–</div></div>
-      <div class="kpi"><div class="label">BGG rank (of all games)</div><div class="value" id="k-rank">–</div><div class="note" id="k-rankn">–</div></div>
-      <div class="kpi"><div class="label">Avg similarity of recs</div><div class="value" id="k-sim">–</div><div class="note" id="k-simn">–</div></div>
-    </div>
-
-    <div class="card" style="margin-top:18px">
-      <h2 id="t-recs">Recommendations</h2>
-      <div class="sub">Just one game? Cosine similarity on mechanics, categories, playtime, age, player count and year. Click a card to jump to that game.</div>
-      <div class="controls" style="margin-bottom:12px">
-        <div class="control picker"><label for="pick">Pick a game (type to search)</label><input type="text" id="pick" list="games" autocomplete="off" placeholder="e.g. Pandemic"></div>
-        <div class="control"><button id="rand" type="button">Surprise me</button></div>
-      </div>
-      <div id="recs" class="recs"></div>
-      <details class="table-view"><summary>Show data table</summary><div id="table-recs"></div></details>
-    </div>
-
-    <div class="grid cols-2" style="margin-top:18px">
-      <div class="card span-2">
-        <h2 id="t-sc">Where the recommendations sit</h2>
-        <div class="sub">Average BGG rating vs publication year for a random 1,500-game sample (grey); the picked game and its (filtered) recommendations are highlighted. Hover for names.</div>
-        <div id="c-sc" class="chart tall"></div>
-      </div>
-    </div>
-
-    <div class="grid cols-3" style="margin-top:18px">
-      <div class="insight" id="ins1"></div><div class="insight" id="ins2"></div><div class="insight" id="ins3"></div>
-    </div>
-
-    <div class="section-label">Going deeper</div>
+    <div class="section-label">Why these games</div>
     <div class="grid cols-2">
       <div class="card">
-        <h2>Economy and engine-building mechanics earn the highest ratings</h2>
-        <div class="sub">Mean rating of the 15 best mechanics with 30+ games, as distance from the all-game mean (dashed). Caveat: mechanics correlate with game weight and age, so this is association.</div>
-        <div id="c-mech" class="chart"></div>
-        <details class="table-view"><summary>Show data table</summary><div id="table-mech"></div></details>
+        <h2 id="t-qs">Quality weight trades a little similarity for much better games</h2>
+        <div class="sub">The 120 closest look-alikes to your blend: similarity against Bayesian-average rating. Highlighted = your current top picks.</div>
+        <div id="c-qs" class="chart"></div>
       </div>
       <div class="card">
-        <h2 id="t-hist">Ratings pile up between 6 and 7.5</h2>
-        <div class="sub">Distribution of average rating across all indexed games; line marks the picked game.</div>
-        <div id="c-hist" class="chart"></div>
-      </div>
-      <div class="card span-2">
-        <h2 id="t-imp">What drives ratings</h2>
-        <div class="sub">Permutation importance (drop in R²) of the gradient boosting rating model on held-out games. Cross-validated R²: <span id="cv"></span>.</div>
+        <h2 id="t-imp">Era and complexity explain most of what drives ratings</h2>
+        <div class="sub">Gradient boosting permutation importance (R² drop, held-out games). Bar colour is the sign of the ridge coefficient, a second model on the same features. Cross-validated R²: <span id="cv"></span>.</div>
         <div id="c-imp" class="chart"></div>
         <details class="table-view"><summary>Show data table</summary><div id="table-imp"></div></details>
       </div>
     </div>
 
+    <section class="answer" style="margin-top:22px">
+      <div class="q">So, what should you play next?</div>
+      <h2 id="ans-h">–</h2>
+      <p id="ans-p1">–</p>
+      <p id="ans-p2">–</p>
+    </section>
+
+    <details class="deeper">
+      <summary>Going deeper: single-game recommender, rating drivers and the rating field</summary>
+      <div class="card" style="margin-top:14px">
+        <h2 id="t-recs">Just one game?</h2>
+        <div class="sub">Same engine, one favourite, same quality weight and filters. Click a card to jump to that game.</div>
+        <div class="controls" style="margin-bottom:12px">
+          <div class="control picker combo" style="flex:2 1 320px"><label for="pick">Pick a game (type to search)</label><input type="text" id="pick" autocomplete="off" placeholder="e.g. Pandemic" role="combobox" aria-expanded="false"><ul class="sugg" hidden></ul><div class="hint"></div></div>
+          <div class="control"><button id="rand" type="button" class="dice primary"><span class="die">🎲</span> Surprise me</button></div>
+        </div>
+        <div class="grid cols-3" style="margin-bottom:14px">
+          <div class="kpi"><div class="label">Picked game rating</div><div class="value" id="k-r">–</div><div class="note" id="k-rn">–</div></div>
+          <div class="kpi"><div class="label">BGG rank (of all games)</div><div class="value" id="k-rank">–</div><div class="note" id="k-rankn">–</div></div>
+          <div class="kpi"><div class="label">Avg similarity of recs</div><div class="value" id="k-sim">–</div><div class="note" id="k-simn">–</div></div>
+        </div>
+        <div id="recs" class="recs"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table-recs"></div></details>
+      </div>
+      <div class="grid cols-2" style="margin-top:18px">
+        <div class="card span-2">
+          <h2 id="t-sc">Where the recommendations sit</h2>
+          <div class="sub">Average BGG rating vs publication year for a random 1,500-game sample (grey); the picked game and its recommendations are highlighted. Hover for names.</div>
+          <div id="c-sc" class="chart tall"></div>
+        </div>
+        <div class="card">
+          <h2>Economy and engine-building mechanics earn the highest ratings</h2>
+          <div class="sub">Mean rating of the 15 best mechanics with 30+ games, against the all-game mean (dashed). Mechanics correlate with game weight and age, so this is association.</div>
+          <div id="c-mech" class="chart"></div>
+          <details class="table-view"><summary>Show data table</summary><div id="table-mech"></div></details>
+        </div>
+        <div class="card">
+          <h2 id="t-hist">Ratings pile up between 6 and 7.5</h2>
+          <div class="sub">Distribution of average rating across all indexed games; line marks the single-game pick.</div>
+          <div id="c-hist" class="chart"></div>
+        </div>
+      </div>
+      <div class="grid cols-3" style="margin-top:18px">
+        <div class="insight" id="ins1"></div><div class="insight" id="ins2"></div><div class="insight" id="ins3"></div>
+      </div>
+    </details>
+
     <div class="section-label">How it works</div>
     <section class="card method">
       <h2>Method & data</h2>
       <p><b>Data.</b> <a href="https://github.com/rfordatascience/tidytuesday/tree/master/data/2022/2022-01-25">TidyTuesday 2022-01-25</a> (BoardGameGeek <code>details.csv</code> and <code>ratings.csv</code>, <span id="m-raw"></span> games). Real data. I keep games with at least 500 ratings and a publication year from 1950: <span id="m-n"></span> games.</p>
-      <p><b>Recommender.</b> Mechanics and categories become a multi-hot matrix weighted with sublinear TF-IDF (rare tags count more), joined with scaled numeric features (log playtime, minimum age, average player count, year) at reduced weight. Cosine similarity of the combined vectors; the 10 nearest neighbours of each game are precomputed. Ratings are not used, so a recommendation is "similar", not "better". The filters in the controls are applied to those 10 neighbours, so strict filters can leave few results.</p>
-      <p><b>Blend of favourites.</b> The sparse tag + numeric matrix is reduced with TruncatedSVD to <span id="m-k"></span> dimensions (<span id="m-var"></span> of variance) and shipped to the browser as rounded unit vectors (about 0.6 MB). Your 2 or 3 favourites are averaged, renormalised, and every other game is ranked by cosine similarity to that blend. Picks and, optionally, their listed expansions, implementations (editions, reprints, spin-offs) and same-base-title games are excluded. Honest limit: the compressed vectors keep only part of the signal, with a top-10 overlap of just <span id="m-ov"></span> against the exact neighbours from the full matrix, so blends are looser than the single-game list above. Expansions are mostly not in the index at all (fewer than 500 ratings or not listed as games), so exclusion is best-effort.</p>
-      <p><b>Rating model.</b> Ridge and HistGradientBoosting on playtime, age, players, year, counts of mechanics/categories and common tags; 5-fold CV R². Popularity (number of ratings) is excluded on purpose.</p>
-      <p><b>Caveats.</b> Selection: games with 500+ ratings are the survivors, which inflates the average rating of older games. Importance shows association, not cause (more mechanics partly proxies for heavier, longer games). Expansions and reprints are included and often appear as each other's nearest neighbours. Ratings are a snapshot from the dataset (early 2022).</p>
+      <p><b>Taste vectors.</b> Mechanics and categories become a multi-hot matrix weighted with sublinear TF-IDF (rare tags count more), joined with scaled numeric features (log playtime, minimum age, average player count, year) at reduced weight. That matrix is reduced with TruncatedSVD to <span id="m-k"></span> dimensions (<span id="m-var"></span> of variance) and shipped to the browser as rounded unit vectors (about 0.6 MB).</p>
+      <p><b>Blend and ranking.</b> Your 2 or 3 favourites are averaged and renormalised, and every other game gets a cosine similarity <i>s</i> to that blend. A Bayesian-average rating <i>b</i> = (n·rating + 1,000·mean) / (n + 1,000) shrinks games with few votes towards the index mean (<span id="m-mean"></span>). The ranking score is <i>s</i> × q<sup>4w</sup>, where q = clamp((b − 5) / 3, 0.05, 1) and w is the quality-weight slider (0 to 1). At 0 only similarity counts; the default 50% roughly squares the quality term. The bars on the cards show similarity alone, so you can see what the quality term traded away. Picks and, optionally, their listed expansions, implementations and same-base-title games are excluded; expansions are mostly not in the index at all, so exclusion is best-effort.</p>
+      <p><b>Search.</b> Case-insensitive, accent-insensitive, matches the title without the year, falls back to word-prefix, substring and edit-distance matches, and prefers the most-rated edition.</p>
+      <p><b>Honest limit.</b> The compressed vectors keep only part of the signal: top-10 overlap with the exact neighbours from the full matrix is just <span id="m-ov"></span>. Ratings are an early-2022 snapshot, and similarity says "plays alike", not "you will like it".</p>
+      <p><b>Rating model.</b> Ridge and HistGradientBoosting on playtime, age, players, year, counts of mechanics/categories and common tags; 5-fold CV R². Popularity (number of ratings) is excluded on purpose. Selection caveat: games with 500+ ratings are the survivors, which would flatter older games, so the observed "newer rates higher" trend holds despite it. Importance shows association, not cause.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
   </main>
   <script>
-  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const $ = (id) => document.getElementById(id);
   DS.loadJSON("data/games.json").then((D) => {
     const GAMES = D.games.map((g, i) => ({ id: i, name: g[0], year: g[1], minp: g[2], maxp: g[3], time: g[4], age: g[5], avg: g[6], nr: g[7], rank: g[8], tags: g[9], nb: g[10], sims: g[11] }));
     const V = D.vocab.map((v) => ({ kind: v[0], name: v[1], n: v[2], mean: v[3] }));
-    const label = (g) => `${g.name} (${g.year})`;
-    const byLabel = new Map(GAMES.map((g) => [label(g), g]));
-    document.getElementById("games").innerHTML = GAMES.map((g) => `<option value="${esc(label(g))}"></option>`).join("");
     const ng = GAMES.length;
-    document.getElementById("lede").innerHTML = `I averaged the taste vectors of your favourites and searched <strong>${DS.fmt.num(ng)}</strong> BoardGameGeek titles for whatever sits closest. Ratings are a separate story: a model on the same features explains <strong>${(D.cv.gboost*100).toFixed(0)}%</strong> of their variation.`;
-    DS.countUp("k-n", ng, (v) => DS.fmt.num(v)); document.getElementById("k-nn").textContent = `of ${DS.fmt.num(D.n_raw)} games; 500+ ratings`;
-    document.getElementById("m-k").textContent = D.vec_dim; document.getElementById("m-var").textContent = (D.vec_var * 100).toFixed(0) + "%"; document.getElementById("m-ov").textContent = (D.vec_overlap * 100).toFixed(0) + "%";
-    document.getElementById("m-raw").textContent = DS.fmt.num(D.n_raw); document.getElementById("m-n").textContent = DS.fmt.num(ng);
-    document.getElementById("cv").textContent = `boosting ${D.cv.gboost.toFixed(2)}, ridge ${D.cv.ridge.toFixed(2)}`;
-    const ps = document.getElementById("players");
-    for (let p = 1; p <= 8; p++) ps.insertAdjacentHTML("beforeend", `<option value="${p}">${p}${p === 8 ? "+" : ""}</option>`);
-    DS.bind("maxtime", () => update(), (v) => v >= 300 ? "any" : v + " min");
-    DS.bind("y0", () => update(), (v) => v); DS.bind("y1", () => update(), (v) => v);
-    ps.addEventListener("change", () => update());
-    const pick = document.getElementById("pick");
-    let cur = byLabel.get("Pandemic (2008)") || GAMES[0];
-    pick.value = label(cur);
-    pick.addEventListener("input", () => { const g = byLabel.get(pick.value); if (g) { cur = g; update(); } });
-    document.getElementById("rand").addEventListener("click", () => { cur = GAMES[Math.floor(Math.random() * Math.min(ng, 1500))]; pick.value = label(cur); update(); });
+    const label = (g) => `${g.name} (${g.year})`;
+    const MEAN = D.mean_avg, PRIOR = 1000;
+    GAMES.forEach((g) => { g.bay = (g.nr * g.avg + PRIOR * MEAN) / (g.nr + PRIOR); });
 
-    // static samples
-    const r = DS.rng(7); const sampleIdx = GAMES.map((g) => g.id).sort(() => r() - .5).slice(0, 1500);
-    // rank within full BGG (rank field)
-    let recs = [];
+    // ---------- fuzzy search ----------
+    const norm = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
+    const baseOf = (n) => n.split(/:| - |\u2013|\(/)[0];
+    GAMES.forEach((g) => { g.n = norm(g.name); g.nb0 = norm(baseOf(g.name)); g.tok = g.n.split(" "); g.pop = Math.log10(g.nr); });
+    const lev = (a, b, max) => {
+      if (Math.abs(a.length - b.length) > max) return max + 1;
+      let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+      for (let i = 1; i <= a.length; i++) { const cur = [i]; let mn = i; for (let j = 1; j <= b.length; j++) { const v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); cur.push(v); if (v < mn) mn = v; } if (mn > max) return max + 1; prev = cur; }
+      return prev[b.length];
+    };
+    function score(q, qt, g) {
+      if (g.n === q) return 100;
+      if (g.nb0 === q) return 92;
+      if (g.n.startsWith(q + " ")) return 86;
+      if (g.n.startsWith(q)) return 82;
+      if (g.nb0.startsWith(q)) return 80;
+      if (qt.every((t) => g.tok.some((w) => w.startsWith(t)))) return 65;
+      if (q.length >= 3 && g.n.includes(q)) return 55;
+      if (q.length >= 4) {
+        const mx = q.length >= 8 ? 2 : 1;
+        const d = Math.min(lev(q, g.nb0.slice(0, q.length + 1), mx), lev(q, g.nb0, mx));
+        if (d <= mx) return 40 - d * 5;
+        if (qt.length >= 1 && qt.every((t) => t.length >= 4 ? g.tok.some((w) => lev(t, w, 1) <= 1) : g.tok.some((w) => w.startsWith(t)))) return 30;
+      }
+      return 0;
+    }
+    function search(text, limit = 8) {
+      const q = norm(text); if (!q) return [];
+      const qt = q.split(" ");
+      const out = [];
+      for (const g of GAMES) { const s = score(q, qt, g); if (s > 0) out.push([g, s + g.pop * 1.5]); }
+      out.sort((a, b) => b[1] - a[1]);
+      return out.slice(0, limit).map(([g, s]) => ({ g, s: Math.floor(s - g.pop * 1.5 + 1e-6) }));
+    }
+    // attaches a combobox to an input; o.game holds the resolved game
+    function combo(input, onChange) {
+      const wrap = input.closest(".combo"), ul = wrap.querySelector(".sugg"), hint = wrap.querySelector(".hint");
+      const st = { game: null, input };
+      let items = [], on = -1;
+      const close = () => { ul.hidden = true; input.setAttribute("aria-expanded", "false"); on = -1; };
+      const choose = (g) => { st.game = g; input.value = label(g); hint.innerHTML = ""; close(); onChange(); };
+      const highlight = (t, g) => esc(g.name);
+      function open() {
+        items = search(input.value);
+        if (!input.value.trim()) { close(); return; }
+        ul.innerHTML = items.length ? items.map((x, i) => `<li data-i="${i}" role="option"><span class="nm"><b>${highlight(input.value, x.g)}</b> (${x.g.year})</span><span class="mt">★ ${x.g.avg.toFixed(1)} · ${DS.fmt.num(x.g.nr)} votes</span></li>`).join("") : `<li class="none">No game matches "${esc(input.value)}"</li>`;
+        ul.hidden = false; input.setAttribute("aria-expanded", "true"); on = -1;
+      }
+      function resolve() {
+        const t = input.value.trim();
+        if (!t) { st.game = null; hint.innerHTML = ""; return; }
+        const r = search(t, 1)[0];
+        if (!r) { st.game = null; hint.innerHTML = `No game found for "${esc(t)}".`; return; }
+        if (r.s >= 50) { st.game = r.g; hint.innerHTML = norm(t) === norm(label(r.g)) ? "" : `Using <b>${esc(label(r.g))}</b>`; }
+        else { st.game = null; hint.innerHTML = `Did you mean <a data-did="1">${esc(label(r.g))}</a>?`; st.did = r.g; }
+      }
+      input.addEventListener("input", () => { resolve(); open(); onChange(); });
+      input.addEventListener("focus", () => { if (input.value.trim() && (!st.game || norm(input.value) !== norm(label(st.game)))) open(); });
+      input.addEventListener("blur", () => setTimeout(() => { close(); if (st.game) input.value = label(st.game); }, 120));
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (ul.hidden) open(); e.preventDefault(); const n = items.length; if (n) { on = (on + (e.key === "ArrowDown" ? 1 : -1) + n) % n; ul.querySelectorAll("li").forEach((li, i) => li.classList.toggle("on", i === on)); ul.querySelectorAll("li")[on].scrollIntoView({ block: "nearest" }); } }
+        else if (e.key === "Enter") { e.preventDefault(); const x = items[on >= 0 ? on : 0] || (st.did && { g: st.did }); if (x) choose(x.g); }
+        else if (e.key === "Escape") close();
+      });
+      ul.addEventListener("mousedown", (e) => { const li = e.target.closest("li[data-i]"); if (li) { e.preventDefault(); choose(items[+li.dataset.i].g); } });
+      hint.addEventListener("mousedown", (e) => { if (e.target.dataset.did && st.did) { e.preventDefault(); choose(st.did); } });
+      st.set = (g) => { st.game = g; input.value = g ? label(g) : ""; hint.innerHTML = ""; };
+      return st;
+    }
+    const find = (n) => search(n, 1)[0]?.g || null;
+
+    // ---------- controls ----------
+    const ps = $("players");
+    for (let p = 1; p <= 8; p++) ps.insertAdjacentHTML("beforeend", `<option value="${p}">${p}${p === 8 ? "+" : ""}</option>`);
+    DS.bind("maxtime", () => refresh(), (v) => v >= 300 ? "any" : v + " min");
+    DS.bind("y0", () => refresh(), (v) => v); DS.bind("y1", () => refresh(), (v) => v);
+    DS.bind("qw", () => refresh(), (v) => v + "%");
+    ps.addEventListener("change", () => refresh());
+    $("bx").addEventListener("change", () => refresh());
     function filt(g) {
-      const p = +ps.value, mt = +document.getElementById("maxtime").value;
+      const p = +ps.value, mt = +$("maxtime").value;
       if (p && !(p >= g.minp && (p >= 8 ? g.maxp >= 8 : p <= g.maxp))) return false;
       if (mt < 300 && g.time > mt) return false;
-      return g.year >= +document.getElementById("y0").value && g.year <= +document.getElementById("y1").value;
+      return g.year >= +$("y0").value && g.year <= +$("y1").value;
     }
-    function update() {
-      recs = cur.nb.map((j, k) => ({ g: GAMES[j], s: cur.sims[k] })).filter((x) => filt(x.g));
-      DS.countUp("k-r", cur.avg, (v) => v.toFixed(2));
-      document.getElementById("k-rn").textContent = `${DS.fmt.num(cur.nr)} ratings · ${cur.year}`;
-      if (cur.rank) DS.countUp("k-rank", cur.rank, (v) => "#" + DS.fmt.num(v)); else { document.getElementById("k-rank").textContent = "n/a"; document.getElementById("k-rank").dataset.v = 0; }
+
+    // ---------- ranking engine ----------
+    const VEC = D.vec.map((r) => r.map((v) => v / 100)), KD = D.vec_dim;
+    const REL = GAMES.map(() => new Set());
+    D.exp.forEach(([i, l]) => l.forEach((j) => { REL[i].add(j); REL[j].add(i); }));
+    const dot = (a, b) => { let s = 0; for (let d = 0; d < KD; d++) s += a[d] * b[d]; return s; };
+    const qual = (g) => Math.max(.05, Math.min(1, (g.bay - 5) / 3));
+    function rank(picks, w, n = 8) {
+      const m = new Array(KD).fill(0); picks.forEach((g) => VEC[g.id].forEach((v, d) => m[d] += v));
+      const nm = Math.hypot(...m) || 1; for (let d = 0; d < KD; d++) m[d] /= nm;
+      const ex = new Set(picks.map((g) => g.id)), hide = $("bx").checked, bases = picks.map((g) => g.nb0);
+      let nHidden = 0; const all = [];
+      for (let i = 0; i < ng; i++) {
+        if (ex.has(i)) continue;
+        const g = GAMES[i];
+        if (hide && (picks.some((p) => REL[p.id].has(i)) || bases.some((b) => b.length > 3 && g.nb0 === b))) { nHidden++; continue; }
+        if (!filt(g)) continue;
+        all.push({ g, s: dot(m, VEC[i]) });
+      }
+      const lam = w * 4;
+      all.forEach((x) => { x.q = qual(x.g); x.score = x.s * Math.pow(x.q, lam); });
+      const bySim = all.slice().sort((a, b) => b.s - a.s);
+      const top = all.slice().sort((a, b) => b.score - a.score).slice(0, n).map((x) => ({ ...x, per: picks.map((p) => dot(VEC[p.id], VEC[x.g.id])) }));
+      return { top, bySim, pure: bySim.slice(0, n), nHidden };
+    }
+    const emptyEl = (id) => { const el = $(id); let e = el.nextElementSibling; if (!e || !e.classList.contains("chart-empty")) { e = document.createElement("p"); e.className = "muted chart-empty"; el.after(e); } return [el, e]; };
+    const msg = (id, text) => { const [el, e] = emptyEl(id); el.style.display = "none"; e.style.display = ""; e.textContent = text; };
+    const clr = (id) => { const [el, e] = emptyEl(id); if (el.style.display === "none") { el.style.display = ""; e.style.display = "none"; if (el.data) Plotly.Plots.resize(el); } };
+    const players = (g) => g.minp === g.maxp ? g.minp : g.minp + "–" + g.maxp;
+    function cardHTML(x, i, picks, cnt, cls) {
+      const np = picks.length;
+      const sh = x.g.tags.filter((t) => cnt.has(t)).sort((a, b) => cnt.get(b) - cnt.get(a));
+      const chips = sh.slice(0, 3).map((t) => `<span class="tag${np > 1 && cnt.get(t) === np ? " all" : ""}" title="in ${cnt.get(t)} of ${np} pick${np > 1 ? "s" : ""}">${esc(V[t].name)}</span>`).join("") + (sh.length > 3 ? `<span class="tag more">+${sh.length - 3}</span>` : "");
+      const per = np > 1 ? picks.map((p, k) => `${esc(p.name.split(/:| - /)[0])} ${(x.per[k] * 100).toFixed(0)}%`).join(" · ") : "";
+      return `<div class="rec ${cls || ""}" ${cls ? `data-i="${x.g.id}"` : ""}><h3 title="${esc(x.g.name)}"><span class="rk">${i + 1}</span>${esc(x.g.name)}</h3>
+        <div class="meta">${x.g.year} · ★ ${x.g.avg.toFixed(2)} · ${players(x.g)} pl · ${x.g.time} min</div>
+        <div class="simbar"><i style="width:${Math.max(0, x.s * 100)}%"></i></div><div class="meta">${(x.s * 100).toFixed(0)}% similar</div>
+        <div class="per" title="${per}">${per || "&nbsp;"}</div>
+        <div class="shared"><span class="lbl">${sh.length ? "Shared tags" : "No shared tags"}</span><div class="chips">${chips || '<span class="muted" style="font-size:.74rem">close by size and era</span>'}</div></div></div>`;
+    }
+    const tagCount = (picks) => { const cnt = new Map(); picks.forEach((p) => p.tags.forEach((t) => cnt.set(t, (cnt.get(t) || 0) + 1))); return cnt; };
+
+    // ---------- blend section ----------
+    const bp = [0, 1, 2].map((k) => combo($("bp" + k), () => refresh()));
+    bp[0].set(find("Catan")); bp[1].set(find("Pandemic"));
+    let B = { picks: [], res: null };
+    function renderBlend() {
+      const picks = bp.map((c) => c.game).filter(Boolean).filter((g, i, a) => a.indexOf(g) === i);
+      const w = +$("qw").value / 100, box = $("blend-recs");
+      if (picks.length < 2) {
+        B = { picks, res: null };
+        $("lede").innerHTML = `Pick two games you love and I will search <strong>${DS.fmt.num(ng)}</strong> BoardGameGeek titles for the closest, well-rated match.`;
+        $("verdict").textContent = "Pick at least two different games above to get a blend.";
+        box.innerHTML = `<p class="muted" style="grid-column:1/-1">Type a title (any case, with or without the year) and choose it from the list.</p>`;
+        $("t-blend").textContent = "Games like these"; $("ins4").innerHTML = ""; $("k-bm").textContent = "–"; $("k-bm").dataset.v = 0; $("k-bmn").textContent = "pick two games";
+        msg("c-blend", "Pick two different games to see the similarity bars."); msg("c-qs", "Pick two different games to see the trade-off."); $("table-blend").innerHTML = "";
+        answer(); return;
+      }
+      const res = rank(picks, w); B = { picks, res };
+      const top = res.top, np = picks.length, names = picks.map((g) => g.name);
+      if (!top.length) {
+        $("lede").innerHTML = `No game passes the current filters for <strong>${esc(names.join(" + "))}</strong>. Widen the players, playtime or year range.`;
+        $("verdict").textContent = "No matches under these filters."; box.innerHTML = `<p class="muted" style="grid-column:1/-1">No game passes the filters.</p>`;
+        msg("c-blend", "No games to chart."); msg("c-qs", "No games to chart."); $("k-bm").textContent = "–"; $("k-bmn").textContent = "no match"; answer(); return;
+      }
+      const t0 = top[0];
+      $("lede").innerHTML = `For <strong>${esc(names.join(" + "))}</strong> the closest well-rated game among ${DS.fmt.num(ng)} is <strong>${esc(t0.g.name)}</strong>, a <strong>${(t0.s * 100).toFixed(0)}%</strong> match.`;
+      DS.countUp("k-bm", t0.s * 100, (v) => v.toFixed(0) + "%");
+      $("k-bmn").innerHTML = `<strong>${esc(t0.g.name)}</strong><br>${t0.g.year} · ★ ${t0.g.avg.toFixed(2)}`;
+      // verdict: what the quality weight did
+      const dropped = res.pure.filter((x) => !top.some((y) => y.g === x.g));
+      const avgQ = (l) => l.reduce((a, x) => a + x.g.avg, 0) / l.length;
+      let v = `<b>${esc(t0.g.name)}</b> (${t0.g.year}, ★ ${t0.g.avg.toFixed(2)}) is the best blend of ${esc(names.join(" + "))}.`;
+      if (w === 0) v += ` Quality weight is 0%, so this is pure similarity; the top 8 average ★ ${avgQ(top).toFixed(2)}.`;
+      else if (dropped.length) { const worst = dropped.slice().sort((a, b) => a.g.bay - b.g.bay)[0]; v += ` At ${(w * 100).toFixed(0)}% quality weight the top 8 average ★ ${avgQ(top).toFixed(2)} instead of ★ ${avgQ(res.pure).toFixed(2)}; ${dropped.length} pure look-alike${dropped.length > 1 ? "s" : ""} dropped out, such as ${esc(worst.g.name)} (★ ${worst.g.avg.toFixed(2)}).`; }
+      else v += ` The quality weight changed nothing here: the closest look-alikes are already well rated.`;
+      $("verdict").innerHTML = v;
+      $("t-blend").textContent = `${t0.g.name} fits ${names.join(" + ")} best`;
+      const cnt = tagCount(picks);
+      box.innerHTML = top.map((x, i) => cardHTML(x, i, picks, cnt, "")).join("") + (res.nHidden ? `<p class="muted" style="grid-column:1/-1;margin:0;font-size:.82rem">${DS.fmt.num(res.nHidden)} editions, spin-offs or variants of your picks were hidden. Ranked by similarity × quality; bars show similarity only.</p>` : `<p class="muted" style="grid-column:1/-1;margin:0;font-size:.82rem">Ranked by similarity × quality; bars show similarity only.</p>`);
+      const allT = [...cnt].filter(([, c]) => c === np).map(([t]) => V[t].name);
+      const both = np === 2 ? "both favourites" : `all ${np} favourites`;
+      const pairSim = dot(VEC[picks[0].id], VEC[picks[1].id]) * 100;
+      $("ins4").innerHTML = `<b>What the picks have in common.</b> ${allT.length ? `Tags shared by ${both}: ${allT.slice(0, 8).map(esc).join(", ")}${allT.length > 8 ? "…" : ""} (bold in the cards).` : `No mechanic or category is shared by ${both}, so the blend leans on weight, playtime and era.`} The first two picks are ${pairSim.toFixed(0)}% similar to each other, so a blend can land on games that neither pick resembles on its own.`;
+      DS.table($("table-blend"), ["#", "Game", "Year", "Rating", "Match to blend", ...picks.map((p) => "vs " + esc(p.name))], top.map((x, r) => [r + 1, esc(x.g.name), x.g.year, x.g.avg.toFixed(2), (x.s * 100).toFixed(0) + "%", ...x.per.map((v) => (v * 100).toFixed(0) + "%")]));
+      drawBlend(); drawQS(); answer();
+    }
+    function answer() {
+      const { picks, res } = B;
+      if (!res || !res.top.length) { $("ans-h").innerHTML = "Pick <em>two games</em> above."; $("ans-p1").textContent = "The answer appears here once two favourites are chosen."; $("ans-p2").textContent = ""; return; }
+      const t = res.top, names = picks.map((g) => g.name), w = +$("qw").value;
+      $("ans-h").innerHTML = `Try <em>${esc(t[0].g.name)}</em>${t[1] ? `, then ${esc(t[1].g.name)}` : ""}.`;
+      $("ans-p1").innerHTML = `For ${esc(names.join(" + "))}, ${esc(t[0].g.name)} is a <strong>${(t[0].s * 100).toFixed(0)}%</strong> match${t[1] ? `, followed by ${t.slice(1, 3).map((x) => `${esc(x.g.name)} (${(x.s * 100).toFixed(0)}%)`).join(" and ")}` : ""}. With the quality weight at ${w}%, all eight suggestions have a Bayesian rating of at least ${Math.min(...t.map((x) => x.g.bay)).toFixed(1)}, so you are not being sent to a bargain-bin clone.`;
+      $("ans-p2").innerHTML = `<strong>What would change this answer:</strong> setting the quality weight to 0% (pure look-alikes), a third favourite, or the filters under "More knobs". The compressed taste vectors keep only ${(D.vec_overlap * 100).toFixed(0)}% of the exact neighbours, so treat ranks 5 to 8 as a shortlist rather than a verdict.`;
+    }
+    function drawBlend() {
+      const { picks, res } = B; if (!res || !res.top.length) return;
+      clr("c-blend");
+      const c = DS.colors(), top = res.top;
+      $("c-blend").style.height = Math.max(380, 90 + top.length * picks.length * 17) + "px";
+      Plotly.react("c-blend", picks.map((p, k) => ({ type: "bar", orientation: "h", name: p.name, x: top.map((x) => x.per[k] * 100), y: top.map((x) => x.g.name), marker: { color: DS.series(k) }, hovertemplate: "<b>%{y}</b><br>" + esc(p.name) + ": %{x:.0f}%<extra></extra>" })),
+        DS.layout({ barmode: "group", bargap: .3, xaxis: { title: "Cosine similarity to each favourite", ticksuffix: "%", rangemode: "tozero" }, yaxis: { autorange: "reversed", automargin: true }, margin: { l: 200, t: 30 }, legend: { orientation: "h", y: 1.1, traceorder: "normal" } }), DS.config);
+    }
+    function drawQS() {
+      const { picks, res } = B; if (!res || !res.top.length) return;
+      clr("c-qs");
+      const c = DS.colors(), cand = res.bySim.slice(0, 120), sel = new Set(res.top.map((x) => x.g.id)), hov = "<b>%{text}</b><br>%{x:.0f}% similar · Bayesian ★ %{y:.2f}<extra></extra>";
+      const rest = cand.filter((x) => !sel.has(x.g.id)), pk = res.top;
+      Plotly.react("c-qs", [
+        { type: "scatter", mode: "markers", name: "Other close games", x: rest.map((x) => x.s * 100), y: rest.map((x) => x.g.bay), text: rest.map((x) => x.g.name), marker: { size: 9, color: c.text2, opacity: .45 }, hovertemplate: hov },
+        { type: "scatter", mode: "markers", name: "Your top 8", x: pk.map((x) => x.s * 100), y: pk.map((x) => x.g.bay), text: pk.map((x) => x.g.name), marker: { size: 13, color: DS.series(1), line: { color: c.surface, width: 1.5 } }, hovertemplate: hov },
+      ], DS.layout({ xaxis: { title: "Similarity to your blend", ticksuffix: "%" }, yaxis: { title: "Bayesian-average rating" }, legend: { orientation: "h", y: 1.12 }, margin: { t: 34 } }), DS.config);
+    }
+    DS.onRender(() => { drawBlend(); drawQS(); }, "bg-blend");
+
+    // ---------- single game ----------
+    let cur = find("Pandemic") || GAMES[0], S = [];
+    const pk1 = combo($("pick"), () => { if (pk1.game) { cur = pk1.game; renderSingle(); } });
+    pk1.set(cur);
+    $("rand").addEventListener("click", () => { cur = GAMES[Math.floor(Math.random() * Math.min(ng, 1500))]; pk1.set(cur); renderSingle(); });
+    const r7 = DS.rng(7); const sampleIdx = GAMES.map((g) => g.id).sort(() => r7() - .5).slice(0, 1500);
+    function renderSingle() {
+      const res = rank([cur], +$("qw").value / 100); S = res.top;
+      DS.countUp("k-r", cur.avg, (v) => v.toFixed(2)); $("k-rn").textContent = `${DS.fmt.num(cur.nr)} ratings · ${cur.year}`;
+      if (cur.rank) DS.countUp("k-rank", cur.rank, (v) => "#" + DS.fmt.num(v)); else { $("k-rank").textContent = "n/a"; $("k-rank").dataset.v = 0; }
       const better = GAMES.filter((g) => g.avg > cur.avg).length;
-      document.getElementById("k-rankn").textContent = `#${better + 1} of ${DS.fmt.num(ng)} by raw rating in this index`;
-      const avgs = recs.length ? recs.reduce((a, x) => a + x.s, 0) / recs.length : NaN;
-      if (recs.length) DS.countUp("k-sim", avgs, (v) => v.toFixed(0) + "%"); else document.getElementById("k-sim").textContent = "–";
-      document.getElementById("k-simn").textContent = `${recs.length} of 10 neighbours pass filters; index avg ${(D.mean_sim * 100).toFixed(0)}%`;
-      document.getElementById("t-recs").textContent = `If you like ${cur.name}, try…`;
-      const ctags = new Set(cur.tags.filter((t) => V[t].kind === "m"));
-      const ctagsAll = new Set(cur.tags);
-      document.getElementById("recs").innerHTML = recs.length ? recs.map((x, i) => {
-        const sh = x.g.tags.filter((t) => ctagsAll.has(t));
-        return `<div class="rec" data-i="${x.g.id}"><h3>${i + 1}. ${esc(x.g.name)}</h3><div class="meta">${x.g.year} · ★ ${x.g.avg.toFixed(2)} · ${x.g.minp === x.g.maxp ? x.g.minp : x.g.minp + "–" + x.g.maxp} players · ${x.g.time} min · ${x.g.age}+</div>
-          <div class="simbar"><i style="width:${x.s}%"></i></div><div class="meta">${x.s}% similar</div>
-          <div class="shared">${sh.length ? "Shared: " + sh.slice(0, 6).map((t) => `<span class="tag">${esc(V[t].name)}</span>`).join("") + (sh.length > 6 ? ` +${sh.length - 6}` : "") : "No shared tags (similar by size and era)"}</div></div>`;
-      }).join("") : `<p class="muted">No neighbours pass the current filters. Widen the players, playtime or year range.</p>`;
-      document.querySelectorAll(".rec").forEach((el) => el.addEventListener("click", () => { cur = GAMES[+el.dataset.i]; pick.value = label(cur); update(); window.scrollTo({ top: 0, behavior: "smooth" }); }));
-      DS.table(document.getElementById("table-recs"), ["Game", "Year", "Rating", "Similarity", "Players", "Minutes"], recs.map((x) => [esc(x.g.name), x.g.year, x.g.avg.toFixed(2), x.s + "%", x.g.minp + "–" + x.g.maxp, x.g.time]));
-      document.getElementById("t-hist").textContent = `${cur.name} (${cur.avg.toFixed(2)}) vs the ${DS.fmt.num(ng)} indexed games`;
+      $("k-rankn").textContent = `#${better + 1} of ${DS.fmt.num(ng)} by raw rating in this index`;
+      if (S.length) DS.countUp("k-sim", S.reduce((a, x) => a + x.s, 0) / S.length * 100, (v) => v.toFixed(0) + "%"); else { $("k-sim").textContent = "–"; $("k-sim").dataset.v = 0; }
+      $("k-simn").textContent = `top ${S.length} after quality weighting; index-wide neighbour avg ${(D.mean_sim * 100).toFixed(0)}%`;
+      $("t-recs").textContent = `If you like ${cur.name}, try…`;
+      const cnt = tagCount([cur]);
+      $("recs").innerHTML = S.length ? S.map((x, i) => cardHTML(x, i, [cur], cnt, "click")).join("") : `<p class="muted" style="grid-column:1/-1">No game passes the current filters. Widen the players, playtime or year range.</p>`;
+      $("recs").querySelectorAll(".rec").forEach((el) => el.addEventListener("click", () => { cur = GAMES[+el.dataset.i]; pk1.set(cur); renderSingle(); }));
+      DS.table($("table-recs"), ["Game", "Year", "Rating", "Similarity", "Players", "Minutes"], S.map((x) => [esc(x.g.name), x.g.year, x.g.avg.toFixed(2), (x.s * 100).toFixed(0) + "%", x.g.minp + "–" + x.g.maxp, x.g.time]));
+      $("t-hist").textContent = `${cur.name} (${cur.avg.toFixed(2)}) vs the ${DS.fmt.num(ng)} indexed games`;
       DS.rerender();
     }
-
     DS.onRender(() => {
       const c = DS.colors();
-      // scatter
-      const S = sampleIdx.map((i) => GAMES[i]);
+      const SM = sampleIdx.map((i) => GAMES[i]);
       const hov = "<b>%{text}</b><br>%{x} · ★ %{y:.2f}<extra></extra>";
       Plotly.react("c-sc", [
-        { type: "scatter", mode: "markers", name: "Other games (sample)", x: S.map((g) => g.year), y: S.map((g) => g.avg), text: S.map((g) => g.name), marker: { size: 8, color: c.text2, opacity: .35 }, hovertemplate: hov },
-        { type: "scatter", mode: "markers", name: "Recommendations", x: recs.map((x) => x.g.year), y: recs.map((x) => x.g.avg), text: recs.map((x) => x.g.name), marker: { size: 12, color: DS.series(1), line: { color: c.surface, width: 1.5 } }, hovertemplate: hov },
+        { type: "scatter", mode: "markers", name: "Other games (sample)", x: SM.map((g) => g.year), y: SM.map((g) => g.avg), text: SM.map((g) => g.name), marker: { size: 8, color: c.text2, opacity: .35 }, hovertemplate: hov },
         { type: "scatter", mode: "markers", name: "Picked game", x: [cur.year], y: [cur.avg], text: [cur.name], marker: { size: 16, color: DS.series(0), symbol: "diamond", line: { color: c.surface, width: 1.5 } }, hovertemplate: hov },
-      ], DS.layout({ xaxis: { title: "Year published", range: [1950, 2024] }, yaxis: { title: "Average BGG rating" }, legend: { y: 1.1 } }), DS.config);
-      document.getElementById("t-sc").textContent = `${cur.name} and its recommendations vs the field`;
-
-      // mechanics
+        { type: "scatter", mode: "markers", name: "Recommendations", x: S.map((x) => x.g.year), y: S.map((x) => x.g.avg), text: S.map((x) => x.g.name), marker: { size: 12, color: DS.series(1), line: { color: c.surface, width: 1.5 } }, hovertemplate: hov },
+      ], DS.layout({ xaxis: { title: "Year published", range: [1950, 2024] }, yaxis: { title: "Average BGG rating" }, legend: { orientation: "h", y: 1.1 } }), DS.config);
+      $("t-sc").textContent = `${cur.name} and its recommendations vs the field`;
       const mech = V.filter((v) => v.kind === "m" && v.n >= 30).sort((a, b) => b.mean - a.mean).slice(0, 15).reverse();
       const mine = new Set(cur.tags.map((t) => V[t].name));
-      const gm = GAMES.reduce((a, g) => a + g.avg, 0) / GAMES.length;
       Plotly.react("c-mech", [
         { type: "scatter", mode: "markers", x: mech.map((v) => v.mean), y: mech.map((v) => v.name), customdata: mech.map((v) => v.n),
-          error_x: { type: "data", symmetric: false, array: mech.map(() => 0), arrayminus: mech.map((v) => v.mean - gm), color: c.text2, thickness: 1.5, width: 0 },
+          error_x: { type: "data", symmetric: false, array: mech.map(() => 0), arrayminus: mech.map((v) => v.mean - MEAN), color: c.text2, thickness: 1.5, width: 0 },
           marker: { size: 11, color: mech.map((v) => mine.has(v.name) ? c.accent : c.seq[2]) }, hovertemplate: "<b>%{y}</b><br>mean rating %{x:.2f} (%{customdata} games)<extra></extra>" }],
-        DS.layout({ xaxis: { title: "Mean BGG rating (axis does not start at zero)", range: [gm - .15, Math.max(...mech.map((v) => v.mean)) + .15] }, margin: { l: 190, t: 30 }, showlegend: false,
-          shapes: [{ type: "line", xref: "x", yref: "paper", x0: gm, x1: gm, y0: 0, y1: 1, line: { color: c.text2, width: 2, dash: "dash" } }],
-          annotations: [{ x: 1, xref: "paper", y: 1.02, yref: "paper", xanchor: "right", yanchor: "bottom", showarrow: false, text: "dashed = all-game mean " + gm.toFixed(2) + " · highlighted = used by picked game", font: { color: c.text2, size: 11 } }] }), DS.config);
-      DS.table(document.getElementById("table-mech"), ["Mechanic", "Games", "Mean rating"], mech.slice().reverse().map((v) => [esc(v.name), v.n, v.mean.toFixed(2)]));
-
-      // histogram
+        DS.layout({ xaxis: { title: "Mean BGG rating (axis does not start at zero)", range: [MEAN - .15, Math.max(...mech.map((v) => v.mean)) + .15] }, margin: { l: 190, t: 30 }, showlegend: false,
+          shapes: [{ type: "line", xref: "x", yref: "paper", x0: MEAN, x1: MEAN, y0: 0, y1: 1, line: { color: c.text2, width: 2, dash: "dash" } }],
+          annotations: [{ x: 1, xref: "paper", y: 1.02, yref: "paper", xanchor: "right", yanchor: "bottom", showarrow: false, text: "dashed = all-game mean " + MEAN.toFixed(2) + " · highlighted = used by picked game", font: { color: c.text2, size: 11 } }] }), DS.config);
       Plotly.react("c-hist", [{ type: "histogram", x: GAMES.map((g) => g.avg), xbins: { start: 3.5, end: 9, size: .25 }, marker: { color: c.seq[1] }, hovertemplate: "rating %{x}<br>%{y} games<extra></extra>" }],
         DS.layout({ xaxis: { title: "Average rating" }, yaxis: { title: "Games" }, showlegend: false, margin: { t: 26 },
           shapes: [{ type: "line", xref: "x", yref: "paper", x0: cur.avg, x1: cur.avg, y0: 0, y1: 1, line: { color: c.accent, width: 3 } }],
           annotations: [{ x: cur.avg, xref: "x", y: 1, yref: "paper", yanchor: "bottom", showarrow: false, text: cur.name, font: { color: c.accent } }] }), DS.config);
-
-      // importance
-      const im = D.importance.slice().reverse();
+    }, "bg-deeper");
+    DS.onRender(() => {
+      const c = DS.colors(), im = D.importance.slice().reverse();
       Plotly.react("c-imp", [{ type: "bar", orientation: "h", x: im.map((d) => d.imp), y: im.map((d) => d.name), error_x: { type: "data", array: im.map((d) => d.sd), color: c.text2, thickness: 1.5 },
         marker: { color: im.map((d) => d.ridge >= 0 ? c.seq[2] : DS.series(1)) }, customdata: im.map((d) => d.ridge), hovertemplate: "<b>%{y}</b><br>R² drop %{x:.3f}<br>ridge coef (std) %{customdata:+.2f}<extra></extra>" }],
-        DS.layout({ xaxis: { title: "Permutation importance (R² drop)" }, margin: { l: 220, t: 30 }, showlegend: false,
-          annotations: [{ x: 1, xref: "paper", y: 1.02, yref: "paper", xanchor: "right", yanchor: "bottom", showarrow: false, text: "blue = raises rating, orange = lowers it (ridge sign)", font: { color: c.text2, size: 11 } }] }), DS.config);
-    });
+        DS.layout({ xaxis: { title: "Permutation importance (R² drop)" }, yaxis: { automargin: true }, margin: { l: 150, t: 30 }, showlegend: false,
+          annotations: [{ x: 1, xref: "paper", y: 1.02, yref: "paper", xanchor: "right", yanchor: "bottom", showarrow: false, text: "blue = ridge says raises rating · orange = lowers it", font: { color: c.text2, size: 11 } }] }), DS.config);
+    }, "bg-imp");
 
-    // ---------- blend of 2-3 favourites ----------
-    const VEC = D.vec.map((r) => r.map((v) => v / 100)), KD = D.vec_dim;
-    const REL = GAMES.map(() => new Set());
-    D.exp.forEach(([i, l]) => l.forEach((j) => { REL[i].add(j); REL[j].add(i); }));
-    const bp = [0, 1, 2].map((k) => document.getElementById("bp" + k));
-    const defaults = ["Pandemic (2008)", "Terraforming Mars (2016)", ""];
-    bp.forEach((el, k) => { el.value = byLabel.has(defaults[k]) ? defaults[k] : ""; el.addEventListener("input", () => renderBlend()); });
-    document.getElementById("bx").addEventListener("change", () => renderBlend());
-    const baseName = (n) => n.toLowerCase().split(/[:\u2013(]| - /)[0].trim();
-    let blendRecs = [], blendPicks = [];
-    function renderBlend() {
-      blendPicks = bp.map((el) => byLabel.get(el.value)).filter(Boolean).filter((g, i, a) => a.indexOf(g) === i);
-      const box = document.getElementById("blend-recs");
-      if (blendPicks.length < 2) { blendRecs = []; box.innerHTML = `<p class="muted">Pick at least two different games above.</p>`; document.getElementById("t-blend").textContent = "Games like these"; document.getElementById("ins4").innerHTML = ""; document.getElementById("c-blend").innerHTML = ""; document.getElementById("k-bm").textContent = "–"; document.getElementById("k-bmn").textContent = "pick two games"; return; }
-      const m = new Array(KD).fill(0); blendPicks.forEach((g) => VEC[g.id].forEach((v, d) => m[d] += v));
-      const nm = Math.hypot(...m) || 1; for (let d = 0; d < KD; d++) m[d] /= nm;
-      const dot = (a, b) => { let s = 0; for (let d = 0; d < KD; d++) s += a[d] * b[d]; return s; };
-      const ex = new Set(blendPicks.map((g) => g.id)); const hide = document.getElementById("bx").checked; let nHidden = 0;
-      const bases = blendPicks.map((g) => baseName(g.name));
-      const sc = [];
-      for (let i = 0; i < ng; i++) {
-        if (ex.has(i)) continue;
-        if (hide && (blendPicks.some((g) => REL[g.id].has(i)) || bases.some((b) => b.length > 3 && baseName(GAMES[i].name) === b))) { nHidden++; continue; }
-        if (!filt(GAMES[i])) continue;
-        sc.push([i, dot(m, VEC[i])]);
-      }
-      sc.sort((a, b) => b[1] - a[1]);
-      blendRecs = sc.slice(0, 9).map(([i, s]) => ({ g: GAMES[i], s, per: blendPicks.map((p) => dot(VEC[p.id], VEC[i])) }));
-      const cnt = new Map(); blendPicks.forEach((p) => p.tags.forEach((t) => cnt.set(t, (cnt.get(t) || 0) + 1)));
-      const np = blendPicks.length;
-      if (blendRecs[0]) { DS.countUp("k-bm", blendRecs[0].s * 100, (v) => v.toFixed(0) + "%"); document.getElementById("k-bmn").innerHTML = `<strong>${esc(blendRecs[0].g.name)}</strong><br>${blendRecs[0].g.year} · ★ ${blendRecs[0].g.avg.toFixed(2)}`; }
-      document.getElementById("t-blend").textContent = `Blend of ${blendPicks.map((g) => g.name).join(" + ")}: ${blendRecs[0] ? blendRecs[0].g.name : "no match"} fits best`;
-      box.innerHTML = blendRecs.map((x, r) => {
-        const sh = x.g.tags.filter((t) => cnt.has(t)).sort((a, b) => cnt.get(b) - cnt.get(a));
-        return `<div class="rec static"><h3>${r + 1}. ${esc(x.g.name)}</h3><div class="meta">${x.g.year} · ★ ${x.g.avg.toFixed(2)} · ${x.g.minp === x.g.maxp ? x.g.minp : x.g.minp + "–" + x.g.maxp} players · ${x.g.time} min</div>
-          <div class="simbar"><i style="width:${Math.max(0, x.s * 100)}%"></i></div><div class="meta">${(x.s * 100).toFixed(0)}% match to the blend</div>
-          <div class="per">${blendPicks.map((p, k) => `${esc(p.name)} ${(x.per[k] * 100).toFixed(0)}%`).join(" · ")}</div>
-          <div class="shared">${sh.length ? "Shared: " + sh.slice(0, 7).map((t) => `<span class="tag${cnt.get(t) === np ? " all" : ""}" title="in ${cnt.get(t)} of ${np} picks">${esc(V[t].name)}</span>`).join("") + (sh.length > 7 ? ` +${sh.length - 7}` : "") : "No shared tags (close by size and era)"}</div></div>`;
-      }).join("") + (nHidden ? `<p class="muted" style="grid-column:1/-1">${nHidden} editions, spin-offs or variants of your picks were hidden.</p>` : "");
-      const allT = [...cnt].filter(([, c]) => c === np).map(([t]) => V[t].name);
-      document.getElementById("ins4").innerHTML = `<b>What the picks have in common.</b> ${allT.length ? `Tags shared by all ${np} favourites: ${allT.slice(0, 8).map(esc).join(", ")}${allT.length > 8 ? "…" : ""} (bold in the cards).` : `No mechanic or category is shared by all ${np} favourites, so the blend leans on weight, playtime and era.`} The top pick sits ${blendRecs[0] ? (blendRecs[0].s * 100).toFixed(0) + "% " : ""}close to the average of the picks, but the picks themselves may be only ${(dot(VEC[blendPicks[0].id], VEC[blendPicks[1].id]) * 100).toFixed(0)}% similar to each other, so a blend can land on games that neither pick resembles on its own.`;
-      DS.table(document.getElementById("table-blend"), ["#", "Game", "Year", "Rating", "Match to blend", ...blendPicks.map((p) => "vs " + esc(p.name))], blendRecs.map((x, r) => [r + 1, esc(x.g.name), x.g.year, x.g.avg.toFixed(2), (x.s * 100).toFixed(0) + "%", ...x.per.map((v) => (v * 100).toFixed(0) + "%")]));
-      drawBlend();
-    }
-    function drawBlend() {
-      if (!blendRecs.length) return; const c = DS.colors(), rv = blendRecs.slice().reverse();
-      document.getElementById("c-blend").style.height = Math.max(440, 90 + rv.length * blendPicks.length * 16) + "px";
-      Plotly.react("c-blend", blendPicks.map((p, k) => ({ type: "bar", orientation: "h", name: "Similarity to " + p.name, x: rv.map((x) => x.per[k] * 100), y: rv.map((x) => x.g.name), marker: { color: DS.series(k) }, hovertemplate: "<b>%{y}</b><br>" + esc(p.name) + ": %{x:.0f}%<extra></extra>" })),
-        DS.layout({ barmode: "group", bargap: .3, xaxis: { title: "Cosine similarity to each favourite (%)" }, margin: { l: 220, t: 30 }, legend: { y: 1.08 } }), DS.config);
-    }
-    DS.onRender(drawBlend);
-    // Delight: slot-machine roll of two favourites from the 1,500 most-rated games
-    const dice = document.getElementById("dice"), blendBox = document.getElementById("blend");
+    function refresh() { renderBlend(); renderSingle(); }
+
+    // Surprise me: slot-machine roll of two favourites from the 1,500 most-rated games
+    const dice = $("dice"), blendBox = $("blend");
     dice.addEventListener("click", () => {
       const pool = GAMES.slice(0, Math.min(ng, 1500));
       const pickTwo = () => { const a = pool[Math.floor(Math.random() * pool.length)]; let b; do { b = pool[Math.floor(Math.random() * pool.length)]; } while (b === a); return [a, b]; };
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const set = ([a, b], last) => { bp[0].value = label(a); bp[1].value = label(b); bp[2].value = ""; if (last) renderBlend(); };
+      const set = ([a, b], last) => { bp[0].set(a); bp[1].set(b); bp[2].set(null); if (last) refresh(); };
       if (reduce) { set(pickTwo(), true); return; }
       dice.classList.remove("rolling"); void dice.offsetWidth; dice.classList.add("rolling");
       let n = 0; blendBox.classList.add("shuffling");
       const t = setInterval(() => { const last = ++n >= 6; set(pickTwo(), last); if (last) { clearInterval(t); blendBox.classList.remove("shuffling"); } }, 80);
     });
-    renderBlend();
-    DS.table(document.getElementById("table-imp"), ["Feature", "Importance", "Ridge coef (std)"], D.importance.map((d) => [esc(d.name), d.imp.toFixed(3), d.ridge.toFixed(2)]));
 
+    // static text
+    $("m-k").textContent = D.vec_dim; $("m-var").textContent = (D.vec_var * 100).toFixed(0) + "%"; $("m-ov").textContent = (D.vec_overlap * 100).toFixed(0) + "%";
+    $("m-raw").textContent = DS.fmt.num(D.n_raw); $("m-n").textContent = DS.fmt.num(ng); $("m-mean").textContent = MEAN.toFixed(2);
+    $("cv").textContent = `boosting ${D.cv.gboost.toFixed(2)}, ridge ${D.cv.ridge.toFixed(2)}`;
+    DS.table($("table-imp"), ["Feature", "Importance", "Ridge coef (std)"], D.importance.map((d) => [esc(d.name), d.imp.toFixed(3), d.ridge.toFixed(2)]));
     const top = D.importance;
-    document.getElementById("ins1").innerHTML = `<b>Era matters most.</b> ${top[0].name} is the top feature (R² drop ${top[0].imp.toFixed(2)}): newer games rate higher, partly because only well-regarded old games survive in the data.`;
-    document.getElementById("ins2").innerHTML = `<b>Complexity pays.</b> ${top[1].name} and ${top[2].name.toLowerCase()} are next; heavier, longer, mechanically richer games earn better ratings.`;
-    document.getElementById("ins3").innerHTML = `<b>Neighbours are close.</b> The average top-10 similarity is ${(D.mean_sim*100).toFixed(0)}%, and many top neighbours are expansions and reprints of the same game.`;
-    update();
-  }).catch((e) => { document.getElementById("lede").textContent = "Failed to load data: " + e.message; console.error(e); });
+    $("ins1").innerHTML = `<b>Era matters most.</b> ${esc(top[0].name)} is the top feature (R² drop ${top[0].imp.toFixed(2)}): newer games rate higher, despite survivorship bias (only well-regarded old games reach 500 ratings), which should flatter old games instead.`;
+    $("ins2").innerHTML = `<b>Complexity pays.</b> ${esc(top[1].name)} and ${esc(top[2].name.toLowerCase())} are next; heavier, longer, mechanically richer games earn better ratings.`;
+    $("ins3").innerHTML = `<b>Neighbours are close.</b> The average top-10 similarity is ${(D.mean_sim * 100).toFixed(0)}%, and many top neighbours are expansions and reprints of the same game.`;
+    refresh();
+    document.querySelectorAll("details.deeper").forEach((d) => d.addEventListener("toggle", () => { if (d.open) d.querySelectorAll(".js-plotly-plot").forEach((g) => Plotly.Plots.resize(g)); }));
+  }).catch((e) => { $("lede").textContent = "Failed to load data: " + e.message; console.error(e); });
   </script>
 </body>
 </html>

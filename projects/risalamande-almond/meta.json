@@ -1,6 +1,6 @@
 {
   "slug": "risalamande-almond",
-  "title": "Risalamande: Hunt the Almond",
+  "title": "Can you cheat your way to the almond?",
   "category": "Danish Christmas",
   "tagline": "Where in the queue, how big a spoon, which scooping strategy: who really wins the mandelgave?",
   "tags": [
@@ -9,7 +9,22 @@
     "game theory",
     "Danish Christmas"
   ],
+  "keywords": [
+    "risalamande",
+    "mandelgave",
+    "almond",
+    "mandel",
+    "julefrokost",
+    "jul",
+    "juleaften",
+    "ris à l'amande",
+    "Christmas dessert",
+    "probability",
+    "Monte Carlo",
+    "game theory",
+    "simulation"
+  ],
   "data": "mixed",
-  "order": 6,
-  "oneliner": "There is one almond in the risalamande. I simulated who gets it, and how to cheat."
+  "order": 1,
+  "oneliner": "Only by eating more: I simulated who gets the almond in the risalamande, and which tricks actually work."
 }

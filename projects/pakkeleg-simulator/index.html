@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pakkeleg Simulator · Infinite Data Science</title>
+  <title>If every roll is fair, why does someone go home empty-handed? · Infinite Data Science</title>
   <link rel="stylesheet" href="../../assets/theme.css">
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
@@ -25,12 +25,21 @@
     :root[data-theme="dark"] body[data-cat] { --cat-soft: #2a2622; }
     @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body[data-cat] { --cat-soft: #2a2622; } }
     @media (max-width: 860px) { .toy-grid { grid-template-columns: minmax(0,1fr); } .toy-side { order: -1; } .toy-side .kpi.hero-kpi .value { font-size: 2.6rem; } .toy { padding: 22px 16px; } }
+    .verdict { margin: 14px 0 0; padding: 10px 14px; border-left: 3px solid var(--cat); background: var(--cat-soft); border-radius: 0 10px 10px 0; font-size: .98rem; }
+    details.deeper { margin-top: 14px; }
+    details.deeper > summary { cursor: pointer; list-style: none; font-family: var(--display); font-size: 1.15rem; padding: 4px 0; }
+    details.deeper > summary::-webkit-details-marker { display: none; }
+    details.deeper > summary::before { content: "+ "; color: var(--cat); font-family: var(--mono); }
+    details.deeper[open] > summary::before { content: "\2212 "; }
+    details.deeper > summary .small { display: block; font-size: .85rem; margin-top: 2px; }
+    [hidden] { display: none !important; }
+    .empty-msg { padding: 28px 12px; text-align: center; color: var(--text-secondary); font-size: .95rem; }
   </style>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="../../">Infinite Data Science</a>
-    <span class="crumb">/ Danish Christmas / Pakkeleg Simulator</span>
+    <span class="crumb">/ Danish Christmas / Why does someone go home empty-handed?</span>
     <span class="spacer"></span>
     <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/pakkeleg-simulator">Code</a>
     <button id="theme-toggle" title="Toggle dark mode">◐</button>
@@ -38,8 +47,9 @@
   <main class="page">
     <section class="hero">
       <div class="kicker">Danish Christmas · <span class="badge sim">Simulated</span></div>
-      <h1>Who goes home <em>empty-handed</em> at the gift game?</h1>
-      <p class="lede">Pakkeleg, but every player is a robot with a stealing strategy. Every roll is perfectly fair, yet about <strong id="lede-zero">1 in 5</strong> players still ends with nothing.</p>
+      <h1>If every roll is fair, why does someone go home <em>empty-handed</em>?</h1>
+      <p class="question">Pakkeleg looks like pure luck, so an empty lap at the end feels like a rule was broken. It was not: the timed stealing round is what leaves people with nothing.</p>
+      <p class="lede">Every roll is perfectly fair, yet in the toy below <strong id="lede-zero">–</strong> of players still end the game with nothing (5 players, 10 gifts, 8 minutes of stealing from random holders). Every number here is a simulation, not a survey.</p>
     </section>
 
     <section class="toy">
@@ -60,6 +70,7 @@
           <div class="small muted">Gifts held by each player after every roll; the top three finishers are coloured. Dashed line = the pile runs out and the stealing begins. Drag the slider or press play.</div>
         </div>
       </div>
+      <div class="verdict" id="verdict" aria-live="polite"></div>
       <details class="more-knobs"><summary>More knobs</summary><div class="controls">
       <div class="control"><label for="gifts">Gifts in the middle</label><input type="range" id="gifts" min="3" max="30" value="10"><span class="val" id="gifts-val"></span></div>
       <div class="control"><label for="minutes">Phase 2 (minutes)</label><input type="range" id="minutes" min="0" max="20" value="8"><span class="val" id="minutes-val"></span></div>
@@ -68,19 +79,18 @@
       </div></details>
     </section>
 
-    <div class="section-label">What the data says</div>
+    <div class="section-label">What the model says</div>
     <div class="grid cols-3">
       <div class="kpi"><div class="label">Expected phase 1</div><div class="value" id="kpi-p1">–</div><div class="note" id="kpi-p1-n"></div></div>
       <div class="kpi"><div class="label">Expected max gifts</div><div class="value" id="kpi-max">–</div><div class="note" id="kpi-max-n"></div></div>
       <div class="kpi"><div class="label">Gini of final gifts</div><div class="value" id="kpi-gini">–</div><div class="note">0 = equal, 1 = one player has all</div></div>
     </div>
-
     <div class="grid cols-2" style="margin-top:18px">
-      <div class="card">
-        <h2 id="t1">Game length</h2>
-        <div class="sub">Histogram of total game length (phase 1 + timed phase 2) in minutes; hover for rolls.</div>
-        <div id="chart1" class="chart"></div>
-        <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
+      <div class="card span-2">
+        <h2 id="t4">Stealing time vs empty hands</h2>
+        <div class="sub">P(a player ends with zero gifts) vs length of phase 2 in minutes, same games as above. Marker = your setting.</div>
+        <div id="chart4" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table4"></div></details>
       </div>
       <div class="card">
         <h2 id="t2">Final gifts</h2>
@@ -89,39 +99,43 @@
         <details class="table-view"><summary>Show data table</summary><div id="table2"></div></details>
       </div>
       <div class="card">
-        <h2 id="t4">Stealing time vs empty hands</h2>
-        <div class="sub">P(a player ends with zero gifts) vs length of phase 2 in minutes, same games as above. Marker = your setting.</div>
-        <div id="chart4" class="chart"></div>
-        <details class="table-view"><summary>Show data table</summary><div id="table4"></div></details>
-      </div>
-      <div class="card">
         <h2 id="t5">Seat position</h2>
         <div class="sub">Average final gifts by seat minus the fair share (gifts / players), with 95% Monte Carlo error bars; zero = perfectly fair. Seat 1 rolls first.</div>
         <div id="chart5" class="chart"></div>
         <details class="table-view"><summary>Show data table</summary><div id="table5"></div></details>
       </div>
     </div>
+    <div class="insight card" style="margin-top:16px"><strong>Phase 2 decides the winners.</strong> With random victims, plundering <em>raises</em> the share of empty-handed players (a player holding one gift is one theft from zero, and thieves are as likely to be rich as poor). Switch the thieves to "the richest holder" and inequality collapses instead.</div>
+    <div class="insight card" style="margin-top:12px"><strong>Seat position is a rounding error</strong> in phase 1 (the first seats have a slight head start) and vanishes in phase 2. Blame the dice, not the seating plan.</div>
 
+    <section class="answer" id="answer">
+      <div class="q">So, why does someone go home empty-handed?</div>
+      <h2 id="ans-h">–</h2>
+      <p id="ans-p1"></p>
+      <p id="ans-p2"></p>
+    </section>
     <div class="section-label">Going deeper</div>
+    <details class="card deeper">
+      <summary>The thieves' tournament: who should you steal from?<span class="small muted">Five victim-choice policies play each other; reference run from Python, re-runnable in the browser.</span></summary>
     <section id="tourney">
-      <h2 style="margin:0 0 6px">The thieves' tournament: who should you steal from? <span class="badge sim">Simulated</span></h2>
+      <h3 style="margin:14px 0 6px">The thieves' tournament: who should you steal from?</h3>
       <p class="muted" style="margin:0 0 12px">Five victim-choice policies (richest, random, poorest, revenge, neighbour) play against each other at mixed tables. Reference run from Python (30,000 games per cell, 5 players, 10 gifts, 8 minutes at 10 s per roll, six variant); press the button to re-run it in your browser with the controls above.</p>
       <div class="replay-bar"><button id="trun">Re-run in browser with current controls (1,500 games per cell)</button><label class="muted" for="tmetric">Heatmap shows</label><select id="tmetric"><option value="mean">Mean gifts of the row player</option><option value="pz">P(row player ends with zero)</option></select><span class="val" id="tstatus" style="font-family:var(--mono)"></span></div>
       <div class="grid cols-2" style="margin-top:12px">
         <div class="card span-2">
-          <h2 id="tt1">Payoff matrix</h2>
+          <h3 id="tt1">Payoff matrix</h3>
           <div class="sub" id="tsub1">Rows: the policy one player uses. Columns: the policy the other players all use. Cell = row player's mean final gifts (fair share in the diagonal). Blue = better than fair for the row player (red = worse). A star marks the best response to each column.</div>
           <div id="tc1" class="chart tall"></div>
           <details class="table-view"><summary>Show data table</summary><div id="ttable1"></div></details>
         </div>
         <div class="card">
-          <h2 id="tt2">Inequality when everyone plays the same policy</h2>
+          <h3 id="tt2">Inequality when everyone plays the same policy</h3>
           <div class="sub">Gini of final gifts at a table where all players use the policy (0 = equal). Each policy keeps its colour.</div>
           <div id="tc2" class="chart short"></div>
           <details class="table-view"><summary>Show data table</summary><div id="ttable2"></div></details>
         </div>
         <div class="card">
-          <h2 id="tt3">Empty hands when everyone plays the same policy</h2>
+          <h3 id="tt3">Empty hands when everyone plays the same policy</h3>
           <div class="sub">Share of players ending with zero gifts at an all-same table.</div>
           <div id="tc3" class="chart short"></div>
           <details class="table-view"><summary>Show data table</summary><div id="ttable3"></div></details>
@@ -129,10 +143,15 @@
       </div>
       <div class="insight card" style="margin-top:16px" id="tins"></div>
     </section>
-
-    <div class="insight card" style="margin-top:16px"><strong>Phase 1 is boringly predictable.</strong> Taking a gift is geometric: expected rolls = gifts x 6 (exactly 36/7 per gift with double dice). The Markov check in the KPI note matches the simulation.</div>
-    <div class="insight card" style="margin-top:12px"><strong>Phase 2 decides the winners.</strong> With random victims, plundering <em>raises</em> the share of empty-handed players (a player holding one gift is one theft from zero, and thieves are as likely to be rich as poor). Switch the thieves to "the richest holder" and inequality collapses instead.</div>
-    <div class="insight card" style="margin-top:12px"><strong>Seat position is a rounding error</strong> in phase 1 (the first seats have a slight head start) and vanishes in phase 2. Blame the dice, not the seating plan.</div>
+    </details>
+    <details class="card deeper">
+      <summary>How long does a game last?<span class="small muted">Histogram of total game length, and why the first phase is predictable.</span></summary>
+        <h3 id="t1" style="margin-top:14px">Game length</h3>
+        <div class="sub">Histogram of total game length (phase 1 + timed phase 2) in minutes; hover for rolls.</div>
+        <div id="chart1" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
+      <p class="small muted" style="margin-top:8px"><strong>Phase 1 is boringly predictable.</strong> Taking a gift is geometric: expected rolls = gifts x 6 (exactly 36/7 per gift with double dice). The Markov check in the KPI note matches the simulation.</p>
+    </details>
 
     <div class="section-label">How it works</div>
     <section class="card method" style="margin-top:0">
@@ -192,6 +211,24 @@
     }
     const NG = 3000;
     let replay = null, replayIdx = 0, timer = null, RP = null;
+    const MAIN = {};
+    function renderMain() {
+      if (!MAIN.P) return;
+      const { P, n, G, bmin, bx, bins, kk, share, zx, zy, seatDev, seatSE, seatAvg } = MAIN, NGm = NG;
+        const c = DS.colors();
+      Plotly.react("chart1", [{ x: bmin, y: bins.map((b) => b / NGm), type: "bar", marker: { color: DS.series(0) }, customdata: bx, hovertemplate: "%{x:.1f} min (%{customdata:.0f} rolls): %{y:.1%} of games<extra></extra>", name: "Games" }],
+        DS.layout({ xaxis: { title: "Total game length (minutes)" }, yaxis: { title: "Share of games", tickformat: ".0%" }, showlegend: false, bargap: 0.1 }), DS.config);
+      Plotly.react("chart2", [{ x: kk, y: share, type: "bar", marker: { color: kk.map((k) => k === 0 ? DS.series(7) : DS.series(0)) }, hovertemplate: "%{x} gifts: %{y:.1%} of players<extra></extra>", name: "Players" }],
+        DS.layout({ xaxis: { title: "Gifts at the end", dtick: 1 }, yaxis: { title: "Share of players", tickformat: ".0%" }, showlegend: false,
+          shapes: [{ type: "line", yref: "paper", y0: 0, y1: 1, x0: G / n, x1: G / n, line: { dash: "dash", color: c.text2, width: 2 } }], annotations: [{ x: G / n, y: 1, yref: "paper", text: "fair share " + (G / n).toFixed(1), showarrow: false, xanchor: "left", yanchor: "top", xshift: 4, font: { color: c.text2 } }] }), DS.config);
+      Plotly.react("chart4", [{ x: zx, y: zy, mode: "lines+markers", line: { width: 2, color: DS.series(1) }, marker: { size: 8 }, name: "P(zero)", hovertemplate: "%{x} min: %{y:.1%}<extra></extra>" },
+        { x: [Math.min(P.minutes, 20)], y: [zy[Math.min(P.minutes, 20)]], mode: "markers", marker: { size: 14, color: DS.series(0), line: { color: c.surface, width: 2 } }, name: "Your setting", hovertemplate: "%{x} min: %{y:.1%}<extra>Your setting</extra>" }],
+        DS.layout({ xaxis: { title: "Phase 2 length (minutes)" }, yaxis: { title: "P(player ends with zero)", tickformat: ".0%", rangemode: "tozero" } }), DS.config);
+      Plotly.react("chart5", [{ x: seatDev.map((_, i) => i + 1), y: seatDev, type: "bar", marker: { color: DS.series(2) }, error_y: { type: "data", array: seatSE, color: c.text2, thickness: 1.5, width: 4 }, customdata: seatAvg.map((a, i) => [a, seatSE[i]]), hovertemplate: "Seat %{x}: %{y:+.3f} gifts vs fair share (mean %{customdata[0]:.2f}, 95% CI +/-%{customdata[1]:.3f})<extra></extra>", name: "Mean gifts minus fair share" }],
+        DS.layout({ xaxis: { title: "Seat (1 rolls first)", dtick: 1 }, yaxis: { title: "Mean final gifts minus fair share", zeroline: true, zerolinewidth: 2 }, showlegend: false }), DS.config);
+    }
+    DS.onRender(renderMain, "pak-main");
+    let ledeDone = false, ANS = {};
     function update() {
       const P = params(), n = P.players, G = P.gifts, r = DS.rng(P.seed);
       const maxp2 = Math.max(P.p2, Math.round(20 * 60 / P.sec));
@@ -207,7 +244,7 @@
       const m1 = mean(p1s), pz = zeroPl / (NG * n);
       DS.countUp($("kpi-p1"), m1, (v) => v.toFixed(0) + " rolls");
       $("kpi-p1-n").textContent = "≈ " + (m1 * P.sec / 60).toFixed(1) + " min at " + P.sec + " s/roll; Markov exact " + markov(P.variant, G).toFixed(1);
-      DS.countUp($("kpi-zero"), pz, (v) => DS.fmt.pct(v)); $("lede-zero").textContent = "1 in " + Math.round(1 / pz);
+      DS.countUp($("kpi-zero"), pz, (v) => DS.fmt.pct(v)); if (!ledeDone) { ledeDone = true; $("lede-zero").textContent = DS.fmt.pct(pz, 1); }
       $("kpi-zero-n").textContent = "share of players holding nothing at the end (0% in a perfectly fair split)";
       DS.countUp($("kpi-max"), mean(mx), (v) => v.toFixed(2));
       $("kpi-max-n").textContent = "of " + G + " gifts, vs " + (G / n).toFixed(1) + " if equal";
@@ -230,24 +267,27 @@
       const sig = seatDev.filter((d, i) => Math.abs(d) > seatSE[i]).length;
       $("t5").textContent = "No seat is far from fair: the best is " + (Math.max(...seatDev) >= 0 ? "+" : "") + Math.max(...seatDev).toFixed(2) + " gifts, the worst " + Math.min(...seatDev).toFixed(2) + (sig ? "" : " (all within Monte Carlo noise)");
 
-      DS.onRender(() => {
-        const c = DS.colors();
-        Plotly.react("chart1", [{ x: bmin, y: bins.map((b) => b / NG), type: "bar", marker: { color: DS.series(0) }, customdata: bx, hovertemplate: "%{x:.1f} min (%{customdata:.0f} rolls): %{y:.1%} of games<extra></extra>", name: "Games" }],
-          DS.layout({ xaxis: { title: "Total game length (minutes)" }, yaxis: { title: "Share of games", tickformat: ".0%" }, showlegend: false, bargap: 0.1 }), DS.config);
-        Plotly.react("chart2", [{ x: kk, y: share, type: "bar", marker: { color: kk.map((k) => k === 0 ? DS.series(7) : DS.series(0)) }, hovertemplate: "%{x} gifts: %{y:.1%} of players<extra></extra>", name: "Players" }],
-          DS.layout({ xaxis: { title: "Gifts at the end", dtick: 1 }, yaxis: { title: "Share of players", tickformat: ".0%" }, showlegend: false,
-            shapes: [{ type: "line", yref: "paper", y0: 0, y1: 1, x0: G / n, x1: G / n, line: { dash: "dash", color: c.text2, width: 2 } }], annotations: [{ x: G / n, y: 1, yref: "paper", text: "fair share " + (G / n).toFixed(1), showarrow: false, xanchor: "left", yanchor: "top", xshift: 4, font: { color: c.text2 } }] }), DS.config);
-        Plotly.react("chart4", [{ x: zx, y: zy, mode: "lines+markers", line: { width: 2, color: DS.series(1) }, marker: { size: 8 }, name: "P(zero)", hovertemplate: "%{x} min: %{y:.1%}<extra></extra>" },
-          { x: [Math.min(P.minutes, 20)], y: [zy[Math.min(P.minutes, 20)]], mode: "markers", marker: { size: 14, color: DS.series(0), line: { color: c.surface, width: 2 } }, name: "Your setting", hovertemplate: "%{x} min: %{y:.1%}<extra>Your setting</extra>" }],
-          DS.layout({ xaxis: { title: "Phase 2 length (minutes)" }, yaxis: { title: "P(player ends with zero)", tickformat: ".0%", rangemode: "tozero" } }), DS.config);
-        Plotly.react("chart5", [{ x: seatDev.map((_, i) => i + 1), y: seatDev, type: "bar", marker: { color: DS.series(2) }, error_y: { type: "data", array: seatSE, color: c.text2, thickness: 1.5, width: 4 }, customdata: seatAvg.map((a, i) => [a, seatSE[i]]), hovertemplate: "Seat %{x}: %{y:+.3f} gifts vs fair share (mean %{customdata[0]:.2f}, 95% CI +/-%{customdata[1]:.3f})<extra></extra>", name: "Mean gifts minus fair share" }],
-          DS.layout({ xaxis: { title: "Seat (1 rolls first)", dtick: 1 }, yaxis: { title: "Mean final gifts minus fair share", zeroline: true, zerolinewidth: 2 }, showlegend: false }), DS.config);
-      });
+      Object.assign(MAIN, { P, n, G, bmin, bx, bins, kk, share, zx, zy, seatDev, seatSE, seatAvg });
+      renderMain();
       DS.table($("table1"), ["Minutes (bin centre)", "Rolls", "Share of games"], bins.map((b, i) => [bmin[i].toFixed(1), bx[i].toFixed(0), DS.fmt.pct(b / NG)]));
       DS.table($("table2"), ["Final gifts", "Share of players"], kk.map((k, i) => [k, DS.fmt.pct(share[i])]));
       DS.table($("table4"), ["Phase 2 minutes", "P(zero)"], zx.map((m, i) => [m, DS.fmt.pct(zy[i])]));
       DS.table($("table5"), ["Seat", "Mean final gifts", "Minus fair share", "95% CI +/-"], seatAvg.map((s, i) => [i + 1, s.toFixed(2), seatDev[i].toFixed(3), seatSE[i].toFixed(3)]));
+      const m = Math.min(P.minutes, 20);
+      $("verdict").innerHTML = "<strong>" + n + " players, " + G + " gifts, " + P.minutes + (P.minutes === 1 ? " minute" : " minutes") + " of stealing from " + (P.target === "richest" ? "the richest holder" : "a random holder") + ":</strong> " + DS.fmt.pct(pz, 1) + " of players end with nothing, against " + DS.fmt.pct(zy[0], 1) + " if the game stopped the moment the pile ran out" + (m < 20 ? " and " + DS.fmt.pct(zy[20], 1) + " after 20 minutes of stealing" : "") + ".";
+      ANS.P = P; ANS.pz = pz; ANS.z0 = zy[0]; ANS.z20 = zy[20]; ANS.dev = Math.max(...seatDev.map(Math.abs));
+      renderAnswer();
       newReplay(false);
+    }
+    function renderAnswer() {
+      if (!ANS.P) return; const P = ANS.P, T = TR.d;
+      const plunder = ANS.pz - ANS.z0;
+      $("ans-h").innerHTML = P.minutes === 0 || Math.abs(plunder) < 0.005 ? "With no stealing round, <em>" + DS.fmt.pct(ANS.pz, 0) + "</em> still end with nothing." : "Because the game goes on: <em>" + DS.fmt.pct(ANS.pz, 0) + "</em> end empty-handed, against " + DS.fmt.pct(ANS.z0, 0) + " if it stopped when the pile ran out.";
+      $("ans-p1").innerHTML = "Fair dice only decide who takes gifts during phase 1. Phase 2 is plunder: a thief picks a victim, and a player holding one gift is one theft from zero. With these settings " + DS.fmt.pct(ANS.z0, 0) + " leave empty-handed with no stealing, " + DS.fmt.pct(ANS.pz, 0) + " after " + P.minutes + " minutes and " + DS.fmt.pct(ANS.z20, 0) + " after 20. Seat barely matters: the largest seat gap from a fair share is " + ANS.dev.toFixed(2) + " gifts.";
+      if (T) {
+        const gi = T.gini_all, pz = T.p_zero_all;
+        $("ans-p2").innerHTML = "<strong>What would change this answer:</strong> who the thieves target. In the tournament table (" + TR.src.toLowerCase() + ", " + T.config.n + " players, " + T.config.minutes + " min) all-richest thieves leave " + DS.fmt.pct(pz[0], 0) + " empty-handed (Gini " + gi[0].toFixed(2) + "), all-poorest thieves " + DS.fmt.pct(pz[2], 0) + " (Gini " + gi[2].toFixed(2) + ").";
+      } else $("ans-p2").innerHTML = "<strong>What would change this answer:</strong> who the thieves target; see the tournament below.";
     }
 
     function newReplay(advance) {
@@ -256,12 +296,9 @@
       replay = play(r, P, P.p2, true); RP = P;
       const sl = $("tpos"); sl.max = replay.hist.length - 1; sl.value = sl.max; drawReplay();
     }
-    function drawReplay() {
-      const h = replay.hist, T = +$("tpos").value, n = RP.players, fin = h[h.length - 1];
-      $("tpos-val").textContent = "roll " + T + " / " + (h.length - 1) + " (" + (T * RP.sec / 60).toFixed(1) + " min)" + (T > replay.p1 ? " · phase 2" : " · phase 1");
-      const order = [...Array(n).keys()].sort((a, b) => fin[b] - fin[a] || a - b), top = order.slice(0, 3);
-      const xs = h.slice(0, T + 1).map((_, i) => i);
-      DS.onRender(() => {
+    let RV = null;
+    function renderReplay() {
+      if (!RV) return; const { h, T, n, top, order, xs, fin } = RV;
         const c = DS.colors();
         const tr = [];
         for (let p = 0; p < n; p++) if (!top.includes(p)) tr.push({ x: xs, y: h.slice(0, T + 1).map((s) => s[p]), mode: "lines", line: { shape: "hv", width: 1.5, color: c.text2 }, opacity: 0.45, name: "Others", legendgroup: "others", showlegend: p === order[3], hovertemplate: "Player " + (p + 1) + ", roll %{x}: %{y} gifts<extra></extra>" });
@@ -269,10 +306,18 @@
         Plotly.react("chart3", tr, DS.layout({ xaxis: { title: "Roll number", range: [0, h.length - 1] }, yaxis: { title: "Gifts held", rangemode: "tozero", dtick: 1 },
           shapes: [{ type: "line", yref: "paper", y0: 0, y1: 1, x0: replay.p1, x1: replay.p1, line: { dash: "dash", color: c.text2, width: 2 } }],
           annotations: [{ x: replay.p1, y: 1, yref: "paper", text: "pile empty: stealing starts", showarrow: false, xanchor: "left", font: { color: c.text2 } }] }), DS.config);
-      });
+    }
+    DS.onRender(renderReplay, "pak-replay");
+    function drawReplay() {
+      const h = replay.hist, T = +$("tpos").value, n = RP.players, fin = h[h.length - 1];
+      $("tpos-val").textContent = "roll " + T + " / " + (h.length - 1) + " (" + (T * RP.sec / 60).toFixed(1) + " min)" + (T > replay.p1 ? " · phase 2" : " · phase 1");
+      const order = [...Array(n).keys()].sort((a, b) => fin[b] - fin[a] || a - b), top = order.slice(0, 3);
+      const xs = h.slice(0, T + 1).map((_, i) => i);
+      RV = { h, T, n, top, order, xs, fin };
+      renderReplay();
       const step = Math.max(1, Math.floor(h.length / 25));
       DS.table($("table3"), ["Roll", ...[...Array(n).keys()].map((p) => "P" + (p + 1))], h.map((s, i) => [i, ...s]).filter((_, i) => i % step === 0 || i === h.length - 1));
-      $("t3").textContent = "Replay: player " + (order[0] + 1) + " ends with " + fin[order[0]] + " gifts after " + (h.length - 1) + " rolls; " + fin.filter((x) => x === 0).length + " player(s) empty-handed";
+      $("t3").textContent = "Replay: player " + (order[0] + 1) + " ends with " + fin[order[0]] + " gifts after " + (h.length - 1) + " rolls; " + (function (z) { return z === 0 ? "nobody" : z + (z === 1 ? " player" : " players"); })(fin.filter((x) => x === 0).length) + " empty-handed";
     }
 
     ["players", "gifts", "minutes", "sec", "seed"].forEach((id) => { const el = $(id); el.addEventListener("input", () => { const o = $(id + "-val"); if (o) o.textContent = id === "sec" ? el.value + " s" : id === "minutes" ? el.value + " min" : el.value; update(); }); const o = $(id + "-val"); if (o) o.textContent = id === "sec" ? el.value + " s" : id === "minutes" ? el.value + " min" : el.value; });
@@ -323,17 +368,9 @@
       }
       return { config: { n, G: P.gifts, minutes: P.minutes, sec: P.sec, variant: P.variant, games }, policies: POL, fair, mean, se, p_zero: pz, gini_all: gin, p_zero_all: pza };
     }
-    function tourney() {
-      const d = TR.d; if (!d) return;
-      const K = POL.length, metric = $("tmetric").value, M = metric === "mean" ? d.mean : d.p_zero, fair = d.fair;
-      const br = POL.map((_, ci) => { let b = 0; for (let ri = 0; ri < K; ri++) if (d.mean[ri][ci] > d.mean[b][ci]) b = ri; return b; });
-      const invaders = POL.map((_, ci) => POL.filter((_, ri) => ri !== ci && d.mean[ri][ci] - fair > 2 * d.se[ri][ci]));
-      const stable = POL.filter((_, ci) => !invaders[ci].length);
-      const c0 = d.config; $("tstatus").textContent = TR.src + ": " + c0.n + " players, " + c0.G + " gifts, " + c0.minutes + " min, " + c0.sec + " s/roll, " + c0.variant + ", " + DS.fmt.num(c0.games) + " games per cell";
-      const mostBR = POL.filter((_, i) => br.filter((b) => b === i).length >= 2);
-      $("tt1").textContent = stable.length ? POLN[stable[0]] + " is the only policy nobody can profitably invade" + (mostBR.length ? ", though " + POLN[mostBR[0]].toLowerCase() + " is the best reply to most fields" : "") : "No policy is stable: " + (mostBR.length ? POLN[mostBR[0]] + " is the best reply to most fields but gets invaded" : "best replies cycle");
-      $("tsub1").textContent = "Rows: the policy one player uses. Columns: the policy all other players use. Cell = " + (metric === "mean" ? "row player's mean final gifts" : "chance the row player ends with zero gifts") + " (diagonal = all-same table, " + (metric === "mean" ? "fair share " + fair.toFixed(2) : "share of empty-handed players") + "). " + (metric === "mean" ? "Blue = better than fair for the row player (red = worse). " : "Blue = fewer empty hands. ") + "A star marks the best response to each column (highest mean gifts).";
-      DS.onRender(() => {
+    let TV = null;
+    function renderTourney() {
+      if (!TV) return; const { d, K, metric, M, fair, br } = TV;
         const c = DS.colors(), lab = POL.map((p) => POLN[p]);
         const ctr = metric === "mean" ? fair : d.p_zero.flat().reduce((a, b) => a + b, 0) / (K * K);
         const dev = Math.max(...M.flat().map((v) => Math.abs(v - ctr))) || 1;
@@ -345,18 +382,33 @@
         const bar = (id, y, fmt, ttl) => Plotly.react(id, [{ x: lab, y, type: "bar", marker: { color: POL.map((p, i) => DS.series(i)) }, hovertemplate: "%{x}: %{y:" + fmt + "}<extra></extra>" }],
           DS.layout({ yaxis: { title: ttl, tickformat: fmt === ".0%" ? ".0%" : "", rangemode: "tozero" }, showlegend: false }), DS.config);
         bar("tc2", d.gini_all, ".3f", "Gini of final gifts"); bar("tc3", d.p_zero_all, ".0%", "Share of players with zero");
-      });
+    }
+    DS.onRender(renderTourney, "pak-tourney");
+    function tourney() {
+      const d = TR.d; if (!d) return;
+      const K = POL.length, metric = $("tmetric").value, M = metric === "mean" ? d.mean : d.p_zero, fair = d.fair;
+      const br = POL.map((_, ci) => { let b = 0; for (let ri = 0; ri < K; ri++) if (d.mean[ri][ci] > d.mean[b][ci]) b = ri; return b; });
+      const invaders = POL.map((_, ci) => POL.filter((_, ri) => ri !== ci && d.mean[ri][ci] - fair > 2 * d.se[ri][ci]));
+      const stable = POL.filter((_, ci) => !invaders[ci].length);
+      const c0 = d.config; $("tstatus").textContent = TR.src + ": " + c0.n + " players, " + c0.G + " gifts, " + c0.minutes + " min, " + c0.sec + " s/roll, " + c0.variant + ", " + DS.fmt.num(c0.games) + " games per cell";
+      const mostBR = POL.filter((_, i) => br.filter((b) => b === i).length >= 2);
+      $("tt1").textContent = stable.length ? POLN[stable[0]] + " is the only policy nobody can profitably invade" + (mostBR.length ? ", though " + POLN[mostBR[0]].toLowerCase() + " is the best reply to most fields" : "") : "No policy is stable: " + (mostBR.length ? POLN[mostBR[0]] + " is the best reply to most fields but gets invaded" : "best replies cycle");
+      $("tsub1").textContent = "Rows: the policy one player uses. Columns: the policy all other players use. Cell = " + (metric === "mean" ? "row player's mean final gifts" : "chance the row player ends with zero gifts") + " (diagonal = all-same table, " + (metric === "mean" ? "fair share " + fair.toFixed(2) : "share of empty-handed players") + "). " + (metric === "mean" ? "Blue = better than fair for the row player (red = worse). " : "Blue = fewer empty hands. ") + "A star marks the best response to each column (highest mean gifts).";
+      TV = { d, K, metric, M, fair, br };
+      renderTourney();
+      renderAnswer();
       const gi = d.gini_all, lo = gi.indexOf(Math.min(...gi)), hi = gi.indexOf(Math.max(...gi));
       $("tt2").textContent = POLN[POL[lo]] + " thieves keep Gini at " + gi[lo].toFixed(2) + "; " + POLN[POL[hi]] + " thieves push it to " + gi[hi].toFixed(2);
       $("tt3").textContent = "Under " + POLN[POL[hi]].toLowerCase() + " theft " + DS.fmt.pct(d.p_zero_all[hi], 0) + " of players end empty-handed, under " + POLN[POL[lo]].toLowerCase() + " only " + DS.fmt.pct(d.p_zero_all[lo], 0);
       const gain = (ri, ci) => d.mean[ri][ci] - fair;
-      $("tins").innerHTML = "<strong>The selfish choice and the fair table disagree.</strong> Against random thieves the best reply is " + POLN[POL[br[1]]].toLowerCase() + " (" + gain(br[1], 1).toFixed(2).replace(/^(\d)/, "+$1") + " gifts vs fair " + fair.toFixed(1) + "), yet an all-" + POLN[POL[br[0]]].toLowerCase() + " table is the fairest (Gini " + gi[0].toFixed(2) + ") and an all-" + POLN[POL[2]].toLowerCase() + " table the cruellest (Gini " + gi[2].toFixed(2) + "). "
+      $("tins").innerHTML = "<strong>The selfish choice and the fair table disagree.</strong> Against random thieves the best reply is " + POLN[POL[br[1]]].toLowerCase() + " (" + gain(br[1], 1).toFixed(2).replace(/^(\d)/, "+$1") + " gifts vs fair " + fair.toFixed(1) + "), yet an all-" + POLN[POL[lo]].toLowerCase() + " table is the fairest (Gini " + gi[lo].toFixed(2) + ") and an all-" + POLN[POL[hi]].toLowerCase() + " table the cruellest (Gini " + gi[hi].toFixed(2) + "). "
         + (stable.length ? "Strict stability test (nobody beats the fair share against the field by more than 2 standard errors): <strong>" + stable.map((p) => POLN[p]).join(", ") + "</strong>; every other policy can be invaded by " + POL.filter((_, ci) => invaders[ci].length).map((p, _i) => POLN[p] + " (by " + invaders[POL.indexOf(p)].map((x) => POLN[x].toLowerCase()).join("/") + ")").join(", ") + "." : "No policy passes the stability test (nobody beats the fair share against the field by more than 2 standard errors): every policy can be invaded.");
       DS.table($("ttable1"), ["You play \\ field plays", ...POL.map((p) => POLN[p])], POL.map((p, ri) => [POLN[p], ...d.mean[ri].map((v, ci) => v.toFixed(3) + (ri === ci ? "" : " ± " + (1.96 * d.se[ri][ci]).toFixed(3)) + (br[ci] === ri ? " ★" : "") + " | zero " + DS.fmt.pct(d.p_zero[ri][ci], 0))]));
       DS.table($("ttable2"), ["Policy", "Gini (all-same table)"], POL.map((p, i) => [POLN[p], d.gini_all[i].toFixed(3)]));
       DS.table($("ttable3"), ["Policy", "P(zero) (all-same table)"], POL.map((p, i) => [POLN[p], DS.fmt.pct(d.p_zero_all[i], 1)]));
     }
     $("tmetric").addEventListener("input", tourney);
+    document.querySelectorAll("details.deeper").forEach((d) => d.addEventListener("toggle", () => { if (d.open) d.querySelectorAll(".js-plotly-plot").forEach((q) => Plotly.Plots.resize(q)); }));
     $("trun").addEventListener("click", () => { $("tstatus").textContent = "running..."; setTimeout(() => { TR.d = tournamentJS(params(), 1500); TR.src = "Browser run"; tourney(); }, 30); });
     DS.loadJSON("data/tournament.json").then((t) => { TR.d = t; TR.src = "Python reference"; tourney(); }).catch((e) => console.error(e));
     update();

@@ -1,6 +1,6 @@
 {
   "slug": "spotify-genre",
-  "title": "Build a song, guess the genre",
+  "title": "Can a model tell a song's genre from 11 audio numbers?",
   "category": "Free choice",
   "tagline": "Logistic regression vs gradient boosting on 28k Spotify tracks: slide audio features and watch the genre probabilities move.",
   "tags": [
@@ -12,5 +12,19 @@
   ],
   "data": "real",
   "order": 12,
-  "oneliner": "Move the sliders to make a song, and a model guesses its genre."
+  "oneliner": "Build a song with sliders and a model guesses its genre, and how sure it is.",
+  "keywords": [
+    "spotify",
+    "genre",
+    "musik",
+    "sang",
+    "klassifikation",
+    "logistic regression",
+    "gradient boosting",
+    "audio features",
+    "danceability",
+    "playlist",
+    "edm",
+    "rap"
+  ]
 }

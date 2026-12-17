@@ -1,6 +1,6 @@
 {
   "slug": "boardgame-recommender",
-  "title": "Board game recommender",
+  "title": "Tell me two games you love: what should you play next?",
   "category": "Free choice",
   "tagline": "Content-based recommendations over 4,600 BoardGameGeek games, plus what actually drives a game's rating.",
   "tags": [
@@ -13,5 +13,19 @@
   ],
   "data": "real",
   "order": 13,
-  "oneliner": "Pick two board games you love and get a third from 4,600 candidates."
+  "oneliner": "Pick two board games you love and get a well-rated third from 4,600 candidates.",
+  "keywords": [
+    "catan",
+    "pandemic",
+    "brætspil",
+    "brettspill",
+    "board game",
+    "anbefaling",
+    "boardgamegeek",
+    "bgg",
+    "recommender",
+    "similarity",
+    "bayesian rating",
+    "terraforming mars"
+  ]
 }

@@ -3,6 +3,7 @@
   const root = document.documentElement;
   const q = new URLSearchParams(location.search).get("theme");
   const saved = q || localStorage.getItem("theme");
+  if (!document.querySelector('link[rel="icon"]')) { const l = document.createElement("link"); l.rel = "icon"; l.type = "image/svg+xml"; l.href = "/favicon.svg"; document.head.appendChild(l); }
   if (saved) root.setAttribute("data-theme", saved);
 
   const css = (name) => getComputedStyle(root).getPropertyValue(name).trim();
@@ -51,8 +52,10 @@
   }
 
   // Register a render function; it's re-run on theme toggle so colors re-resolve.
-  const renderers = [];
-  function onRender(fn) { renderers.push(fn); fn(); }
+  // Keyed by `key` (or the function's source) so calling onRender inside an input handler
+  // replaces the previous registration instead of piling up redraws.
+  const renderers = new Map();
+  function onRender(fn, key) { renderers.set(key || fn.toString(), fn); fn(); }
   function rerender() { renderers.forEach((fn) => fn()); }
 
   function toggleTheme() {
@@ -173,6 +176,8 @@
       if (i < 0) return;
       const p = list[i];
       document.body.dataset.cat = CAT_KEY[p.category] || "";
+      const crumb = document.querySelector(".topbar .crumb");
+      if (crumb) crumb.textContent = "/ " + p.category + " / " + p.title;
       const prev = list[(i - 1 + list.length) % list.length], next = list[(i + 1) % list.length];
       const main = document.querySelector("main.page"), foot = main && main.querySelector("footer.foot");
       if (main && !main.querySelector(".pager")) {

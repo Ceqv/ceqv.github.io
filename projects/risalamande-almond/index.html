@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Risalamande: Hunt the Almond · Infinite Data Science</title>
+  <title>Can you cheat your way to the almond? · Infinite Data Science</title>
   <link rel="stylesheet" href="../../assets/theme.css">
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
@@ -27,28 +27,37 @@
     .toast-verdict { font-family: var(--display); font-style: italic; color: var(--cat); }
     .toy-grid > div { min-width: 0; }
     @media (max-width: 860px) { .toy-grid { grid-template-columns: minmax(0,1fr); } .toy-side { order: -1; } .toy-side .kpi.hero-kpi .value { font-size: 2.6rem; } .toy { padding: 22px 16px; } }
+    .verdict { margin: 14px 0 0; padding: 10px 14px; border-left: 3px solid var(--cat); background: var(--cat-soft); border-radius: 0 10px 10px 0; font-size: .98rem; }
+    details.deeper { margin-top: 14px; }
+    details.deeper > summary { cursor: pointer; list-style: none; font-family: var(--display); font-size: 1.15rem; padding: 4px 0; }
+    details.deeper > summary::-webkit-details-marker { display: none; }
+    details.deeper > summary::before { content: "+ "; color: var(--cat); font-family: var(--mono); }
+    details.deeper[open] > summary::before { content: "\2212 "; }
+    details.deeper > summary .small { display: block; font-family: var(--body, inherit); font-size: .85rem; margin-top: 2px; }
+    [hidden] { display: none !important; }
+    .empty-msg { padding: 28px 12px; text-align: center; color: var(--text-secondary); font-size: .95rem; }
   </style>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="../../">Infinite Data Science</a>
-    <span class="crumb">/ Danish Christmas / Risalamande: Hunt the Almond</span>
+    <span class="crumb">/ Danish Christmas / Can you cheat your way to the almond?</span>
     <span class="spacer"></span>
     <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/risalamande-almond">Code</a>
     <button id="theme-toggle" title="Toggle dark mode">◐</button>
   </header>
   <main class="page">
     <section class="hero">
-      <div class="kicker">Danish Christmas · <span class="badge sim">Simulated</span> game model · <span class="badge real">Real data</span> price section below</div>
-      <h1>Can you out-spoon the family for the <em>almond</em>?</h1>
-      <p class="lede">There is one almond in the risalamande, and I simulated who gets it and how to cheat. Double your first serving and you win about <strong><span id="lede-bf">18%</span></strong> of the time, against a fair 12.5%.</p>
+      <div class="kicker">Danish Christmas · <span class="badge sim">Simulated</span></div>
+      <h1>Can you cheat your way to the <em>almond</em>?</h1>
+      <p class="question">Every Christmas Eve someone ends up with the mandelgave, and someone always suspects the spoon. Here is what a big serving, seconds or a deep scoop is really worth.</p>
+      <p class="lede">Doubling your first serving lifts your chance of the almond to <strong><span id="lede-bf">–</span></strong> at the default table (8 guests, seat 4, 3-spoon servings); copying the crowd buys you nothing extra.</p>
     </section>
-
     <section class="toy" id="anim">
       <h2 id="at1">A full bowl and one hidden almond: press Play</h2>
       <div class="controls">
       <div class="control"><label for="strat">Your strategy</label>
-        <select id="strat"><option value="baseline">Follow the crowd</option><option value="big_first">Big first serving (2x)</option><option value="seconds">Go for seconds</option><option value="dig_deep">Dig deep</option></select></div>
+        <select id="strat"><option value="baseline">Follow the crowd</option><option value="big_first" selected>Big first serving (2x)</option><option value="seconds">Go for seconds</option><option value="dig_deep">Dig deep</option></select></div>
       <div class="control"><label for="mine">Your serving (spoons)</label><input type="range" id="mine" min="1" max="10" value="3"><span class="val" id="mine-val"></span></div>
       <div class="control"><label for="pos">Your place in the queue</label><input type="range" id="pos" min="1" max="8" value="4"><span class="val" id="pos-val"></span></div>
       </div>
@@ -61,28 +70,28 @@
           <div class="small muted">Each cell is one spoonful (top of the bowl = top row). Blue = you; the two biggest eaters get their own colour; everybody else is grey. Serving order and sizes follow the knobs.</div>
         </div>
       </div>
+      <div class="verdict" id="verdict" aria-live="polite"></div>
       <details class="more-knobs"><summary>More knobs</summary><div class="controls">
       <div class="control"><label for="guests">Guests</label><input type="range" id="guests" min="2" max="16" value="8"><span class="val" id="guests-val"></span></div>
-      <div class="control"><label for="bowl">Bowl size (spoonfuls)</label><input type="range" id="bowl" min="12" max="80" value="32"><span class="val" id="bowl-val"></span></div>
+      <div class="control"><label for="bowl">Bowl size (spoonfuls)</label><input type="range" id="bowl" min="12" max="80" value="40"><span class="val" id="bowl-val"></span></div>
       <div class="control"><label for="rounds">Rounds of seconds allowed</label><input type="range" id="rounds" min="0" max="2" value="1"><span class="val" id="rounds-val"></span></div>
       <div class="control"><label for="sink">Almond sinks (0 = uniform)</label><input type="range" id="sink" min="0" max="3" step="0.5" value="0"><span class="val" id="sink-val"></span></div>
       <div class="control"><label for="lazy">Others scoop lazily from top</label><input type="range" id="lazy" min="0" max="100" step="10" value="50"><span class="val" id="lazy-val"></span></div>
       <div class="control"><label for="others">Others' typical serving</label><input type="range" id="others" min="1" max="6" value="3"><span class="val" id="others-val"></span></div>
       </div></details>
     </section>
-    <div class="section-label">What the data says</div>
+    <div class="section-label">What the model says</div>
     <div class="grid cols-3">
       <div class="kpi"><div class="label">Fair share (1/n)</div><div class="value" id="kpi-fair">–</div><div class="note">if everyone were equal</div></div>
       <div class="kpi"><div class="label">Edge vs fair</div><div class="value" id="kpi-edge">–</div><div class="note" id="kpi-edge-n"></div></div>
       <div class="kpi"><div class="label">Servings until found</div><div class="value" id="kpi-serv">–</div><div class="note" id="kpi-serv-n"></div></div>
     </div>
-
     <div class="grid cols-2" style="margin-top:18px">
-      <div class="card">
-        <h2 id="t1">Queue position</h2>
-        <div class="sub">Your win probability if you sat in each seat, with your current strategy and serving size. Dashed line = fair share. Simulated.</div>
-        <div id="chart1" class="chart"></div>
-        <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
+      <div class="card span-2">
+        <h2 id="t4">Strategy comparison</h2>
+        <div class="sub">Your win probability at your seat and serving size, by strategy. Dashed line = fair share.</div>
+        <div id="chart4" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table4"></div></details>
       </div>
       <div class="card">
         <h2 id="t2">Serving size</h2>
@@ -91,26 +100,42 @@
         <details class="table-view"><summary>Show data table</summary><div id="table2"></div></details>
       </div>
       <div class="card">
-        <h2 id="t3">Which serving finds it?</h2>
-        <div class="sub">Share of games in which the almond turns up in serving number N (all guests, counting every spoonful handed out). Blue = you, grey = someone else.</div>
-        <div id="chart3" class="chart"></div>
-        <details class="table-view"><summary>Show data table</summary><div id="table3"></div></details>
-      </div>
-      <div class="card">
-        <h2 id="t4">Strategy comparison</h2>
-        <div class="sub">Your win probability at your seat and serving size, by strategy. Dashed line = fair share.</div>
-        <div id="chart4" class="chart"></div>
-        <details class="table-view"><summary>Show data table</summary><div id="table4"></div></details>
+        <h2 id="t1">Queue position</h2>
+        <div class="sub">Your win probability if you sat in each seat, with your current strategy and serving size. Dashed line = fair share. Simulated.</div>
+        <div id="chart1" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
       </div>
     </div>
-
     <div class="insight card" style="margin-top:16px"><strong>Size beats cleverness.</strong> With a uniformly mixed bowl, the almond does not care how you scoop: your chance is simply the share of the bowl that ends up on your plate. A big first serving or a second helping are the only "strategies" that count.</div>
     <div class="insight card" style="margin-top:12px"><strong>Dig deep is a bet on physics.</strong> It is worthless when the almond is uniform and the best play when it sinks while others scoop lazily from the top. Raise <em>Almond sinks</em> to see it flip.</div>
-    <div class="insight card" style="margin-top:12px"><strong>The queue only bites when the bowl is tight.</strong> Seats at the back lose out when the bowl runs dry before seconds are done. Shrink the bowl to see the late seats starve, and see how often the almond survives in the bowl.</div>
 
+    <section class="answer" id="answer">
+      <div class="q">So, can you cheat your way to the almond?</div>
+      <h2 id="ans-h">–</h2>
+      <p id="ans-p1"></p>
+      <p id="ans-p2"></p>
+    </section>
     <div class="section-label">Going deeper</div>
-    <div class="card" style="margin-top:0">
-      <h2 id="t5">The hider game: how long can the finder keep a poker face?</h2>
+    <details class="card deeper">
+      <summary>Which serving finds the almond?<span class="small muted">Share of games in which the almond turns up in serving number N.</span></summary>
+        <h3 id="t3" style="margin-top:14px">Which serving finds it?</h3>
+        <div class="sub">Share of games in which the almond turns up in serving number N (all guests, counting every spoonful handed out). Blue = you, grey = someone else.</div>
+        <div id="chart3" class="chart"></div>
+      <div id="chart3-empty" class="empty-msg" hidden>In this setup nobody finds the almond, so there is nothing to plot.</div>
+        <details class="table-view"><summary>Show data table</summary><div id="table3"></div></details>
+    </details>
+    <details class="card deeper">
+      <summary>Does a long run agree? A running tally over many replays<span class="small muted">Each finished animation adds one replay; buttons add 100 or 1,000 at once.</span></summary>
+      <h3 id="at2" style="margin-top:14px">Running tally over many replays</h3>
+      <div class="sub">Who ended up with the almond, counted over every replay of this bowl setting (each finished animation adds one; the buttons run replays instantly). Blue = your seat, grey = other seats, dashed line = fair share. Tally restarts with 200 instant replays when you change a control.</div>
+      <div class="replay-bar"><button id="r100">+100 replays</button><button id="r1000">+1,000 replays</button><button id="rclear">Clear tally</button><span class="val" id="tallystatus" style="font-family:var(--mono)"></span></div>
+      <div id="atally" class="chart short"></div>
+      <div id="atally-empty" class="empty-msg" hidden>No replays yet. Press a replay button, or change a control to start a fresh tally.</div>
+      <details class="table-view"><summary>Show data table</summary><div id="atable2"></div></details>
+    </details>
+    <details class="card deeper">
+      <summary>The hider game: how long can the finder keep a poker face?<span class="small muted">A made-up model with two assumed numbers, not measurements.</span></summary>
+      <h3 id="t5" style="margin-top:14px">The hider game: how long can the finder keep a poker face?</h3>
       <div class="sub">Tradition says the finder hides the almond until everyone has finished. Model: each of the other guests independently notices a tell with a small chance per minute; one noticing ends the bluff. Survival = (1 - d)^((n-1) x minutes). Both numbers are assumptions, not measurements.</div>
       <div class="mini">
         <div class="control"><label for="tell">Tell rate per guest per minute</label><input type="range" id="tell" min="0.5" max="10" step="0.5" value="2"><span class="val" id="tell-val"></span></div>
@@ -119,22 +144,12 @@
       <div id="chart5" class="chart short"></div>
       <div class="hider-out" id="hider-out"></div>
       <details class="table-view"><summary>Show data table</summary><div id="table5"></div></details>
-    </div>
-
-    <div class="card" style="margin-top:16px">
-      <h2 id="at2">Running tally over many replays</h2>
-      <div class="sub">Who ended up with the almond, counted over every replay of this bowl setting (each finished animation adds one; the buttons run replays instantly). Blue = your seat, grey = other seats, dashed line = fair share. Tally restarts with 200 instant replays when you change a control.</div>
-      <div class="replay-bar"><button id="r100">+100 replays</button><button id="r1000">+1,000 replays</button><button id="rclear">Clear tally</button><span class="val" id="tallystatus" style="font-family:var(--mono)"></span></div>
-      <div id="atally" class="chart short"></div>
-      <details class="table-view"><summary>Show data table</summary><div id="atable2"></div></details>
-    </div>
-
-
-    <div class="section-label">Real data: what a bowl costs</div>
-    <!-- ===================== REAL DATA SECTION ===================== -->
+    </details>
+    <details class="card deeper">
+      <summary>Side quest: what does a bowl of risalamande cost? <span class="badge real">Real data</span><span class="small muted">Real consumer prices from Statistics Denmark, 2000 to Nov 2026.</span></summary>
     <section id="cost" style="margin-top:0">
-      <h2 style="margin:0 0 6px">What a bowl of risalamande costs, 2000 to today <span class="badge real">Real data (Statistics Denmark)</span></h2>
-      <p class="muted" style="margin:0 0 12px">The simulation above is <span class="badge sim">Simulated</span>. This section is not: a seven-item risalamande recipe is priced with the real consumer price index by commodity group (table <code>PRIS01</code>). The recipe quantities and the 2025 base prices are my assumptions (editable below); the real index only decides how each ingredient moved. Years are December values; the last point is the latest month (Nov 2026).</p>
+      <h3 style="margin:14px 0 6px">What a bowl of risalamande costs, 2000 to today</h3>
+      <p class="muted" style="margin:0 0 12px">The game above is simulated. This section is not: a seven-item risalamande recipe is priced with the real consumer price index by commodity group (table <code>PRIS01</code>). The recipe quantities and the 2025 base prices are my assumptions (editable below); the real index only decides how each ingredient moved. Years are December values; the last point is the latest month (Nov 2026).</p>
       <div class="controls">
         <div class="control"><label for="from">Compare from December of</label><select id="from"></select></div>
         <div class="control"><label for="portions">Servings from one pot</label><input type="range" id="portions" min="2" max="12" value="6"><span class="val" id="portions-val"></span></div>
@@ -146,7 +161,8 @@
         <div class="kpi"><div class="label" id="k-cpi-l">Overall CPI since 2020</div><div class="value" id="k-cpi">–</div><div class="note" id="k-cpi-n"></div></div>
         <div class="kpi"><div class="label">Basket vs CPI</div><div class="value" id="k-gap">–</div><div class="note" id="k-gap-n"></div></div>
       </div>
-      <div class="grid cols-2" style="margin-top:16px">
+      <div id="cost-empty" class="empty-msg" hidden>Enter at least one recipe price above 0 (and a price for the start year) to see the charts.</div>
+      <div id="cost-charts" class="grid cols-2" style="margin-top:16px">
         <div class="card span-2">
           <h2 id="c1t">Basket cost by year</h2>
           <div class="sub">Cost of the whole recipe in DKK at December prices (last bar: Nov 2026), stacked by ingredient. Bars = base price x real index of the matching CPI item.</div>
@@ -175,13 +191,13 @@
         <p class="small muted">Caveats: (1) The seven base prices are rounded assumptions, not looked-up shop prices; they set the weights, so change them above to test sensitivity. (2) PRIS01's detailed items start in Dec 2008; before that each ingredient is back-cast with its 4-digit parent group (e.g. milk and cream move like all of "Milk, other dairy products and eggs"), so 2000-2008 shapes are coarser. (3) No series exists for rice alone, vanilla alone or cherry sauce; the proxies are named above. (4) Real recipes, brands and shop mix differ; this is a price index for a notional recipe, not the cost of any family's dessert. (5) Almonds are in the basket as an ingredient, but the whole almond (the mandelgave) is free.</p>
       </div>
     </section>
-
+    </details>
     <div class="section-label">How it works</div>
     <section class="card method" style="margin-top:0">
-      <h2>Method & data</h2>
+      <h2>Method &amp; data</h2>
       <p><strong>Simulated, no real-world data.</strong> The bowl is V cells (spoonfuls) ordered by depth. The almond's depth is U^(1/(1+a)): a = 0 is uniform, a &gt; 0 sinks. Guests serve in turn; round 0 everyone, then up to R rounds where each other guest returns with probability 50% (you always return under "go for seconds"). Others take their typical serving plus or minus one spoon; each scoops from the top with the "lazy" probability, otherwise a random stir-and-scoop. "Dig deep" takes the deepest remaining cells. If the bowl runs out, later servings shrink or vanish; if nobody finds the almond it stays in the bowl (the cook's problem).</p>
       <p><strong>Engine.</strong> The browser tracks only the almond's rank among remaining cells (O(1) per serving, 5,000 to 20,000 games per chart, seeded with <code>DS.rng(42)</code>). <code>analysis/build.py</code> is an independent explicit-cell Python simulation plus exact probabilities for deterministic schedules.</p>
-      <p><strong>Animated bowl.</strong> The explicit-cell replay (section above) uses the same rules as the engine but keeps every spoonful as a cell: lazy scoopers take the top-most remaining cells, stirrers take random remaining cells, "dig deep" takes the deepest. The tally adds one replay per finished animation or runs fresh seeded games; it converges to the win probability shown in the KPI.</p>
+      <p><strong>Animated bowl.</strong> The explicit-cell replay (the toy above) uses the same rules as the engine but keeps every spoonful as a cell: lazy scoopers take the top-most remaining cells, stirrers take random remaining cells, "dig deep" takes the deepest. The tally adds one replay per finished animation or runs fresh seeded games; it converges to the win probability shown in the KPI.</p>
       <div id="validation"></div>
       <p class="small muted">Caveats: servings are cells without texture, real almonds are noticed on the spoon, and the sink parameter and 50% seconds rate are assumptions, not data. The tell rate in the hider game is invented; adjust it to your family's poker skills. Python strategy tables: <span id="pytab"></span></p>
     </section>
@@ -228,10 +244,31 @@
         strat: $("strat").value, rounds: +$("rounds").value, sink: +$("sink").value, lazy: +$("lazy").value / 100, others: +$("others").value };
     }
 
-    let pytab = null, validation = null;
+    let pytab = null, validation = null, ledeDone = false;
+    const MAIN = { P: null, seats: [], bySeat: [], sizes: [], bySize: [], byStrat: [], cs: [], you: [], other: [], fair: 0, found: 0 };
+    const pctS = (x, d = 1) => DS.fmt.pct(x, d);
+    function renderMain() {
+      const M = MAIN; if (!M.P) return;
+      const c = DS.colors(), P = M.P, fair = M.fair;
+      const fairLine = [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: fair, y1: fair, line: { dash: "dash", color: c.text2, width: 2 } }];
+      Plotly.react("chart1", [{ x: M.seats.map((s) => s + 1), y: M.bySeat, type: "bar", marker: { color: M.seats.map((s) => s === P.pos ? DS.series(0) : c.text2) }, hovertemplate: "Seat %{x}: %{y:.1%}<extra></extra>", name: "Win chance" }],
+        DS.layout({ xaxis: { title: "Seat in the queue", dtick: 1 }, yaxis: { title: "Win probability", tickformat: ".0%", rangemode: "tozero" }, showlegend: false, shapes: fairLine }), DS.config);
+      Plotly.react("chart2", [{ x: M.sizes, y: M.bySize, mode: "lines+markers", line: { width: 2, color: DS.series(1) }, marker: { size: 8 }, hovertemplate: "%{x} spoons: %{y:.1%}<extra></extra>", name: "Win chance" }],
+        DS.layout({ xaxis: { title: "Spoons in your serving", dtick: 1 }, yaxis: { title: "Win probability", tickformat: ".0%", rangemode: "tozero" }, showlegend: false, shapes: fairLine }), DS.config);
+      const none = !M.cs.length;
+      $("chart3").hidden = none; $("chart3-empty").hidden = !none;
+      if (!none) Plotly.react("chart3", [
+        { x: M.cs, y: M.you, type: "bar", name: "You", marker: { color: DS.series(0) }, hovertemplate: "Serving %{x}: you %{y:.2%}<extra></extra>" },
+        { x: M.cs, y: M.other, type: "bar", name: "Someone else", marker: { color: c.text2 }, hovertemplate: "Serving %{x}: others %{y:.2%}<extra></extra>" }],
+        DS.layout({ barmode: "stack", xaxis: { title: "Serving number (1 = first spoon handed out)", dtick: 1 }, yaxis: { title: "Share of games", tickformat: ".0%" } }), DS.config);
+      Plotly.react("chart4", [{ x: STRATS.map((s) => NAMES[s]), y: M.byStrat, type: "bar", marker: { color: STRATS.map((s, i) => DS.series(i)) }, hovertemplate: "%{x}: %{y:.1%}<extra></extra>", name: "Win chance" }],
+        DS.layout({ yaxis: { title: "Win probability", tickformat: ".0%", rangemode: "tozero" }, showlegend: false, shapes: fairLine }), DS.config);
+    }
+    DS.onRender(renderMain, "risa-main");
+
     function update() {
       const P = params(); const n = P.guests;
-      $("pos").max = n; if (+$("pos").value > n) { $("pos").value = n; $("pos-val").textContent = n; }
+      $("pos").max = n; if (+$("pos").value > n) { $("pos").value = n; $("pos-val").textContent = n; P.pos = n - 1; }
       // main run
       const N = 20000, r = DS.rng(42);
       let wins = 0, found = 0, sumC = 0, lost = 0; const byServing = {}, byServingYou = {};
@@ -242,15 +279,16 @@
         if (w === P.pos) { wins++; byServingYou[c] = (byServingYou[c] || 0) + 1; }
       }
       const pw = wins / N, fair = 1 / n, se = Math.sqrt(pw * (1 - pw) / N);
-      DS.countUp($("kpi-win"), pw, (v) => DS.fmt.pct(v));
-      $("kpi-win-n").textContent = "± " + DS.fmt.pct(1.96 * se, 1) + " (95% MC), seat " + (P.pos + 1) + " of " + n;
-      DS.countUp($("kpi-fair"), fair, (v) => DS.fmt.pct(v));
-      const edge = pw - fair;
+      if (!ledeDone) { ledeDone = true; $("lede-bf").textContent = pctS(pw, 1); }
+      DS.countUp($("kpi-win"), pw, (v) => pctS(v));
+      $("kpi-win-n").textContent = "± " + pctS(1.96 * se, 1) + " (95% MC), seat " + (P.pos + 1) + " of " + n;
+      DS.countUp($("kpi-fair"), fair, (v) => pctS(v));
+      const edge = pw - fair, noise = Math.abs(edge) < 1.96 * se;
       DS.countUp($("kpi-edge"), edge * 100, (v) => (v >= 0 ? "+" : "") + v.toFixed(1) + " pp");
-      $("kpi-edge").style.color = Math.abs(edge) < 1.96 * se ? "" : (edge > 0 ? DS.colors().good : DS.colors().critical);
-      $("kpi-edge-n").textContent = (pw / fair).toFixed(2) + "x your fair share" + (Math.abs(edge) < 1.96 * se ? " (within noise)" : (edge > 0 ? " (ahead)" : " (behind)"));
+      $("kpi-edge").style.color = noise ? "" : (edge > 0 ? DS.colors().good : DS.colors().critical);
+      $("kpi-edge-n").textContent = (pw / fair).toFixed(2) + "x your fair share" + (noise ? " (within noise)" : (edge > 0 ? " (ahead)" : " (behind)"));
       if (found) DS.countUp($("kpi-serv"), sumC / found, (v) => v.toFixed(1)); else $("kpi-serv").textContent = "–";
-      $("kpi-serv-n").textContent = "almond stays in the bowl in " + DS.fmt.pct(lost / N, 1) + " of games";
+      $("kpi-serv-n").textContent = "almond stays in the bowl in " + pctS(lost / N, 1) + " of games";
 
       const seats = [...Array(n).keys()];
       // the bar that matches the current settings reuses the KPI run (same seed, same games), so chart and KPI always agree
@@ -258,37 +296,41 @@
       const sizes = [...Array(10).keys()].map((i) => i + 1);
       const bySize = sizes.map((s) => s === P.mine ? pw : winProb(P, P.pos, P.strat, s, 8000, 200 + s));
       const byStrat = STRATS.map((st) => st === P.strat ? pw : winProb(P, P.pos, st, P.mine, 20000, 42));
-      const maxC = Math.max(...Object.keys(byServing).map(Number), 1);
+      const maxC = Math.max(...Object.keys(byServing).map(Number), 0);
       const cs = [...Array(maxC).keys()].map((i) => i + 1);
       const you = cs.map((c) => (byServingYou[c] || 0) / N), other = cs.map((c) => ((byServing[c] || 0) - (byServingYou[c] || 0)) / N);
+      Object.assign(MAIN, { P, seats, bySeat, sizes, bySize, byStrat, cs, you, other, fair, found });
 
-      $("t1").textContent = bySeat[P.pos] >= fair ? "Seat " + (P.pos + 1) + " is at or above fair share; the queue matters " + (Math.max(...bySeat) - Math.min(...bySeat) < 0.02 ? "very little" : "somewhat") : "Seat " + (P.pos + 1) + " sits below fair share; the queue matters " + (Math.max(...bySeat) - Math.min(...bySeat) < 0.02 ? "very little" : "somewhat");
+      const spread = Math.max(...bySeat) - Math.min(...bySeat);
+      $("t1").textContent = "Seat " + (P.pos + 1) + (bySeat[P.pos] >= fair ? " is at or above" : " sits below") + " fair share; the queue matters " + (spread < 0.02 ? "very little" : "somewhat");
       $("t2").textContent = "Every extra spoon adds about " + ((bySize[5] - bySize[0]) / 5 * 100).toFixed(1) + " pp";
       const bestS = byStrat.indexOf(Math.max(...byStrat));
       $("t4").textContent = NAMES[STRATS[bestS]] + " is your best bet under these settings";
-      $("t3").textContent = "The almond usually turns up by serving " + (function () { let acc = 0; for (let i = 0; i < cs.length; i++) { acc += you[i] + other[i]; if (acc >= 0.5 * found / N) return cs[i]; } return "–"; })();
+      $("t3").textContent = found ? "The almond usually turns up by serving " + (function () { let acc = 0; for (let i = 0; i < cs.length; i++) { acc += you[i] + other[i]; if (acc >= 0.5 * found / N) return cs[i]; } return "–"; })() : "Nobody finds the almond in this setup";
+      renderMain();
+      DS.table($("table1"), ["Seat", "Win probability"], seats.map((s) => [s + 1, pctS(bySeat[s])]));
+      DS.table($("table2"), ["Spoons", "Win probability"], sizes.map((s, i) => [s, pctS(bySize[i])]));
+      DS.table($("table3"), ["Serving #", "You", "Someone else"], cs.length ? cs.map((c, i) => [c, pctS(you[i], 2), pctS(other[i], 2)]) : [["no serving", "–", "–"]]);
+      DS.table($("table4"), ["Strategy", "Win probability"], STRATS.map((s, i) => [NAMES[s], pctS(byStrat[i])]));
 
-      DS.onRender(() => {
-        const c = DS.colors();
-        Plotly.react("chart1", [{ x: seats.map((s) => s + 1), y: bySeat, type: "bar", marker: { color: seats.map((s) => s === P.pos ? DS.series(0) : c.text2) }, hovertemplate: "Seat %{x}: %{y:.1%}<extra></extra>", name: "Win chance" }],
-          DS.layout({ xaxis: { title: "Seat in the queue", dtick: 1 }, yaxis: { title: "Win probability", tickformat: ".0%", rangemode: "tozero" }, showlegend: false,
-            shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: fair, y1: fair, line: { dash: "dash", color: c.text2, width: 2 } }] }), DS.config);
-        Plotly.react("chart2", [{ x: sizes, y: bySize, mode: "lines+markers", line: { width: 2, color: DS.series(1) }, marker: { size: 8 }, hovertemplate: "%{x} spoons: %{y:.1%}<extra></extra>", name: "Win chance" }],
-          DS.layout({ xaxis: { title: "Spoons in your serving", dtick: 1 }, yaxis: { title: "Win probability", tickformat: ".0%", rangemode: "tozero" }, showlegend: false,
-            shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: fair, y1: fair, line: { dash: "dash", color: c.text2, width: 2 } }] }), DS.config);
-        Plotly.react("chart3", [
-          { x: cs, y: you, type: "bar", name: "You", marker: { color: DS.series(0) }, hovertemplate: "Serving %{x}: you %{y:.2%}<extra></extra>" },
-          { x: cs, y: other, type: "bar", name: "Someone else", marker: { color: c.text2 }, hovertemplate: "Serving %{x}: others %{y:.2%}<extra></extra>" }],
-          DS.layout({ barmode: "stack", xaxis: { title: "Serving number (1 = first spoon handed out)", dtick: 1 }, yaxis: { title: "Share of games", tickformat: ".0%" } }), DS.config);
-        Plotly.react("chart4", [{ x: STRATS.map((s) => NAMES[s]), y: byStrat, type: "bar", marker: { color: STRATS.map((s, i) => DS.series(i)) }, hovertemplate: "%{x}: %{y:.1%}<extra></extra>", name: "Win chance" }],
-          DS.layout({ yaxis: { title: "Win probability", tickformat: ".0%", rangemode: "tozero" }, showlegend: false,
-            shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: fair, y1: fair, line: { dash: "dash", color: c.text2, width: 2 } }] }), DS.config);
-      });
-      DS.table($("table1"), ["Seat", "Win probability"], seats.map((s) => [s + 1, DS.fmt.pct(bySeat[s])]));
-      DS.table($("table2"), ["Spoons", "Win probability"], sizes.map((s, i) => [s, DS.fmt.pct(bySize[i])]));
-      DS.table($("table3"), ["Serving #", "You", "Someone else"], cs.map((c, i) => [c, DS.fmt.pct(you[i], 2), DS.fmt.pct(other[i], 2)]));
-      DS.table($("table4"), ["Strategy", "Win probability"], STRATS.map((s, i) => [NAMES[s], DS.fmt.pct(byStrat[i])]));
+      // live verdict under the toy
+      $("verdict").innerHTML = "<strong>" + NAMES[P.strat] + ", seat " + (P.pos + 1) + " of " + n + ", " + P.mine + (P.mine === 1 ? " spoon" : " spoons") + ":</strong> you win the almond " + pctS(pw) + " of the time against a fair " + pctS(fair) + " (" + (noise ? "no real edge" : edge > 0 ? "+" + (edge * 100).toFixed(1) + " pp, a real edge" : (edge * 100).toFixed(1) + " pp, a real handicap") + ")." + (lost / N > 0.02 ? " The bowl is tight: the almond is never found in " + pctS(lost / N, 0) + " of games." : "");
+      answer(P, byStrat, fair, pw);
       hider();
+    }
+
+    function answer(P, byStrat, fair, pw) {
+      const base = byStrat[0], cheats = [1, 2, 3];
+      const bi = cheats.reduce((a, i) => byStrat[i] > byStrat[a] ? i : a, 1), best = byStrat[bi], bk = STRATS[bi];
+      const sinkP = Object.assign({}, P, { sink: 2 }), sinkDig = winProb(sinkP, P.pos, "dig_deep", P.mine, 8000, 300);
+      const list = STRATS.map((s, i) => NAMES[s].toLowerCase() + " " + pctS(byStrat[i])).join(", ");
+      if (best - base > 0.01) {
+        $("ans-h").innerHTML = "Only by eating more: <em>" + NAMES[bk].toLowerCase() + "</em> takes you from " + pctS(base, 0) + " to " + pctS(best, 0) + ".";
+      } else {
+        $("ans-h").innerHTML = "Not really: every strategy lands <em>near " + pctS(base, 0) + "</em>.";
+      }
+      $("ans-p1").innerHTML = "At seat " + (P.pos + 1) + " of " + P.guests + " with a " + P.mine + "-spoon serving, the almond win chance is: <strong>" + list + "</strong> (fair share " + pctS(fair) + "). With a well-mixed bowl the almond lands on whoever takes the most rice, so only a bigger share of the bowl counts, not a cleverer scoop.";
+      $("ans-p2").innerHTML = "<strong>What would change this answer:</strong> an almond that sinks. At a sinking depth of 2 with the others scooping from the top, digging deep would win " + pctS(sinkDig, 0) + ". And a bowl that is too small, so the back of the queue never gets served.";
     }
 
     function hider() {
@@ -296,72 +338,96 @@
       const surv = (nn, t) => Math.pow(1 - d, (nn - 1) * t);
       const ts = [...Array(61).keys()].map((i) => i * 0.5);
       const sizes = [4, 8, 16].filter((x) => x !== n);
-      DS.onRender(() => {
-        const c = DS.colors();
-        const tr = sizes.map((nn, i) => ({ x: ts, y: ts.map((t) => surv(nn, t)), mode: "lines", name: nn + " guests", line: { width: 2, color: DS.series([4, 8, 16].indexOf(nn) + 2) }, hovertemplate: nn + " guests, %{x} min: %{y:.0%} undetected<extra></extra>" }));
-        tr.push({ x: ts, y: ts.map((t) => surv(n, t)), mode: "lines", name: "Your table (" + n + ")", line: { width: 3, color: DS.series(0) }, hovertemplate: "Your table, %{x} min: %{y:.0%}<extra></extra>" });
-        Plotly.react("chart5", tr, DS.layout({ xaxis: { title: "Minutes hiding the almond in your cheek" }, yaxis: { title: "P(not caught)", tickformat: ".0%", range: [0, 1.02] },
-          shapes: [{ type: "line", yref: "paper", y0: 0, y1: 1, x0: T, x1: T, line: { dash: "dash", color: c.text2, width: 2 } }],
-          annotations: [{ x: T, y: 0.97, yref: "paper", text: "others finish", showarrow: false, xanchor: "left", yanchor: "top", xshift: 4, font: { color: c.text2 } }] }), DS.config);
-      });
+      HID.n = n; HID.d = d; HID.T = T; HID.ts = ts; HID.sizes = sizes; HID.surv = surv;
+      renderHider();
       const s = surv(n, T), half = Math.log(0.5) / ((n - 1) * Math.log(1 - d));
-      $("hider-out").innerHTML = "At a table of " + n + ", the finder gets through " + T + " minutes undetected with probability <strong>" + DS.fmt.pct(s) + "</strong>. Median time before being caught: <strong>" + half.toFixed(1) + " min</strong>. " + (s < 0.1 ? "Better swallow it and confess: <em>hyggeligt</em> but doomed." : s > 0.5 ? "Nicely played, poker face." : "A coin-flip with a spoon.");
-      DS.table($("table5"), ["Minutes", ...sizes.map((x) => x + " guests"), "Your table"], ts.filter((t, i) => i % 4 === 0).map((t) => [t, ...sizes.map((x) => DS.fmt.pct(surv(x, t))), DS.fmt.pct(surv(n, t))]));
+      $("hider-out").innerHTML = "At a table of " + n + ", the finder gets through " + T + " minutes undetected with probability <strong>" + pctS(s) + "</strong>. Median time before being caught: <strong>" + half.toFixed(1) + " min</strong>. " + (s < 0.1 ? "Better swallow it and confess: <em>hyggeligt</em> but doomed." : s > 0.5 ? "Nicely played, poker face." : "A coin-flip with a spoon.");
+      DS.table($("table5"), ["Minutes", ...sizes.map((x) => x + " guests"), "Your table"], ts.filter((t, i) => i % 4 === 0).map((t) => [t, ...sizes.map((x) => pctS(surv(x, t))), pctS(surv(n, t))]));
     }
+    const HID = {};
+    function renderHider() {
+      if (!HID.ts) return;
+      const c = DS.colors(), { n, T, ts, sizes, surv } = HID;
+      const tr = sizes.map((nn) => ({ x: ts, y: ts.map((t) => surv(nn, t)), mode: "lines", name: nn + " guests", line: { width: 2, color: DS.series([4, 8, 16].indexOf(nn) + 2) }, hovertemplate: nn + " guests, %{x} min: %{y:.0%} undetected<extra></extra>" }));
+      tr.push({ x: ts, y: ts.map((t) => surv(n, t)), mode: "lines", name: "Your table (" + n + ")", line: { width: 3, color: DS.series(0) }, hovertemplate: "Your table, %{x} min: %{y:.0%}<extra></extra>" });
+      Plotly.react("chart5", tr, DS.layout({ xaxis: { title: "Minutes hiding the almond in your cheek" }, yaxis: { title: "P(not caught)", tickformat: ".0%", range: [0, 1.02] },
+        shapes: [{ type: "line", yref: "paper", y0: 0, y1: 1, x0: T, x1: T, line: { dash: "dash", color: c.text2, width: 2 } }],
+        annotations: [{ x: T, y: 0.97, yref: "paper", text: "others finish", showarrow: false, xanchor: "left", yanchor: "top", xshift: 4, font: { color: c.text2 } }] }), DS.config);
+    }
+    DS.onRender(renderHider, "risa-hider");
 
     ["guests", "bowl", "mine", "pos", "rounds", "sink", "lazy", "others"].forEach((id) => DS.bind(id, update, (v) => id === "lazy" ? v + "%" : v));
     $("strat").addEventListener("input", update);
+    document.querySelectorAll("details.deeper").forEach((d) => d.addEventListener("toggle", () => { if (d.open) d.querySelectorAll(".js-plotly-plot").forEach((p) => Plotly.Plots.resize(p)); }));
     DS.bind("tell", hider, (v) => v + "%"); DS.bind("dessert", hider, (v) => v + " min");
     update();
-    { const P0 = { guests: 8, bowl: 32, mine: 3, pos: 3, strat: "big_first", rounds: 1, sink: 0, lazy: 0.5, others: 3 };
-      $("lede-bf").textContent = DS.fmt.pct(winProb(P0, 3, "big_first", 3, 20000, 42), 0); }
     Promise.all([DS.loadJSON("data/validation.json"), DS.loadJSON("data/strategy_tables.json")]).then(([v, t]) => {
       const rows = v.map((x) => [x.case, x.exact.map((y) => (y * 100).toFixed(1)).join(" / "), x.mc.map((y) => (y * 100).toFixed(1)).join(" / "), (x.max_abs_diff * 100).toFixed(2) + " pp"]);
       DS.table($("validation"), ["Validation case (Python)", "Exact % per guest", "Monte Carlo % per guest", "Max diff"], rows);
-      $("pytab").textContent = "defaults (8 guests, bowl 40, 3 spoons, seat 4, uniform): follow the crowd " + DS.fmt.pct(t.strategy_by_sink["0.0"].baseline) + ", big first " + DS.fmt.pct(t.strategy_by_sink["0.0"].big_first) + ", seconds " + DS.fmt.pct(t.strategy_by_sink["0.0"].seconds) + ", dig deep " + DS.fmt.pct(t.strategy_by_sink["0.0"].dig_deep) + "; with a sinking almond (a=2) dig deep reaches " + DS.fmt.pct(t.strategy_by_sink["2.0"].dig_deep) + ".";
+      $("pytab").textContent = "defaults (8 guests, bowl 40, 3 spoons, seat 4, uniform; same as the toy): follow the crowd " + DS.fmt.pct(t.strategy_by_sink["0.0"].baseline) + ", big first " + DS.fmt.pct(t.strategy_by_sink["0.0"].big_first) + ", seconds " + DS.fmt.pct(t.strategy_by_sink["0.0"].seconds) + ", dig deep " + DS.fmt.pct(t.strategy_by_sink["0.0"].dig_deep) + "; with a sinking almond (a=2) dig deep reaches " + DS.fmt.pct(t.strategy_by_sink["2.0"].dig_deep) + ".";
     }).catch((e) => console.error(e));
 
     // ===================== real-data section =====================
     (function () {
       const PR = { d: null, base: {} };
-      const fmtK = (v) => v.toFixed(0) + " kr.";
+      const fmtK = (v) => Math.round(v) + " kr.";
+      const sgn = (v, dg = 1) => (Number.isFinite(v) ? (v >= 0 ? "+" : "") + v.toFixed(dg) + "%" : "–");
+      const CS = { ok: false };
+      function renderCost() {
+        $("cost-charts").hidden = !CS.ok; $("cost-empty").hidden = CS.ok;
+        if (!CS.ok) return;
+        const { d, M, keys, lab, T, ch, shares, lines, i0, from, price, ord } = CS, c = DS.colors();
+        Plotly.react("cc1", keys.map((k, i) => ({ x: lab, y: M.map((m, j) => price(k, j)), type: "bar", name: d.items[k].label.split(" (")[0], marker: { color: DS.series(i) },
+          hovertemplate: "%{x}: %{y:.1f} kr.<extra>" + d.items[k].label.split(" (")[0] + "</extra>" })),
+          DS.layout({ barmode: "stack", bargap: 0.25, xaxis: { title: "December of year (last bar: Nov 2026)", type: "category", tickangle: -45 }, yaxis: { title: "DKK per recipe", rangemode: "tozero" } }), DS.config);
+        Plotly.react("cc2", [
+          { x: lab.slice(i0), y: lines[0].slice(i0), mode: "lines+markers", name: "Risalamande basket", line: { width: 2, color: DS.series(0) }, marker: { size: 8 }, hovertemplate: "%{x}: %{y:.1f}<extra>Basket</extra>" },
+          { x: lab.slice(i0), y: lines[1].slice(i0), mode: "lines+markers", name: "Overall CPI", line: { width: 2, color: DS.series(1) }, marker: { size: 8 }, hovertemplate: "%{x}: %{y:.1f}<extra>CPI</extra>" }],
+          DS.layout({ xaxis: { title: "December (last point: Nov 2026)", type: "category", tickangle: -45 }, yaxis: { title: "Index, Dec " + from + " = 100" } }), DS.config);
+        Plotly.react("cc3", [{ y: ord.map((i) => d.items[keys[i]].label.split(" (")[0]), x: ord.map((i) => ch[i]), type: "bar", orientation: "h", marker: { color: ord.map((i) => DS.series(i)) }, customdata: ord.map((i) => shares[i]),
+          hovertemplate: "%{y}: %{x:+.0%}<br>%{customdata:.0%} of today's bowl<extra></extra>" }],
+          DS.layout({ showlegend: false, margin: { l: 110 }, xaxis: { title: "Change since Dec " + from, tickformat: "+.0%" }, yaxis: { autorange: "reversed" } }), DS.config);
+      }
+      DS.onRender(renderCost, "risa-cost");
       function render() {
         const d = PR.d, M = d.months, n = M.length, keys = Object.keys(d.items);
         const per = +$("portions").value, from = $("from").value, i0 = M.indexOf(from + "M12"), iB = M.indexOf("2025M12"), last = n - 1;
         const price = (k, j) => PR.base[k] * d.items[k].idx[j] / d.items[k].idx[iB];
         const tot = (j) => keys.reduce((a, k) => a + price(k, j), 0);
         const T = M.map((m, j) => tot(j)), lab = d.labels;
-        const infl = T[last] / T[i0] - 1, cpi = d.cpi[last] / d.cpi[i0] - 1;
-        DS.countUp($("k-now"), T[last], fmtK); $("k-now-n").textContent = "about " + (T[last] / per).toFixed(1) + " kr. per serving (" + per + " servings)";
         $("k-infl-l").textContent = "Risalamande inflation since " + from; $("k-cpi-l").textContent = "Overall CPI since " + from;
-        DS.countUp($("k-infl"), infl * 100, (v) => (v >= 0 ? "+" : "") + v.toFixed(1) + " %"); $("k-infl-n").textContent = fmtK(T[i0]) + " in Dec " + from + " to " + fmtK(T[last]);
-        DS.countUp($("k-cpi"), cpi * 100, (v) => (v >= 0 ? "+" : "") + v.toFixed(1) + " %"); $("k-cpi-n").textContent = "index " + d.cpi[i0].toFixed(1) + " to " + d.cpi[last].toFixed(1) + " (2025 = 100)";
+        const cpi = d.cpi[last] / d.cpi[i0] - 1;
+        DS.countUp($("k-now"), T[last], fmtK); $("k-now-n").textContent = T[last] > 0 ? "about " + (T[last] / per).toFixed(1) + " kr. per serving (" + per + " servings)" : "all prices are zero";
+        DS.countUp($("k-cpi"), cpi * 100, (v) => sgn(v)); $("k-cpi-n").textContent = "index " + d.cpi[i0].toFixed(1) + " to " + d.cpi[last].toFixed(1) + " (2025 = 100)";
+        if (!(T[i0] > 0 && T[last] > 0)) {
+          CS.ok = false;
+          $("k-infl").textContent = "–"; $("k-infl-n").textContent = "needs a price above 0 in " + from; $("k-gap").textContent = "–"; $("k-gap-n").textContent = "";
+          $("c1t").textContent = "Set at least one recipe price above 0"; $("c2t").textContent = "Basket vs overall CPI"; $("c3t").textContent = "Ingredient price change";
+          $("cins").innerHTML = "<strong>No basket to price.</strong> Every recipe price is 0 (or the start year has no cost), so there is no inflation to compute. Raise a price above to see the story.";
+          ["ctable1", "ctable2", "ctable3"].forEach((i) => $(i).innerHTML = "");
+          renderCost(); return;
+        }
+        CS.ok = true;
+        const infl = T[last] / T[i0] - 1;
+        DS.countUp($("k-infl"), infl * 100, (v) => sgn(v)); $("k-infl-n").textContent = fmtK(T[i0]) + " in Dec " + from + " to " + fmtK(T[last]);
         const gap = (infl - cpi) * 100;
         DS.countUp($("k-gap"), gap, (v) => (v >= 0 ? "+" : "") + v.toFixed(1) + " pp"); $("k-gap-n").textContent = gap >= 0 ? "the bowl got dearer faster than prices overall" : "the bowl got dearer more slowly than prices overall";
         $("c1t").textContent = "A bowl cost " + fmtK(T[last]) + " in Nov 2026, up from " + fmtK(T[0]) + " in 2000 (at these assumed recipe prices)";
         $("c2t").textContent = infl > cpi ? "Risalamande outran inflation since " + from : "Risalamande lagged inflation since " + from;
-        const ch = keys.map((k) => price(k, last) / price(k, i0) - 1);
-        const topI = ch.indexOf(Math.max(...ch)), shares = keys.map((k) => price(k, last) / T[last]);
-        $("c3t").textContent = d.items[keys[topI]].label.split(" (")[0] + " rose most since " + from + " (" + (ch[topI] * 100).toFixed(0) + " %)";
+        // per-ingredient change; ingredients priced at 0 have no defined change and are plotted as 0
+        const ch = keys.map((k) => price(k, i0) > 0 ? price(k, last) / price(k, i0) - 1 : 0);
+        const shares = keys.map((k) => price(k, last) / T[last]);
+        const cand = keys.map((k, i) => i).filter((i) => price(keys[i], i0) > 0);
+        const topI = cand.reduce((a, i) => ch[i] > ch[a] ? i : a, cand[0]);
+        $("c3t").textContent = d.items[keys[topI]].label.split(" (")[0] + " rose most since " + from + " (" + (ch[topI] * 100).toFixed(0) + "%)";
         const lines = [T.map((v, j) => 100 * v / T[i0]), d.cpi.map((v) => 100 * v / d.cpi[i0])];
-        DS.onRender(() => {
-          const c = DS.colors();
-          Plotly.react("cc1", keys.map((k, i) => ({ x: lab, y: M.map((m, j) => price(k, j)), type: "bar", name: d.items[k].label.split(" (")[0], marker: { color: DS.series(i) },
-            hovertemplate: "%{x}: %{y:.1f} kr.<extra>" + d.items[k].label.split(" (")[0] + "</extra>" })),
-            DS.layout({ barmode: "stack", bargap: 0.25, xaxis: { title: "December of year (last bar: Nov 2026)", type: "category", tickangle: -45 }, yaxis: { title: "DKK per recipe", rangemode: "tozero" } }), DS.config);
-          Plotly.react("cc2", [
-            { x: lab.slice(i0), y: lines[0].slice(i0), mode: "lines+markers", name: "Risalamande basket", line: { width: 2, color: DS.series(0) }, marker: { size: 8 }, hovertemplate: "%{x}: %{y:.1f}<extra>Basket</extra>" },
-            { x: lab.slice(i0), y: lines[1].slice(i0), mode: "lines+markers", name: "Overall CPI", line: { width: 2, color: DS.series(1) }, marker: { size: 8 }, hovertemplate: "%{x}: %{y:.1f}<extra>CPI</extra>" }],
-            DS.layout({ xaxis: { title: "December (last point: Nov 2026)", type: "category", tickangle: -45 }, yaxis: { title: "Index, Dec " + from + " = 100" } }), DS.config);
-          const ord = keys.map((k, i) => i).sort((a, b) => ch[b] - ch[a]);
-          Plotly.react("cc3", [{ y: ord.map((i) => d.items[keys[i]].label.split(" (")[0]), x: ord.map((i) => ch[i]), type: "bar", orientation: "h", marker: { color: ord.map((i) => DS.series(i)) }, customdata: ord.map((i) => shares[i]),
-            hovertemplate: "%{y}: %{x:+.0%}<br>%{customdata:.0%} of today's bowl<extra></extra>" }],
-            DS.layout({ showlegend: false, margin: { l: 110 }, xaxis: { title: "Change since Dec " + from, tickformat: "+.0%" }, yaxis: { autorange: "reversed" } }), DS.config);
-        });
+        const ord = keys.map((k, i) => i).sort((a, b) => ch[b] - ch[a]);
+        Object.assign(CS, { d, M, keys, lab, T, ch, shares, lines, i0, from, price, ord });
+        renderCost();
         DS.table($("ctable1"), ["Year", ...keys.map((k) => d.items[k].label.split(" (")[0] + " kr."), "Total kr.", "Basket index", "CPI (2025=100)"], M.map((m, j) => [lab[j], ...keys.map((k) => price(k, j).toFixed(1)), T[j].toFixed(1), (100 * T[j] / T[iB]).toFixed(1), d.cpi[j].toFixed(1)]));
         DS.table($("ctable2"), ["Year", "Basket (Dec " + from + "=100)", "CPI (Dec " + from + "=100)"], M.map((m, j) => j < i0 ? null : [lab[j], lines[0][j].toFixed(1), lines[1][j].toFixed(1)]).filter(Boolean));
-        DS.table($("ctable3"), ["Ingredient", "Change", "Share of bowl today"], keys.map((k, i) => [d.items[k].label, (ch[i] * 100).toFixed(1) + " %", (shares[i] * 100).toFixed(0) + " %"]));
-        $("cins").innerHTML = "<strong>Dessert inflation, in numbers.</strong> Since December " + from + " the recipe's cost moved " + (infl >= 0 ? "+" : "") + (infl * 100).toFixed(1) + " % against " + (cpi >= 0 ? "+" : "") + (cpi * 100).toFixed(1) + " % for the overall consumer price index. Milk and cream together are " + ((shares[1] + shares[2]) * 100).toFixed(0) + " % of today's bowl and the fastest risers in 2022-2024, so dairy drives most of the story (the vanilla pod is the single dearest item at these assumed prices); the almond itself stays free.";
+        DS.table($("ctable3"), ["Ingredient", "Change", "Share of bowl today"], keys.map((k, i) => [d.items[k].label, sgn(ch[i] * 100), (shares[i] * 100).toFixed(0) + "%"]));
+        $("cins").innerHTML = "<strong>Dessert inflation, in numbers.</strong> Since December " + from + " the recipe's cost moved " + sgn(infl * 100) + " against " + sgn(cpi * 100) + " for the overall consumer price index. Milk and cream together are " + ((shares[1] + shares[2]) * 100).toFixed(0) + "% of today's bowl and the fastest risers in 2022-2024, so dairy drives most of the story (the vanilla pod is the single dearest item at these assumed prices); the almond itself stays free.";
       }
       DS.loadJSON("data/prices.json").then((d) => {
         PR.d = d;
@@ -439,6 +505,18 @@
       }
       function addTally(g) { if (!AN.tally) AN.tally = { win: new Array(AN.P.guests).fill(0), none: 0 }; if (g < 0) AN.tally.none++; else AN.tally.win[g]++; AN.runs++; drawTally(); }
       function cat(g) { return g === AN.P.pos ? 1 : AN.order[0] === g ? 2 : AN.order[1] === g ? 3 : 4; }
+      function renderBowl() {
+        const V = AN.view; if (!V) return; const { z, tx, cols, rows, found, ac, P } = V;
+        const c = DS.colors(), cc = [c.seq[0], DS.series(0), DS.series(1), DS.series(2), c.text2];
+        const cs = []; for (let k = 0; k < 5; k++) { cs.push([k / 5, cc[k]]); cs.push([(k + 1) / 5, cc[k]]); }
+        const tr = [{ z, text: tx, type: "heatmap", colorscale: cs, zmin: -0.5, zmax: 4.5, showscale: false, xgap: 3, ygap: 3, hoverongaps: false, hovertemplate: "%{text}<extra></extra>", name: "bowl" }];
+        const names = ["", "You (seat " + (P.pos + 1) + ")", AN.order[0] !== undefined ? "Guest " + (AN.order[0] + 1) : null, AN.order[1] !== undefined ? "Guest " + (AN.order[1] + 1) : null, "Other guests"];
+        [1, 2, 3, 4].forEach((k) => { if (names[k]) tr.push({ x: [null], y: [null], mode: "markers", type: "scatter", name: names[k], marker: { symbol: "square", size: 12, color: cc[k] }, hoverinfo: "skip" }); });
+        tr.push({ x: [null], y: [null], mode: "markers", type: "scatter", name: "In the bowl", marker: { symbol: "square", size: 12, color: cc[0], line: { color: c.border, width: 1 } }, hoverinfo: "skip" });
+        if (found) tr.push({ x: [ac % cols], y: [Math.floor(ac / cols)], mode: "markers+text", type: "scatter", name: "Almond", text: ["almond"], textposition: "middle right", marker: { symbol: "star", size: 22, color: c.warning, line: { color: c.text, width: 1.5 } }, textfont: { color: c.text }, hovertemplate: "The almond (spoonful " + (ac + 1) + ")<extra></extra>" });
+        Plotly.react("abowl", tr, DS.layout({ margin: { l: 40, r: 20, t: 50, b: 40 }, xaxis: { showgrid: false, zeroline: false, showticklabels: false, range: [-0.5, cols - 0.5] }, yaxis: { showgrid: false, zeroline: false, autorange: "reversed", title: "top of bowl", range: [rows - 0.5, -0.5], tickvals: [] }, legend: { orientation: "h", y: 1.18, x: 0 } }), DS.config);
+      }
+      DS.onRender(renderBowl, "risa-bowl");
       function draw() {
         const P = AN.P, V = P.bowl, cols = Math.ceil(Math.sqrt(V * 2)), rows = Math.ceil(V / cols);
         const z = Array.from({ length: rows }, () => new Array(cols).fill(null)), tx = Array.from({ length: rows }, () => new Array(cols).fill(""));
@@ -449,35 +527,32 @@
         const left = z.flat().filter((v) => v === 0).length;
         const who = (g) => g === P.pos ? "You" : "Guest " + (g + 1);
         $("astatus").textContent = "serving " + AN.f + " / " + AN.serv.length + " · " + left + " spoonfuls left";
-        if (found) { const g = AN.serv[AN.foundAt].g; $("at1").textContent = who(g) + (g === P.pos ? " found" : " found") + " the almond in serving " + (AN.foundAt + 1) + (g === P.pos ? ": mandelgave is yours!" : ", not you this time"); }
+        if (found) { const g = AN.serv[AN.foundAt].g; $("at1").textContent = who(g) + " found" + " the almond in serving " + (AN.foundAt + 1) + (g === P.pos ? ": mandelgave is yours!" : ", not you this time"); }
         else if (done) $("at1").textContent = "Nobody found the almond: it is still in the bowl (the cook's problem)";
         else $("at1").textContent = AN.f ? "Serving " + AN.f + ": " + who(last.g) + " takes " + last.cells.length + " spoon" + (last.cells.length > 1 ? "s" : "") + ", almond still hiding" : "A full bowl and one hidden almond: press Play";
-        const ac = AN.almond;
-        DS.onRender(() => {
-          const c = DS.colors(), cc = [c.seq[0], DS.series(0), DS.series(1), DS.series(2), c.text2];
-          const cs = []; for (let k = 0; k < 5; k++) { cs.push([k / 5, cc[k]]); cs.push([(k + 1) / 5, cc[k]]); }
-          const tr = [{ z, text: tx, type: "heatmap", colorscale: cs, zmin: -0.5, zmax: 4.5, showscale: false, xgap: 3, ygap: 3, hoverongaps: false, hovertemplate: "%{text}<extra></extra>", name: "bowl" }];
-          const names = ["", "You (seat " + (P.pos + 1) + ")", AN.order[0] !== undefined ? "Guest " + (AN.order[0] + 1) : null, AN.order[1] !== undefined ? "Guest " + (AN.order[1] + 1) : null, "Other guests"];
-          [1, 2, 3, 4].forEach((k) => { if (names[k]) tr.push({ x: [null], y: [null], mode: "markers", type: "scatter", name: names[k], marker: { symbol: "square", size: 12, color: cc[k] }, hoverinfo: "skip" }); });
-          tr.push({ x: [null], y: [null], mode: "markers", type: "scatter", name: "In the bowl", marker: { symbol: "square", size: 12, color: cc[0], line: { color: c.border, width: 1 } }, hoverinfo: "skip" });
-          if (found) tr.push({ x: [ac % cols], y: [Math.floor(ac / cols)], mode: "markers+text", type: "scatter", name: "Almond", text: ["almond"], textposition: "middle right", marker: { symbol: "star", size: 22, color: c.warning, line: { color: c.text, width: 1.5 } }, textfont: { color: c.text }, hovertemplate: "The almond (spoonful " + (ac + 1) + ")<extra></extra>" });
-          Plotly.react("abowl", tr, DS.layout({ margin: { l: 40, r: 20, t: 50, b: 40 }, xaxis: { showgrid: false, zeroline: false, showticklabels: false, range: [-0.5, cols - 0.5] }, yaxis: { showgrid: false, zeroline: false, autorange: "reversed", title: "top of bowl", range: [rows - 0.5, -0.5], tickvals: [] }, legend: { orientation: "h", y: 1.18, x: 0 } }), DS.config);
-        });
+        AN.view = { z, tx, cols, rows, found, ac: AN.almond, P };
         $("abowl").style.height = Math.max(440, rows * 52 + 150) + "px";
+        renderBowl();
         const rowsT = Object.keys(spoonsBy).map(Number).sort((a, b) => a - b).map((g) => [who(g), spoonsBy[g], g === (AN.foundAt >= 0 ? AN.serv[AN.foundAt].g : -9) && found ? "found the almond" : ""]);
         DS.table($("atable"), ["Guest", "Spoonfuls taken so far", "Result"], rowsT);
       }
+      function renderTally() {
+        const T = AN.tally, P = AN.P; if (!T || !AN.runs) return;
+        const c = DS.colors(), n = T.win.length, seats = [...Array(n).keys()], sh = T.win.map((w) => w / AN.runs), fair = 1 / n;
+        Plotly.react("atally", [{ x: seats.map((s) => s + 1), y: sh, type: "bar", marker: { color: seats.map((s) => s === P.pos ? DS.series(0) : c.text2) }, customdata: T.win, hovertemplate: "Seat %{x}: %{y:.1%} (%{customdata} wins)<extra></extra>", name: "Share of replays won" }],
+          DS.layout({ xaxis: { title: "Seat in the queue", dtick: 1 }, yaxis: { title: "Share of replays won", tickformat: ".0%", rangemode: "tozero" }, showlegend: false, shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: fair, y1: fair, line: { dash: "dash", color: c.text2, width: 2 } }] }), DS.config);
+      }
+      DS.onRender(renderTally, "risa-tally");
       function drawTally() {
-        const T = AN.tally, P = AN.P; if (!T) { $("tallystatus").textContent = "no replays yet"; Plotly.purge("atally"); $("atable2").innerHTML = ""; $("at2").textContent = "Running tally over many replays"; return; }
+        const T = AN.tally, P = AN.P;
+        const empty = !T || !AN.runs;
+        $("atally").hidden = empty; $("atally-empty").hidden = !empty;
+        if (empty) { $("tallystatus").textContent = "no replays yet"; $("atable2").innerHTML = ""; $("at2").textContent = "Running tally over many replays"; return; }
         const n = T.win.length, tot = AN.runs, seats = [...Array(n).keys()], sh = T.win.map((w) => w / tot), fair = 1 / n;
-        $("tallystatus").textContent = tot + " replays · almond left in the bowl in " + DS.fmt.pct(T.none / tot, 0);
+        $("tallystatus").textContent = tot + (tot === 1 ? " replay" : " replays") + " · almond left in the bowl in " + DS.fmt.pct(T.none / tot, 0);
         const you = sh[P.pos], se = Math.sqrt(you * (1 - you) / tot);
-        $("at2").textContent = "After " + tot + " replays you won " + DS.fmt.pct(you, 1) + " (fair share " + DS.fmt.pct(fair, 1) + ")" + (tot >= 200 ? (Math.abs(you - fair) < 1.96 * se ? ": indistinguishable from fair" : you > fair ? ": a real edge" : ": a real handicap") : ": keep replaying, small samples are noisy");
-        DS.onRender(() => {
-          const c = DS.colors();
-          Plotly.react("atally", [{ x: seats.map((s) => s + 1), y: sh, type: "bar", marker: { color: seats.map((s) => s === P.pos ? DS.series(0) : c.text2) }, customdata: T.win, hovertemplate: "Seat %{x}: %{y:.1%} (%{customdata} wins)<extra></extra>", name: "Share of replays won" }],
-            DS.layout({ xaxis: { title: "Seat in the queue", dtick: 1 }, yaxis: { title: "Share of replays won", tickformat: ".0%", rangemode: "tozero" }, showlegend: false, shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: fair, y1: fair, line: { dash: "dash", color: c.text2, width: 2 } }] }), DS.config);
-        });
+        $("at2").textContent = "After " + tot + (tot === 1 ? " replay" : " replays") + " you won " + DS.fmt.pct(you, 1) + " (fair share " + DS.fmt.pct(fair, 1) + ")" + (tot >= 200 ? (Math.abs(you - fair) < 1.96 * se ? ": indistinguishable from fair" : you > fair ? ": a real edge" : ": a real handicap") : ": keep replaying, small samples are noisy");
+        renderTally();
         DS.table($("atable2"), ["Seat", "Wins", "Share"], seats.map((s) => [s + 1 + (s === P.pos ? " (you)" : ""), T.win[s], DS.fmt.pct(sh[s])]));
       }
       function bulk(N) {

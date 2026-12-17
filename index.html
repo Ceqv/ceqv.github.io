@@ -6,6 +6,7 @@
   <title>Infinite Data Science · Cédric</title>
   <meta name="description" content="15 interactive data science toys: markets since 1871, Danish mortgages, the risalamande almond, white Christmas odds, candy, Spotify, board games and kyudo.">
   <link rel="preload" href="assets/fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="assets/theme.css">
   <script src="assets/common.js"></script>
   <style>
@@ -43,6 +44,7 @@
     .preview.show { opacity: 1; transform: scale(1) rotate(-1.5deg); }
     .preview img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
     @media (hover: none), (max-width: 760px) { .preview { display: none; } ol.list li a { grid-template-columns: 34px 1fr; } ol.list .arrow { display: none; } .bar { top: 44px; } }
+    @media (max-width: 480px) { #surprise .lbl { display: none; } }
     .about { margin-top: 70px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 28px; }
     @media (max-width: 760px) { .about { grid-template-columns: 1fr; } }
     .about h2 { font-size: 1.6rem; }
@@ -53,14 +55,14 @@
   <header class="topbar">
     <a class="brand" href="./">Infinite Data Science</a>
     <span class="spacer"></span>
-    <button id="surprise" title="Open a random project (press r)">🎲 Surprise me</button>
+    <button id="surprise" title="Open a random project (press r)">🎲 <span class="lbl">Surprise me</span></button>
     <a class="btn" href="https://github.com/Ceqv/ceqv.github.io">GitHub</a>
     <button id="theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode">◐</button>
   </header>
   <main class="page home">
     <section class="intro">
-      <h1>Fifteen questions I asked the data, <em>and what it said back.</em></h1>
-      <p class="lede">I'm Cédric. These are small, interactive data science toys about markets since 1871, Danish mortgages, risalamande, snow, candy, songs, board games and Japanese archery. Every one is a playground first and an analysis second, and the code is on GitHub.</p>
+      <h1><span id="nq">Fifteen</span> questions I asked the data, <em>and what it said back.</em></h1>
+      <p class="lede">I'm Cédric. These are small, interactive data science toys about markets since 1871, Danish mortgages, risalamande, snow, candy, songs, board games and Japanese archery. Every one starts with a question, lets you poke at it, and ends with what the data said. The code is on GitHub.</p>
       <div class="ticker" id="ticker" aria-live="polite"></div>
     </section>
 
@@ -86,9 +88,9 @@
 
   <script>
     const CATS = [
-      { name: "Finance", key: "finance", blurb: "Money, markets and mortgages", color: "#0b7a3e", dark: "#3ccf7f" },
-      { name: "Danish Christmas", key: "christmas", blurb: "Hygge, but make it statistical", color: "#c8102e", dark: "#ff5a6e" },
-      { name: "Free choice", key: "free", blurb: "Machine learning, climate and archery", color: "#5b3fd6", dark: "#a593ff" },
+      { name: "Danish Christmas", key: "christmas", label: "Christmas", blurb: "Hygge, but make it statistical", color: "#c8102e", dark: "#ff5a6e" },
+      { name: "Finance", key: "finance", label: "Finance", blurb: "Money, markets and mortgages", color: "#0b7a3e", dark: "#3ccf7f" },
+      { name: "Free choice", key: "free", label: "Everything else", blurb: "Machine learning, climate, games and archery", color: "#5b3fd6", dark: "#a593ff" },
     ];
     const DATA_BADGE = { real: ["real", "real data"], simulated: ["sim", "simulated"], curated: ["", "curated"], mixed: ["real", "real + sim"] };
     let projects = [], active = "All";
@@ -97,12 +99,12 @@
 
     function render() {
       const q = document.getElementById("search").value.trim().toLowerCase();
-      const match = (p) => !q || [p.title, p.oneliner, p.tagline, ...(p.tags || [])].join(" ").toLowerCase().includes(q);
+      const match = (p) => !q || [p.title, p.oneliner, p.tagline, ...(p.tags || []), ...(p.keywords || [])].join(" ").toLowerCase().includes(q);
       const html = CATS.filter((c) => active === "All" || active === c.name).map((c) => {
         const list = projects.filter((p) => p.category === c.name && match(p));
         if (!list.length) return "";
         return `<section class="group" style="--c:${catColor(c)}">
-          <div class="group-head"><span class="dot" style="background:${catColor(c)}"></span><h2>${c.name}</h2><span class="blurb">${c.blurb}</span><span class="n">${list.length} project${list.length > 1 ? "s" : ""}</span></div>
+          <div class="group-head"><span class="dot" style="background:${catColor(c)}"></span><h2>${c.label}</h2><span class="blurb">${c.blurb}</span><span class="n">${list.length} project${list.length > 1 ? "s" : ""}</span></div>
           <ol class="list">${list.map((p) => {
             const [cls, label] = DATA_BADGE[p.data] || ["", p.data];
             return `<li><a href="projects/${p.slug}/" data-thumb="${p.thumb}">
@@ -134,10 +136,10 @@
 
     function chips() {
       const bar = document.getElementById("bar"), search = document.getElementById("search");
-      ["All", ...CATS.map((c) => c.name)].forEach((c) => {
+      [["All", "All"], ...CATS.map((c) => [c.name, c.label])].forEach(([c, label]) => {
         const b = document.createElement("button");
-        b.className = "chip"; b.textContent = c; b.setAttribute("aria-pressed", c === active);
-        b.onclick = () => { active = c; bar.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", x.textContent === c)); render(); };
+        b.className = "chip"; b.textContent = label; b.dataset.c = c; b.setAttribute("aria-pressed", c === active);
+        b.onclick = () => { active = c; bar.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", x.dataset.c === c)); render(); };
         bar.insertBefore(b, search);
       });
     }
@@ -170,6 +172,8 @@
 
     DS.loadJSON("projects.json").then((d) => {
       projects = d;
+      const W = ["Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen","Twenty","Twenty-one","Twenty-two","Twenty-three","Twenty-four","Twenty-five","Twenty-six","Twenty-seven","Twenty-eight","Twenty-nine","Thirty"];
+      document.getElementById("nq").textContent = W[d.length] || d.length;
       chips(); render(); ticker();
       document.getElementById("search").addEventListener("input", render);
     });

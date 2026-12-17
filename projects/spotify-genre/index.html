@@ -3,11 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Build a song, guess the genre · Infinite Data Science</title>
+  <title>Can a model tell a song's genre from 11 audio numbers? · Infinite Data Science</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../../assets/theme.css">
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
   <style>
+    .deeper > summary { cursor: pointer; font-family: var(--mono); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); margin: 40px 0 6px; }
     :root[data-theme="dark"] body[data-cat] { --cat-soft: #2a2622; }
     @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body[data-cat] { --cat-soft: #2a2622; } }
     .sliders { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px 22px; flex: 1 1 100%; }
@@ -46,7 +48,8 @@
   <main class="page">
     <section class="hero">
       <div class="kicker">Free choice · <span class="badge real">Real data</span></div>
-      <h1>Can a robot <em>hear the genre</em> in 11 numbers?</h1>
+      <h1>Can a model tell a song's genre <em>from 11 audio numbers?</em></h1>
+      <p class="question">Because playlists, charts and recommenders all sort music by genre, yet a song is just a handful of measurements. How much of "genre" is in the numbers?</p>
       <p class="lede" id="lede">Loading…</p>
     </section>
 
@@ -65,17 +68,17 @@
       <div class="toy-grid" style="margin-top:14px">
         <div>
           <div id="c-prob" class="chart"></div>
-          <div class="sub" style="margin:4px 0 0">Probability of each playlist genre from the logistic regression, evaluated live in your browser. Near 1/6 (17%) means the song is ambiguous.</div>
+          <div class="sub" style="margin:4px 0 0">This toy is the logistic regression (47% accurate on unseen songs), evaluated live in your browser: the probability of each playlist genre for your song. Near 1/6 (17%) means the song is ambiguous.</div>
           <details class="table-view"><summary>Show data table</summary><div id="table-prob"></div></details>
         </div>
         <div class="toy-side">
-          <div class="kpi hero-kpi"><div class="label">Predicted genre (logistic)</div><div class="value" id="k-genre">–</div><div class="note" id="k-prob">–</div></div>
+          <div class="kpi hero-kpi"><div class="label" id="k-label">Top pick (logistic regression)</div><div class="value" id="k-genre">–</div><div class="note" id="k-prob">–</div></div>
           <p class="verdict" id="verdict" aria-live="polite"></p>
         </div>
       </div>
     </section>
 
-    <div class="section-label">What the data says</div>
+    <div class="section-label">Why the answer is "partly"</div>
     <div class="grid cols-3">
       <div class="kpi"><div class="label">Gradient boosting accuracy</div><div class="value" id="k-gb">–</div><div class="note" id="k-gbn">–</div></div>
       <div class="kpi"><div class="label">Logistic accuracy</div><div class="value" id="k-lr">–</div><div class="note" id="k-lrn">–</div></div>
@@ -83,15 +86,6 @@
     </div>
 
     <div class="grid cols-2" style="margin-top:18px">
-      <div class="card span-2">
-        <h2 id="t-nn">Closest real songs</h2>
-        <div class="sub" id="s-nn">The 5 nearest songs to your slider settings, by Euclidean distance on the 11 standardized features, searched in a random sample of songs.</div>
-        <div class="nn-cards" id="nn-cards"></div>
-        <div id="c-map" class="chart tall"></div>
-        <div class="sub" style="margin-top:6px" id="s-map"></div>
-        <details class="table-view"><summary>Show data table</summary><div id="table-nn"></div></details>
-        <div class="insight" id="ins4" style="margin-top:12px"></div>
-      </div>
       <div class="card">
         <h2 id="t-cm">Boosting finds structure that a linear model misses</h2>
         <div class="sub">Row-normalized confusion matrix (recall) on the held-out 25%: each row sums to 100% of that true genre, so the diagonal is the share of songs found and off-diagonals show what they get mistaken for. Chance is about 17% per cell.</div>
@@ -112,11 +106,30 @@
       </div>
     </div>
 
+    <section class="answer" style="margin-top:22px">
+      <div class="q">So, can a model tell a song's genre from 11 audio numbers?</div>
+      <h2 id="ans-h">–</h2>
+      <p id="ans-p1">–</p>
+      <p id="ans-p2">–</p>
+    </section>
+
+    <details class="deeper">
+      <summary>Going deeper: closest real songs, feature distributions, decade trends</summary>
+      <div class="grid cols-2" style="margin-top:14px">
+      <div class="card span-2">
+        <h2 id="t-nn">Closest real songs</h2>
+        <div class="sub" id="s-nn">The 5 nearest songs to your slider settings, by Euclidean distance on the 11 standardized features, searched in a random sample of songs.</div>
+        <div class="nn-cards" id="nn-cards"></div>
+        <div id="c-map" class="chart tall"></div>
+        <div class="sub" style="margin-top:6px" id="s-map"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table-nn"></div></details>
+        <div class="insight" id="ins4" style="margin-top:12px"></div>
+      </div>
+      </div>
     <div class="grid cols-3" style="margin-top:18px">
       <div class="insight" id="ins1"></div><div class="insight" id="ins2"></div><div class="insight" id="ins3"></div>
     </div>
 
-    <div class="section-label">Going deeper</div>
     <div class="grid cols-2">
       <div class="card">
         <h2 id="t-dist">Feature distribution by genre</h2>
@@ -135,6 +148,8 @@
         <details class="table-view"><summary>Show data table</summary><div id="table-trend"></div></details>
       </div>
     </div>
+
+    </details>
 
     <div class="section-label">How it works</div>
     <section class="card method">
@@ -155,7 +170,6 @@
   DS.loadJSON("data/spotify.json").then((D) => {
     const G = D.genres, F = D.features, CONT = F.filter((f) => f !== "mode");
     const gb = D.models.gboost, lr = D.models.logreg;
-    document.getElementById("lede").innerHTML = `I trained gradient boosting on audio features and it names the playlist genre of an unseen song <strong>${(gb.accuracy*100).toFixed(0)}%</strong> of the time, against ${(D.baseline*100).toFixed(0)}% for always guessing the biggest class. Drag the sliders to build a song and watch it argue with itself.`;
     DS.countUp("k-gb", gb.accuracy*100, (v) => v.toFixed(1) + "%"); document.getElementById("k-gbn").textContent = "macro F1 " + gb.macro_f1.toFixed(3);
     DS.countUp("k-lr", lr.accuracy*100, (v) => v.toFixed(1) + "%"); document.getElementById("k-lrn").textContent = "macro F1 " + lr.macro_f1.toFixed(3);
     DS.countUp("k-n", D.n, (v) => DS.fmt.num(v)); document.getElementById("k-nn").textContent = `${DS.fmt.num(D.n_test)} held out for testing`;
@@ -228,9 +242,11 @@
     }
     function update() {
       probs = predict(); const k = probs.indexOf(Math.max(...probs));
-      const kg = document.getElementById("k-genre"); if (kg.textContent !== GN[G[k]]) { kg.textContent = GN[G[k]]; kg.classList.remove("pop"); void kg.offsetWidth; kg.classList.add("pop"); }
-      document.getElementById("k-prob").textContent = `${(probs[k]*100).toFixed(0)}% probability`;
-      verdict(k);
+      const kg = document.getElementById("k-genre"), srt = [...probs].sort((a, b) => b - a), k2 = probs.indexOf(srt[1]);
+      document.getElementById("k-label").textContent = `Chance it is ${GN[G[k]]} (top pick)`;
+      kg.textContent = (probs[k] * 100).toFixed(0) + "%"; if (kg.dataset.g !== String(k)) { kg.dataset.g = k; kg.classList.remove("pop"); void kg.offsetWidth; kg.classList.add("pop"); }
+      document.getElementById("k-prob").textContent = `${probs[k] > .5 ? "Likely" : "Leaning"} ${GN[G[k]]}; runner-up ${GN[G[k2]]} ${(srt[1] * 100).toFixed(0)}%`;
+      verdict(k); answer(k);
       drawProb(); renderNN();
     }
     let vTimer = null, vLast = "";
@@ -243,6 +259,12 @@
       const el = document.getElementById("verdict"); clearInterval(vTimer);
       if (DS.fmt && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = line; return; }
       let i = 0; el.textContent = ""; vTimer = setInterval(() => { el.textContent = line.slice(0, ++i); if (i >= line.length) clearInterval(vTimer); }, 16);
+    }
+    function answer(k) {
+      const cmx = gb.confusion, rc = cmx.map((r, i) => r[i] / r.reduce((a, b) => a + b, 0)), bi = rc.indexOf(Math.max(...rc)), wi = rc.indexOf(Math.min(...rc));
+      document.getElementById("ans-h").innerHTML = `Partly. <em>Audio finds the neighbourhood, not the address.</em>`;
+      document.getElementById("ans-p1").innerHTML = `Gradient boosting names the playlist genre of an unseen song <strong>${(gb.accuracy * 100).toFixed(0)}%</strong> of the time (guessing the biggest class: ${(D.baseline * 100).toFixed(0)}%), the linear model ${(lr.accuracy * 100).toFixed(0)}%. ${GN[G[bi]]} is the easiest genre (${(rc[bi] * 100).toFixed(0)}% recalled) and ${GN[G[wi]]} the hardest (${(rc[wi] * 100).toFixed(0)}%). Your song right now: ${(probs[k] * 100).toFixed(0)}% ${GN[G[k]]}.`;
+      document.getElementById("ans-p2").innerHTML = `<strong>What would change this answer:</strong> the label is the playlist a song was sampled from, which is noisy, and 11 audio features omit lyrics, artist and era. A model with those would do better, and so would a cleaner label.`;
     }
     // Delight: random song, sliders glide to random values
     const dice = document.getElementById("dice");
@@ -258,7 +280,7 @@
     function drawProb() {
       const c = DS.colors();
       Plotly.react("c-prob", [{ type: "bar", x: G.map((g) => GN[g]), y: probs.map((p) => p * 100), marker: { color: G.map(GCOL) }, text: probs.map((p) => (p*100).toFixed(0) + "%"), textposition: "outside", cliponaxis: false, hovertemplate: "<b>%{x}</b><br>%{y:.1f}%<extra></extra>" }],
-        DS.layout({ yaxis: { title: "Probability (%)", range: [0, 105] }, showlegend: false, margin: { t: 20 } }), DS.config);
+        DS.layout({ yaxis: { title: "Probability", ticksuffix: "%", range: [0, Math.min(105, Math.max(30, Math.ceil(Math.max(...probs) * 100 / 10) * 10 + 12))] }, showlegend: false, margin: { t: 20 } }), DS.config);
       DS.table(document.getElementById("table-prob"), ["Genre", "Probability"], G.map((g, i) => [GN[g], (probs[i]*100).toFixed(1) + "%"]));
     }
 
@@ -322,6 +344,8 @@
     document.getElementById("ins3").innerHTML = `<b>Non-linearity pays +${((gb.accuracy-lr.accuracy)*100).toFixed(0)} points.</b> Genre depends on feature interactions that a single linear boundary per genre cannot draw.`;
     document.getElementById("t-imp").textContent = `${NICE[top[0].name].replace(/ \(.*\)/,"")}, ${NICE[top[1].name].replace(/ \(.*\)/,"").toLowerCase()} and ${NICE[top[2].name].replace(/ \(.*\)/,"").toLowerCase()} carry the most genre signal`;
     proto.value = "pop"; proto.dispatchEvent(new Event("change"));
+    document.getElementById("lede").innerHTML = `Hand the model the average Pop song and it is only <strong>${(probs[G.indexOf("pop")] * 100).toFixed(0)}%</strong> sure it is Pop. Genres overlap in audio far more than their names suggest; build a song with the sliders and watch it argue with itself.`;
+    document.querySelectorAll("details.deeper").forEach((d) => d.addEventListener("toggle", () => { if (d.open) d.querySelectorAll(".js-plotly-plot").forEach((g) => Plotly.Plots.resize(g)); }));
   }).catch((e) => { document.getElementById("lede").textContent = "Failed to load data: " + e.message; console.error(e); });
   </script>
 </body>

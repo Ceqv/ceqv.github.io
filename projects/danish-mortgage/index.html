@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fixed or adjustable? Danish mortgage simulator · Infinite Data Science</title>
+  <title>Would an F-kort have beaten a fixed-rate loan, and when did it not? · Infinite Data Science</title>
   <link rel="stylesheet" href="../../assets/theme.css">
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
@@ -24,6 +24,8 @@
     #scrub-note b { color: var(--cat); font-style: normal; }
     .controls.tight { padding-bottom: 12px; }
     @media (max-width: 860px) { .toy-grid { grid-template-columns: minmax(0,1fr); } .toy { padding: 22px 14px; } .toy .chart { height: 340px; } }
+    .live-verdict { margin: 14px 0 0; font-size: 1.02rem; color: var(--text-primary); }
+    .live-verdict b { color: var(--cat); }
     .parity { font-family: var(--mono); font-size: .8rem; color: var(--text-secondary); }
   </style>
 </head>
@@ -37,9 +39,10 @@
   </header>
   <main class="page">
     <section class="hero">
-      <div class="kicker">Finance · <span class="badge real">Real data (Statistics Denmark)</span> <span class="badge sim">Simulator: assumptions</span></div>
-      <h1>Fixed or <em>F-kort</em>? I replayed every loan since 2003.</h1>
-      <p class="lede" id="lede">Using Statistics Denmark's real mortgage rates, an F-kort-like loan beat the 30-year fixed in <strong>89 % of 5-year windows</strong>, and in every 10-year one. Then 2022 happened, and the loans from 2021 got a very expensive lesson.</p>
+      <div class="kicker">Finance · <span class="badge real">Real data (Statistics Denmark)</span></div>
+      <h1>Would an <em>F-kort</em> have beaten a fixed-rate loan, and when did it not?</h1>
+      <p class="question">Why it matters: an F-kort loan is much cheaper on day one, but its rate resets every year. This replays every Danish mortgage taken since 2003 to show what that gamble actually paid.</p>
+      <p class="lede" id="lede">Using Statistics Denmark's real mortgage rates, an F-kort-like loan was cheaper than a 30-year fixed loan from <strong>89 % of start months</strong> over a 5-year horizon (the toy's default). The exceptions are loans taken in 2021, just before the 2022 rate shock.</p>
     </section>
 
 
@@ -61,7 +64,8 @@
           <div id="scrub-note" aria-live="polite">Hit play: the horizon grows from 1 to 20 years and the heatmap's verdict flips.</div>
         </div>
       </div>
-      <details class="more-knobs"><summary>More knobs</summary>
+      <p class="live-verdict" id="bt-verdict" aria-live="polite"></p>
+      <details class="more-knobs"><summary>More knobs (payment-path start month)</summary>
         <div class="controls">
       <div class="control"><label for="bt-S">Start month for the payment path</label><input type="range" id="bt-S" min="0" max="273" step="1" value="227"><span class="val" id="bt-S-val"></span></div>
         </div>
@@ -82,13 +86,6 @@
         <div id="bc-line" class="chart"></div>
         <details class="table-view"><summary>Show data table</summary><div id="bt-line"></div></details>
       </div>
-    </div>
-    <div class="insight" id="bi1"></div>
-    <div class="insight"><strong>The savings were real, and so was the cliff.</strong> The 2022 shock is visible as the pale-red cells on the heatmap's short-horizon rows (switch the horizon slider to 3-5 years and read the line chart for the size): a borrower who took an F-kort loan in 2021 paid the 0.6 % rate for one year and then 3-5 % while fixed-rate borrowers kept paying around 2.5 %. Everyone who started earlier had banked years of savings first, which is why long horizons still favour F-kort.</div>
-    <div class="insight"><strong>Not in this backtest: kursgevinst.</strong> Fixed-rate borrowers who could buy back their 2-3 % bonds at 80-90 % of face in 2022-23 locked in a capital gain that this cost-of-interest comparison does not count. The simulator below includes the mechanic.</div>
-
-    <div class="section-label">Going deeper</div>
-    <div class="grid cols-2">
       <div class="card">
         <h2>The rate shock of 2022 in one chart</h2>
         <div class="sub">All-in household rate on new loans (% p.a., incl. administration rate). Grey band: proxy before Oct 2013. Orange band: 2022.</div>
@@ -99,6 +96,25 @@
         <div class="sub" id="bs-pay"></div>
         <div id="bc-pay" class="chart"></div>
       </div>
+    </div>
+    <div class="insight" id="bi1"></div>
+    <div class="insight"><strong>The savings were real, and so was the cliff.</strong> The 2022 shock is visible as the pale-red cells on the heatmap's short-horizon rows (switch the horizon slider to 3-5 years and read the line chart for the size): a borrower who took an F-kort loan in 2021 paid the 0,6 % rate for one year and then 3-5 % while fixed-rate borrowers kept paying around 2,5 %. Everyone who started earlier had banked years of savings first, which is why long horizons still favour F-kort.</div>
+
+
+    <section class="answer" style="margin-top:22px">
+      <div class="q">So, would an F-kort have beaten a fixed-rate loan?</div>
+      <h2 id="ans-h">&hellip;</h2>
+      <p id="ans-p1"></p>
+      <p id="ans-p2"></p>
+    </section>
+
+    <div class="section-label">Going deeper</div>
+    <div class="insight"><strong>Not in this backtest: kursgevinst.</strong> Fixed-rate borrowers who could buy back their 2-3 % bonds at 80-90 % of face in 2022-23 locked in a capital gain that this cost-of-interest comparison does not count. The simulator under "Going deeper" includes the mechanic.</div>
+
+    <details class="more-knobs" id="sim-details" style="margin-top:14px">
+      <summary>Your own loan: simulate your own rate assumptions (Vasicek model, not real quotes)</summary>
+      <div style="margin-top:14px">
+      <div class="grid cols-2">
       <div class="card span-2">
         <h2 id="bh-cal">Calibration</h2>
         <div class="sub">Vasicek <code>dr = κ(θ − r)dt + σ dW</code> fitted by maximum likelihood (exact monthly AR(1) transition) to the 3-month short rate: CIBOR 3m to Dec 2013, then the Nationalbank certificate-of-deposit rate. Brackets: 90 % parametric-bootstrap interval.</div>
@@ -109,7 +125,7 @@
         </div>
         <div id="bc-cal" class="chart short"></div>
       </div>
-    </div>
+      </div>
     <h2 class="section-title" style="margin-top:24px">Simulator: your own rate assumptions <span class="badge sim">Simulated / assumptions</span></h2>
     <div class="controls">
       <div class="group">Loan and rates (assumptions, not quotes)</div>
@@ -167,12 +183,14 @@
     <div class="insight"><strong>Kursgevinst is an option, not a promise.</strong> If market rates rise, the fixed loan's bonds fall below par and you can convert (buy back) at a discount, locking in a gain. If rates fall, the call option caps the price at par: no loss for you, but you can refinance at the lower rate only by paying for it with fees (not modelled).</div>
     <div class="insight"><strong>Afdragsfri defers pain.</strong> Interest-only lowers ydelse for 10 years but leaves the debt untouched, so you pay more interest in total and a higher ydelse later.</div>
 
+      </div>
+    </details>
     <div class="section-label">How it works</div>
     <section class="card method">
       <h2>Method &amp; data</h2>
-      <p><strong>Real-data section.</strong> Source: Statistics Denmark StatBank (api.statbank.dk), tables <a href="https://www.statbank.dk/DNRNURI">DNRNURI</a> (new domestic mortgage loans from mortgage banks, households, DKK; <em>annualised agreed rate incl. administration rate</em>, by original interest-rate fixation, monthly), <a href="https://www.statbank.dk/DNRENTM">DNRENTM</a> (CIBOR 3m/12m to Dec 2013, 30-year annuity mortgage-bond yield to Nov 2012) and <a href="https://www.statbank.dk/MPK3">MPK3</a> (unit mortgage-bond yield, Nationalbank certificate-of-deposit rate). <strong>Simplifications:</strong> (1) DNRNURI only splits rates by fixation period from Oct 2013. Before that, the F-kort-like rate is CIBOR 12m + the administration rate + a constant (-0.32 pp, the average gap to the observed series in Oct-Dec 2013) and the fixed rate is the 30-year annuity bond yield + the administration rate (bridged with the unit-bond yield for Dec 2012-Sep 2013); these months are shaded as proxies. (2) The fixed loan is the rate on new loans with more than 10 years' fixation, a mix dominated by 30-year loans. The F-kort-like loan is the rate on new loans fixed up to one year, a mix of F1 and variable loans. (3) The rate used is the monthly average on all new loans, not a quote for one borrower; the loan is repriced every 12 months to the then-current average rate on new loans. (4) Cost = interest + administration over the horizon; no fees, rentefradrag, kursgevinst or refinancing; the debt left at the horizon differs by a few percent and is shown in the hover. (5) Nominal DKK. Latest data: October 2026. <strong>Calibration</strong> uses CIBOR 3m (1988-2013) spliced to the Nationalbank certificate-of-deposit rate (2014-), monthly averages; the 2014-2021 negative-rate period violates the Vasicek assumption of a stable mean, which is why the 1988-2013 fit is shown separately. The simulator below is unchanged and still uses assumptions unless you press a calibration button.</p>
+      <p><strong>Real-data section.</strong> Source: Statistics Denmark StatBank (api.statbank.dk), tables <a href="https://www.statbank.dk/DNRNURI">DNRNURI</a> (new domestic mortgage loans from mortgage banks, households, DKK; <em>annualised agreed rate incl. administration rate</em>, by original interest-rate fixation, monthly), <a href="https://www.statbank.dk/DNRENTM">DNRENTM</a> (CIBOR 3m/12m to Dec 2013, 30-year annuity mortgage-bond yield to Nov 2012) and <a href="https://www.statbank.dk/MPK3">MPK3</a> (unit mortgage-bond yield, Nationalbank certificate-of-deposit rate). <strong>Simplifications:</strong> (1) DNRNURI only splits rates by fixation period from Oct 2013. Before that, the F-kort-like rate is CIBOR 12m + the administration rate + a constant (-0,32 pp, the average gap to the observed series in Oct-Dec 2013) and the fixed rate is the 30-year annuity bond yield + the administration rate (bridged with the unit-bond yield for Dec 2012-Sep 2013); these months are shaded as proxies. (2) The fixed loan is the rate on new loans with more than 10 years' fixation, a mix dominated by 30-year loans. The F-kort-like loan is the rate on new loans fixed up to one year, a mix of F1 and variable loans. (3) The rate used is the monthly average on all new loans, not a quote for one borrower; the loan is repriced every 12 months to the then-current average rate on new loans. (4) Cost = interest + administration over the horizon; no fees, rentefradrag, kursgevinst or refinancing; the debt left at the horizon differs by a few percent and is shown in the hover. (5) Nominal DKK. Latest data: October 2026. <strong>Calibration</strong> uses CIBOR 3m (1988-2013) spliced to the Nationalbank certificate-of-deposit rate (2014-), monthly averages; the 2014-2021 negative-rate period violates the Vasicek assumption of a stable mean, which is why the 1988-2013 fit is shown separately. The simulator under "Going deeper" is unchanged and still uses assumptions unless you press a calibration button.</p>
       <p class="parity" id="bt-parity"></p>
-      <p><strong>Everything in the simulator is simulated or an assumption.</strong> No real quotes are used. The defaults (fixed 4 %, F-kort 2.5 %, bidrag 0.5 %) are round, plausible numbers; real rates and bidragssatser depend on the lender, loan-to-value and the day. Check your own tilbud.</p>
+      <p><strong>Everything in the simulator is simulated or an assumption.</strong> No real quotes are used. The defaults (fixed 4 %, F-kort 2,5 %, bidrag 0,5 %) are round, plausible numbers; real rates and bidragssatser depend on the lender, loan-to-value and the day. Check your own tilbud.</p>
       <p><strong>Loans.</strong> Monthly annuity over 30 years. Ydelse = interest on the bond coupon + bidrag (admin margin charged on the debt) + afdrag. Fixed loan: constant coupon. F-kort/F3/F5: every 1/3/5 years the coupon is reset to the short rate then in force plus a term premium per extra fixing year and the debt is refinanced at par; the ydelse is recomputed. Optional afdragsfri: no afdrag for the first 120 months, then annuity over the remaining 240.</p>
       <p><strong>Rates.</strong> Scenarios: flat; rising/falling at the chosen pace for 6 years then flat (floored at 0); stochastic = Vasicek <code>dr = κ(θ − r)dt + σ dW</code> with exact monthly discretisation, 5,000 paths, seeded <code>DS.rng</code>. The long (fixed) rate is assumed to move with the short rate: <code>L = fixed + pass-through × (r − r₀)</code>.</p>
       <p><strong>Buy-back.</strong> Market price of the fixed loan = present value of its remaining bond cash flows (interest + afdrag, no bidrag) at the current long rate, capped at par because the bonds are callable. Kursgevinst = debt − price.</p>
@@ -185,6 +203,9 @@
   (async function () {
     const REF = await DS.loadJSON("data/default_scenario.json");
     const $ = (id) => document.getElementById(id);
+    const dk = (x, d = 0) => Number(x).toLocaleString("da-DK", { minimumFractionDigits: d, maximumFractionDigits: d });
+    const P = (x, d = 0) => dk(x * 100, d) + " %";
+    const SEP = { separators: ",." };
     const NM = 360, N = 5000, SEED = 11;
 
     // ---- loan engine (mirrors analysis/mortgage.py) ----
@@ -221,7 +242,7 @@
     }
     const pctl = (sorted, q) => sorted[Math.min(sorted.length - 1, Math.floor(q * (sorted.length - 1)))];
     const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
-    const mkr = (x) => (x / 1e6).toFixed(2).replace(".", ",") + " m kr.";
+    const mkr = (x) => dk(x / 1e6, 2) + " m kr.";
 
     function readParams() {
       const v = (id) => +$(id).value;
@@ -288,14 +309,14 @@
       $("k1n").textContent = `${name}: ${DS.fmt.kr(r.Aj.yd[0])} per month`;
       DS.countUp($("k2"), r.F.cost, mkr);
       $("k2n").textContent = `${name} (${scenName}): ${mkr(r.Aj.cost)}`;
-      DS.countUp($("k3"), r.pBeat, (x) => DS.fmt.pct(x, 0));
-      $("k3n").textContent = `Vasicek, ${N.toLocaleString("en-US")} paths; median saving ${mkr(-r.medDiff)}`;
+      DS.countUp($("k3"), r.pBeat, (x) => P(x, 0));
+      $("k3n").textContent = `Vasicek, ${dk(N)} paths; median saving ${mkr(-r.medDiff)}`;
       DS.countUp($("k4"), r.debtF[10], DS.fmt.kr);
       $("k4n").textContent = `${name}: ${DS.fmt.kr(r.debtA[10])}; fixed buy-back price: ${DS.fmt.kr(r.buy[10])} (kursgevinst ${DS.fmt.kr(r.gain[10])})`;
       $("h-pay").textContent = r.Aj.yd[0] < r.F.yd[0] ? `${name} starts ${DS.fmt.kr(r.F.yd[0] - r.Aj.yd[0])} a month cheaper, then the rate path decides` : `${name} starts more expensive than the fixed loan`;
       $("s-pay").textContent = `Ydelse per month (DKK) incl. bidrag, ${scenName}.` + (p.scen === "stoch" ? " Shaded = 10–90 % of simulated adjustable payments." : "");
       const d = r.dSorted, win = r.pBeat;
-      $("h-dist").textContent = win >= .5 ? `The adjustable loan wins in ${DS.fmt.pct(win, 0)} of simulated futures, but the losing tail is long` : `The fixed loan wins in ${DS.fmt.pct(1 - win, 0)} of simulated futures`;
+      $("h-dist").textContent = win >= .5 ? `The adjustable loan wins in ${P(win, 0)} of simulated futures, but the losing tail is long` : `The fixed loan wins in ${P(1 - win, 0)} of simulated futures`;
       const tb = [["Year", "Fixed ydelse", name + " ydelse", "Fixed debt", name + " debt", "Fixed buy-back price", "Kursgevinst"]];
       const rows = []; for (let y = 0; y < 30; y += 2) rows.push([y, DS.fmt.kr(r.F.yd[y * 12]), DS.fmt.kr(r.Aj.yd[y * 12]), DS.fmt.kr(r.debtF[y]), DS.fmt.kr(r.debtA[y]), DS.fmt.kr(r.buy[y]), DS.fmt.kr(r.gain[y])]);
       DS.table($("t-pay"), tb[0], rows);
@@ -312,14 +333,14 @@
       }
       traces.push({ x: xm, y: Array.from(r.F.yd), mode: "lines", name: "Fixed 30 y", line: { color: DS.series(0), width: 2 }, hovertemplate: "Year %{x:.1f}<br>Fixed %{y:,.0f} kr./month<extra></extra>" });
       traces.push({ x: xm, y: Array.from(r.Aj.yd), mode: "lines", name: name + (p.scen === "stoch" ? " (median path)" : ""), line: { color: DS.series(1), width: 2 }, hovertemplate: "Year %{x:.1f}<br>" + name + " %{y:,.0f} kr./month<extra></extra>" });
-      Plotly.react("c-pay", traces, DS.layout({ xaxis: { title: "Years", range: [0, 30] }, yaxis: { title: "Ydelse (DKK per month, axis does not start at 0)", tickformat: ",.0f" }, hovermode: "x unified" }), DS.config);
+      Plotly.react("c-pay", traces, DS.layout({ ...SEP, xaxis: { title: "Years", range: [0, 30] }, yaxis: { title: "Ydelse (DKK per month, axis does not start at 0)", tickformat: ",.0f" }, hovermode: "x unified" }), DS.config);
 
       const ys = Array.from({ length: 31 }, (_, i) => i);
       Plotly.react("c-debt", [
         { x: ys, y: r.debtF, mode: "lines", name: "Fixed: debt", line: { color: DS.series(0), width: 2 }, hovertemplate: "Year %{x}<br>Fixed debt %{y:,.0f} kr.<extra></extra>" },
         { x: ys, y: r.buy, mode: "lines", name: "Fixed: buy-back price", line: { color: DS.series(0), width: 2, dash: "dot" }, customdata: r.gain, hovertemplate: "Year %{x}<br>Buy-back %{y:,.0f} kr.<br>Kursgevinst %{customdata:,.0f} kr.<extra></extra>" },
         { x: ys, y: r.debtA, mode: "lines", name: name + ": debt", line: { color: DS.series(1), width: 2 }, hovertemplate: "Year %{x}<br>" + name + " debt %{y:,.0f} kr.<extra></extra>" },
-      ], DS.layout({ xaxis: { title: "Years" }, yaxis: { title: "DKK", rangemode: "tozero", tickformat: ",.0f" } }), DS.config);
+      ], DS.layout({ ...SEP, xaxis: { title: "Years" }, yaxis: { title: "DKK", rangemode: "tozero", tickformat: ",.0f" } }), DS.config);
 
       const f = r.fan, fx = f.x, fl = { width: 0 };
       const ft = [
@@ -331,7 +352,7 @@
         { x: [0, 30], y: [p.rf * 100, p.rf * 100], mode: "lines", line: { color: DS.series(0), width: 2, dash: "dash" }, name: "Fixed coupon", hovertemplate: "Fixed %{y:.2f}%<extra></extra>" },
       ];
       if (p.scen !== "stoch") ft.push({ x: xm, y: Array.from(r.path.slice(0, NM), (v) => v * 100), mode: "lines", line: { color: DS.series(1), width: 2 }, name: "Scenario path", hovertemplate: "Year %{x:.1f}<br>Short rate %{y:.2f}%<extra></extra>" });
-      Plotly.react("c-fan", ft, DS.layout({ xaxis: { title: "Years" }, yaxis: { title: "Short rate (%)", ticksuffix: "%" } }), DS.config);
+      Plotly.react("c-fan", ft, DS.layout({ ...SEP, xaxis: { title: "Years" }, yaxis: { title: "Short rate (%)", ticksuffix: "%" } }), DS.config);
 
       // distribution of cost difference
       const d = r.dSorted, lo = d[0], hi = d[d.length - 1], nb = 40, w = (hi - lo) / nb, cnt = new Array(nb).fill(0);
@@ -348,7 +369,7 @@
       Plotly.react("c-dist", [
         { x: cx, y: neg, type: "bar", name: name + " cheaper", marker: { color: DS.series(1) }, hovertemplate: "Difference %{x:.2f} m kr.<br>%{y:.1%} of paths<extra>" + name + " cheaper</extra>" },
         { x: cx, y: pos, type: "bar", name: "Fixed cheaper", marker: { color: DS.series(0) }, hovertemplate: "Difference %{x:.2f} m kr.<br>%{y:.1%} of paths<extra>Fixed cheaper</extra>" },
-      ], DS.layout({ barmode: "stack", bargap: .1, xaxis: { title: "Total cost, adjustable minus fixed (DKK m)" }, yaxis: { title: "Share of paths", tickformat: ".0%" }, shapes, annotations: ann }), DS.config);
+      ], DS.layout({ ...SEP, barmode: "stack", bargap: .1, xaxis: { title: "Total cost, adjustable minus fixed (DKK m)" }, yaxis: { title: "Share of paths", tickformat: ".0%" }, shapes, annotations: ann }), DS.config);
     });
 
     // ---- parity check against the Python reference ----
@@ -360,14 +381,15 @@
       const kg = F.bal[120] - bondPrice(F, 120, L);
       const R = REF.scenarios.rising;
       const dev = Math.max(Math.abs(F.yd[0] - REF.fixed.ydelse_y1), Math.abs(F.cost - REF.fixed.total_cost), Math.abs(A.cost - R.total_cost), Math.abs(kg - R.kursgevinst_y10));
-      $("parity").textContent = `JS vs Python reference on the default scenario: max deviation ${dev.toFixed(4)} kr. ${dev < 0.01 ? "(match)" : "(MISMATCH)"}. Python's own Monte Carlo (3,000 paths) gives P(F-kort cheaper) = ${DS.fmt.pct(REF.stochastic_python.p_adj_beats_fixed, 0)}.`;
+      $("parity").textContent = `JS vs Python reference on the default scenario: max deviation ${dk(dev, 4)} kr. ${dev < 0.01 ? "(match)" : "(MISMATCH)"}. Python's own Monte Carlo (3,000 paths) gives P(F-kort cheaper) = ${P(REF.stochastic_python.p_adj_beats_fixed, 0)}.`;
     })();
 
     ["P", "rf", "r0", "bf", "ba", "shift", "sig", "th", "ka", "ts", "be"].forEach((id) => {
-      const f = { P: (v) => DS.fmt.kr(+v), rf: (v) => (+v).toFixed(2) + " %", r0: (v) => (+v).toFixed(2) + " %", bf: (v) => (+v).toFixed(2) + " %", ba: (v) => (+v).toFixed(2) + " %",
-        shift: (v) => (+v).toFixed(2) + " pp", sig: (v) => (+v).toFixed(1) + " pp", th: (v) => (+v).toFixed(1) + " %", ka: (v) => (+v).toFixed(2), ts: (v) => (+v).toFixed(2) + " pp", be: (v) => (+v).toFixed(2) }[id];
+      const f = { P: (v) => DS.fmt.kr(+v), rf: (v) => dk(+v, 2) + " %", r0: (v) => dk(+v, 2) + " %", bf: (v) => dk(+v, 2) + " %", ba: (v) => dk(+v, 2) + " %",
+        shift: (v) => dk(+v, 2) + " pp", sig: (v) => dk(+v, 1) + " pp", th: (v) => dk(+v, 1) + " %", ka: (v) => dk(+v, 2), ts: (v) => dk(+v, 2) + " pp", be: (v) => dk(+v, 2) }[id];
       DS.bind(id, run, f);
     });
+    $("sim-details").addEventListener("toggle", () => { if ($("sim-details").open) { run(); setTimeout(() => window.dispatchEvent(new Event("resize")), 50); } });
     ["prod", "io", "scen"].forEach((id) => $(id).addEventListener("input", run));
     run();
   })();
@@ -376,6 +398,9 @@
   (async function () {
     const R = await DS.loadJSON("data/real_history.json");
     const $ = (id) => document.getElementById(id);
+    const dk = (x, d = 0) => Number(x).toLocaleString("da-DK", { minimumFractionDigits: d, maximumFractionDigits: d });
+    const P_ = (x, d = 0) => dk(x * 100, d) + " %";
+    const SEP = { separators: ",." };
     const mons = R.months, N = mons.length, SH = R.short, LO = R.long, HMAXM = 276;
     const MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const lab = (i) => MN[+mons[i].slice(5) - 1] + " " + mons[i].slice(0, 4);
@@ -389,9 +414,9 @@
     // For a start month s, cumulative (F-kort minus fixed) interest and debt per month, per 1 m DKK borrowed.
     function run(s, nM) {
       const P = 1e6, out = { dc: new Float64Array(nM + 1), dd: new Float64Array(nM + 1), ydF: new Float64Array(nM), ydA: new Float64Array(nM), ciF: new Float64Array(nM + 1), ciA: new Float64Array(nM + 1) };
-      const rF = LO[s] / 1200, pF = annuity(P, rF, 360); let BF = P, BA = P, pA = 0, rA = 0, cF = 0, cA = 0;
+      const rF = Math.max(0, LO[s]) / 1200, pF = annuity(P, rF, 360); let BF = P, BA = P, pA = 0, rA = 0, cF = 0, cA = 0;
       for (let m = 0; m < nM; m++) {
-        if (m % 12 === 0) { rA = SH[Math.min(s + m, N - 1)] / 1200; pA = annuity(BA, rA, 360 - m); }
+        if (m % 12 === 0) { rA = Math.max(0, SH[Math.min(s + m, N - 1)]) / 1200; pA = annuity(BA, rA, 360 - m); }
         const iF = BF * rF, iA = BA * rA;
         out.ydF[m] = pF; out.ydA[m] = pA;
         BF -= pF - iF; BA -= pA - iA; cF += iF; cA += iA;
@@ -407,7 +432,7 @@
     (function () {
       let dev = 0;
       R.reference.forEach((r) => { const s = mons.indexOf(r.start), H = r.years * 12; dev = Math.max(dev, Math.abs(runs[s].dc[H] - r.cost_diff), Math.abs(runs[s].dd[H] - r.debt_diff)); });
-      $("bt-parity").textContent = `Parity check: JS backtest vs the Python reference (analysis/history.py, ${R.reference.length} start/horizon pairs): max deviation ${dev.toFixed(4)} kr. per million ${dev < 0.01 ? "(match)" : "(MISMATCH)"}.`;
+      $("bt-parity").textContent = `Parity check: JS backtest vs the Python reference (analysis/history.py, ${R.reference.length} start/horizon pairs): max deviation ${dk(dev, 4)} kr. per million ${dev < 0.01 ? "(match)" : "(MISMATCH)"}.`;
     })();
 
     const state = {};
@@ -419,7 +444,7 @@
       const share = sav.filter((v) => v > 0).length / sav.length, median = sorted[Math.floor(sorted.length / 2)];
       const worst = S[sav.indexOf(sorted[0])], best = S[sav.indexOf(sorted[sorted.length - 1])];
       const lose = sav.filter((v) => v < 0).length;
-      DS.countUp($("bk1"), share, (x) => DS.fmt.pct(x, 0));
+      DS.countUp($("bk1"), share, (x) => P_(x, 0));
       $("bk1n").textContent = `${S.length} start months with ${Hy} full year${Hy > 1 ? "s" : ""} of history (${lab(S[0])} to ${lab(S[S.length - 1])})`;
       DS.countUp($("bk2"), median, kr);
       $("bk2n").textContent = `Best start ${lab(best)}: ${kr(sorted[sorted.length - 1])}`;
@@ -430,14 +455,20 @@
       $("bk4n").textContent = `F-kort vs fixed after ${Hd} months (${Hd < Hm ? "all the data there is" : Hy + " years"}); ${v21 < 0 ? "F-kort lost" : "F-kort still ahead"}`;
       state.v21 = v21; state.Hd = Hd;
       $("bi1").innerHTML = share === 1 ? `<strong>Over ${Hy}-year horizons F-kort never lost.</strong> Every one of the ${S.length} start months since 2003 left the F-kort-like borrower better off than the 30-year fixed loan, by at least ${kr(sorted[0])} on a ${DS.fmt.kr(P)} loan.`
-        : `<strong>A cheap start does not guarantee a cheap ${Hy}-year ride.</strong> F-kort won in ${DS.fmt.pct(share, 0)} of ${S.length} start months, but the ${lose} losing starts cluster around the 2022 shock: the worst, ${lab(worst)}, ended ${kr(-sorted[0])} behind on a ${DS.fmt.kr(P)} loan.`;
+        : `<strong>A cheap start does not guarantee a cheap ${Hy}-year ride.</strong> F-kort won in ${P_(share, 0)} of ${S.length} start months, but the ${lose} losing starts cluster around the 2022 shock: the worst, ${lab(worst)}, ended ${kr(-sorted[0])} behind on a ${DS.fmt.kr(P)} loan.`;
+      const lossShare = 1 - share, y21 = v21 < 0 ? `lost ${kr(-v21)}` : `was still ${kr(v21)} ahead`;
+      $("bt-verdict").innerHTML = `Over a <b>${Hy}-year</b> horizon on a ${DS.fmt.kr(P)} loan, F-kort was cheaper from <b>${P_(share, 0)}</b> of ${dk(S.length)} start months (median saving ${kr(median)}). ` +
+        (lose ? `The worst start, ${lab(worst)}, ended ${kr(-sorted[0])} behind; a loan from December 2021 ${y21} after ${Hd < Hm ? Hd + " months, all the data there is" : Hy + " years"}.` : `No start month lost, and December 2021 ${y21} too.`);
+      $("ans-h").innerHTML = share === 1 ? `Yes: over ${Hy} years F-kort <em>never lost</em> in the data, but only because the pain comes later.` : share >= .5 ? `Mostly yes: F-kort was cheaper in <em>${P_(share, 0)}</em> of start months, and lost badly for the 2021 loans.` : `Mostly no: over ${Hy} years the fixed loan was cheaper in <em>${P_(1 - share, 0)}</em> of start months.`;
+      $("ans-p1").innerHTML = `On a ${DS.fmt.kr(P)} loan with a ${Hy}-year horizon, the median F-kort borrower saved <strong>${kr(median)}</strong>; the best start saved ${kr(sorted[sorted.length - 1])} and the worst ${sorted[0] < 0 ? "lost " + kr(-sorted[0]) : "still saved " + kr(sorted[0])} A borrower who took the loan in December 2021 ${y21}. The longer the horizon, the more early savings F-kort banks before a shock hits, so long horizons favour it.`;
+      $("ans-p2").innerHTML = `<strong>What would change this answer:</strong> the history is one rate cycle (falling rates to 2021, then the 2022 jump), so a different cycle could flip it. Not counted here: kursgevinst on fixed loans (bought back below par in 2022-23), rentefradrag, fees, and the pre-October-2013 rates are spliced proxies.`;
       // tables
       const hs = [1, 3, 5, 10, 15, 20], rows = [];
       for (let y = 2003; y <= 2025; y++) { const s = mons.indexOf(y + "M01"); rows.push([lab(s), ...hs.map((h) => (s + h * 12 <= N ? kr(-runs[s].dc[h * 12] * f) : "–"))]); }
       DS.table($("bt-heat"), ["Start month", ...hs.map((h) => "After " + h + " y")], rows);
       DS.table($("bt-line"), ["Start month", `F-kort saving after ${Hy} y`, "Fixed rate (%)", "F-kort rate (%)", "Debt, F-kort minus fixed"],
-        S.filter((s) => mons[s].endsWith("M01") || mons[s].endsWith("M07")).map((s) => [lab(s), kr(-runs[s].dc[Hm] * f), LO[s].toFixed(2), SH[s].toFixed(2), kr(runs[s].dd[Hm] * f)]));
-      const hl = share === 1 ? `F-kort was cheaper from every start month, by a median ${kr(median)}` : `F-kort beat the fixed loan from ${DS.fmt.pct(share, 0)} of start months, but loans taken in 2021 got burned`;
+        S.filter((s) => mons[s].endsWith("M01") || mons[s].endsWith("M07")).map((s) => [lab(s), kr(-runs[s].dc[Hm] * f), dk(LO[s], 2), dk(SH[s], 2), kr(runs[s].dd[Hm] * f)]));
+      const hl = share === 1 ? `F-kort was cheaper from every start month, by a median ${kr(median)}` : `F-kort beat the fixed loan from ${P_(share, 0)} of start months, but loans taken in 2021 got burned`;
       $("bh-heat").textContent = `Who won? ${hl} (${Hy}-year horizon)`;
       $("bs-heat").textContent = `F-kort saving vs a 30-year fixed loan (DKK thousand, ${DS.fmt.kr(P)} loan). Columns: month the loan was taken; rows: years after. Blue = F-kort cheaper, red = fixed cheaper. Blank = not enough history yet. Starts before Oct 2013 use proxy rates.`;
       $("bh-line").textContent = share === 1 ? `After ${Hy} years the adjustable loan always came out ahead, but the margin swings by a factor of ${Math.round(sorted[sorted.length - 1] / Math.max(1, sorted[0]))}` : `The saving after ${Hy} years falls off a cliff for loans started in 2021`;
@@ -445,21 +476,21 @@
     }
 
     function payInfo() {
-      const s = +$("bt-S").value, f = +$("bt-P").value / 1e6, r = runs[s], nM = N - s;
+      const s = +$("bt-S").value, f = +$("bt-P").value / 1e6, r = runs[s], nM = Math.min(N - s, HMAXM);
       const ydF = r.ydF[0] * f, yMax = Math.max(...r.ydA) * f, yMin = Math.min(...r.ydA) * f;
       $("bt-S-val").textContent = lab(s);
       $("bh-pay").textContent = `A loan from ${lab(s)}: F-kort payment went from ${DS.fmt.kr(r.ydA[0] * f)} to as much as ${DS.fmt.kr(yMax)} a month`;
-      $("bs-pay").textContent = `Monthly ydelse (DKK, ${DS.fmt.kr(+$("bt-P").value)} loan) incl. administration, to ${lab(N - 1)}. Fixed ${LO[s].toFixed(2)} % for life; F-kort starts at ${SH[s].toFixed(2)} % and resets yearly. Interest paid to date: F-kort ${DS.fmt.kr(r.ciA[nM] * f)}, fixed ${DS.fmt.kr(r.ciF[nM] * f)}.`;
+      $("bs-pay").textContent = `Monthly ydelse (DKK, ${DS.fmt.kr(+$("bt-P").value)} loan) incl. administration, from ${lab(s)} to ${lab(s + nM - 1)}. Fixed ${dk(LO[s], 2)} % for life; F-kort starts at ${dk(SH[s], 2)} % and resets yearly. Interest paid over these months: F-kort ${DS.fmt.kr(r.ciA[nM] * f)}, fixed ${DS.fmt.kr(r.ciF[nM] * f)}`;
       return { s, f, r, nM };
     }
 
     const fits = R.vasicek_fits, DEF = R.defaults;
-    const pp = (x, d = 2) => (x * 100).toFixed(d);
+    const pp = (x, d = 2) => dk(x * 100, d);
     function calTable() {
       const hl = (k) => Math.log(2) / k;
-      const rows = [["Simulator defaults (assumed)", DEF.kappa.toFixed(2), "–", pp(DEF.theta, 1) + " %", "–", pp(DEF.sigma) + " pp", "–", hl(DEF.kappa).toFixed(1) + " y"]];
-      Object.entries(fits).forEach(([k, f]) => rows.push(["Fitted " + k + " (" + f.n + " months)", f.kappa.toFixed(2), `[${f.ci90.kappa[0].toFixed(2)}, ${f.ci90.kappa[1].toFixed(2)}]`, pp(f.theta, 1) + " %",
-        `[${pp(f.ci90.theta[0], 1)}, ${pp(f.ci90.theta[1], 1)}] %`, pp(f.sigma) + " pp", `[${pp(f.ci90.sigma[0])}, ${pp(f.ci90.sigma[1])}]`, f.half_life_years.toFixed(1) + " y"]));
+      const rows = [["Simulator defaults (assumed)", dk(DEF.kappa, 2), "–", pp(DEF.theta, 1) + " %", "–", pp(DEF.sigma) + " pp", "–", dk(hl(DEF.kappa), 1) + " y"]];
+      Object.entries(fits).forEach(([k, f]) => rows.push(["Fitted " + k + " (" + f.n + " months)", dk(f.kappa, 2), `[${dk(f.ci90.kappa[0], 2)}, ${dk(f.ci90.kappa[1], 2)}]`, pp(f.theta, 1) + " %",
+        `[${pp(f.ci90.theta[0], 1)}, ${pp(f.ci90.theta[1], 1)}] %`, pp(f.sigma) + " pp", `[${pp(f.ci90.sigma[0])}, ${pp(f.ci90.sigma[1])}]`, dk(f.half_life_years, 1) + " y"]));
       DS.table($("bt-cal"), ["Parameter set", "κ", "κ 90 % CI", "θ", "θ 90 % CI", "σ", "σ 90 % CI", "Half-life"], rows);
       const f = fits["1988-2026"];
       $("bh-cal").textContent = `Fitted to 38 years of real rates, the Vasicek long-run rate is ${pp(f.theta, 1)} % and volatility ${pp(f.sigma, 1)} pp, versus the simulator's assumed ${pp(DEF.theta, 1)} % and ${pp(DEF.sigma, 1)} pp`;
@@ -469,7 +500,7 @@
     const apply = (k) => {
       const f = k === "def" ? DEF : fits[k], ka = Math.min(1, Math.max(.05, Math.round(f.kappa / .05) * .05));
       setSl("ka", ka.toFixed(2)); setSl("th", Math.min(6, Math.max(0, f.theta * 100)).toFixed(1)); setSl("sig", Math.min(2.5, Math.max(.2, f.sigma * 100)).toFixed(1));
-      $("ap-note").textContent = k === "def" ? "Simulator reset to the original defaults." : `Simulator sliders set to κ=${$("ka").value}, θ=${$("th").value} %, σ=${$("sig").value} pp (slider-rounded). Scroll down.`;
+      $("ap-note").textContent = k === "def" ? "Simulator reset to the original defaults." : `Simulator sliders set to κ=${dk(+$("ka").value, 2)}, θ=${dk(+$("th").value, 1)} %, σ=${dk(+$("sig").value, 1)} pp (slider-rounded). Scroll down.`;
     };
     $("ap-full").addEventListener("click", () => apply("1988-2026"));
     $("ap-pre").addEventListener("click", () => apply("1988-2013"));
@@ -489,7 +520,7 @@
       const step = () => {
         H.value = h; H.dispatchEvent(new Event("input"));
         const sh = state.sav.filter((v) => v > 0).length / state.sav.length;
-        $("scrub-note").innerHTML = sh === 1 ? `<b>${h} year${h > 1 ? "s" : ""}:</b> F-kort never lost.` : `<b>${h} year${h > 1 ? "s" : ""}:</b> F-kort won ${DS.fmt.pct(sh, 0)} of the time. The 2021 loans are the reason.`;
+        $("scrub-note").innerHTML = sh === 1 ? `<b>${h} year${h > 1 ? "s" : ""}:</b> F-kort never lost.` : `<b>${h} year${h > 1 ? "s" : ""}:</b> F-kort won ${P_(sh, 0)} of the time. The 2021 loans are the reason.`;
         if (h >= 20) { stopScrub(); return; }
         h++;
       };
@@ -509,7 +540,7 @@
       Plotly.react("bc-heat", [{ type: "heatmap", x: mons.map((_, i) => dt(i)), y: ys, z, customdata: cd, zmin: -zm, zmax: zm, zmid: 0, colorscale: [[0, c.div[0]], [.5, c.div[1]], [1, c.div[2]]], xgap: 0, ygap: 1,
         colorbar: { title: { text: "DKK thousand", side: "right", font: { color: c.text2 } }, thickness: 12, tickfont: { color: c.text2 } }, hoverongaps: false,
         hovertemplate: "Loan taken %{x|%b %Y}<br>After %{y} years<br>F-kort saving %{customdata:,.0f} kr.<extra></extra>" }],
-        DS.layout({ xaxis: { title: "Month the loan was taken", type: "date" }, yaxis: { title: "Years after taking the loan", dtick: 2 }, margin: { r: 10 },
+        DS.layout({ ...SEP, xaxis: { title: "Month the loan was taken", type: "date" }, yaxis: { title: "Years after taking the loan", dtick: 2 }, margin: { r: 10 },
           shapes: [{ type: "rect", xref: "x", yref: "paper", x0: "2021-12-01", x1: "2022-12-31", y0: 0, y1: 1, line: { color: c.text, width: 1.5, dash: "dot" }, fillcolor: "rgba(0,0,0,0)" }],
           annotations: [{ x: "2022-06-15", y: 1, yref: "paper", yanchor: "bottom", text: "2022 shock", showarrow: false, font: { color: c.text2, size: 11 } }] }), DS.config);
 
@@ -518,7 +549,7 @@
       Plotly.react("bc-line", [{ x, y: sav, mode: "lines", name: `F-kort saving after ${Hy} y`, line: { color: DS.series(1), width: 2 }, fill: "tozeroy", fillcolor: hexA(DS.series(1), .15),
         customdata: S.map((s) => [LO[s], SH[s], runs[s].dd[Hy * 12] * f]),
         hovertemplate: "Loan taken %{x|%b %Y}<br>F-kort saving %{y:,.0f} kr.<br>Fixed " + "%{customdata[0]:.2f} %, F-kort %{customdata[1]:.2f} %<br>Debt, F-kort minus fixed %{customdata[2]:,.0f} kr.<extra></extra>" }],
-        DS.layout({ showlegend: false, xaxis: { title: "Month the loan was taken", type: "date", range: ["2003-01-01", dt(N - 1)] }, yaxis: { title: "F-kort saving (DKK; negative = fixed was cheaper)", tickformat: ",.0f", zeroline: true, zerolinewidth: 2 },
+        DS.layout({ ...SEP, showlegend: false, xaxis: { title: "Month the loan was taken", type: "date", range: ["2003-01-01", dt(N - 1)] }, yaxis: { title: "F-kort saving (DKK; negative = fixed was cheaper)", tickformat: ",.0f", zeroline: true, zerolinewidth: 2 },
           shapes: [proxyBand, shock], annotations: [{ x: "2022-07-01", y: 1, yref: "paper", yanchor: "bottom", text: "2022", showarrow: false, font: { color: c.text2, size: 11 } },
             { x: dt(Math.floor(PROXY_END / 2)), y: 1, yref: "paper", yanchor: "bottom", text: "proxy rates", showarrow: false, font: { color: c.text2, size: 11 } }] }), DS.config);
 
@@ -527,14 +558,14 @@
       Plotly.react("bc-rates", [
         { x: xa, y: LO, mode: "lines", name: "Fixed (new loans, >10 y fixation)", line: { color: DS.series(0), width: 2 }, hovertemplate: "%{x|%b %Y}<br>Fixed %{y:.2f} %<extra></extra>" },
         { x: xa, y: SH, mode: "lines", name: "F-kort-like (<= 1 y fixation)", line: { color: DS.series(1), width: 2 }, hovertemplate: "%{x|%b %Y}<br>F-kort-like %{y:.2f} %<extra></extra>" }],
-        DS.layout({ xaxis: { type: "date" }, yaxis: { title: "% p.a. incl. administration", ticksuffix: "%", rangemode: "tozero" }, shapes: [proxyBand, shock], hovermode: "x unified" }), DS.config);
+        DS.layout({ ...SEP, xaxis: { type: "date" }, yaxis: { title: "% p.a. incl. administration", ticksuffix: "%", rangemode: "tozero" }, shapes: [proxyBand, shock], hovermode: "x unified" }), DS.config);
 
       // payment path
       const nM = ps.nM, xm = Array.from({ length: nM }, (_, m) => dt(Math.min(N - 1, ps.s + m)));
       Plotly.react("bc-pay", [
         { x: xm, y: Array.from(ps.r.ydF.subarray(0, nM), (v) => v * ps.f), mode: "lines", name: "Fixed", line: { color: DS.series(0), width: 2 }, hovertemplate: "%{x|%b %Y}<br>Fixed %{y:,.0f} kr./month<extra></extra>" },
         { x: xm, y: Array.from(ps.r.ydA.subarray(0, nM), (v) => v * ps.f), mode: "lines", name: "F-kort", line: { color: DS.series(1), width: 2, shape: "hv" }, hovertemplate: "%{x|%b %Y}<br>F-kort %{y:,.0f} kr./month<extra></extra>" }],
-        DS.layout({ xaxis: { type: "date" }, yaxis: { title: "Ydelse (DKK per month; axis does not start at 0)", tickformat: ",.0f" }, hovermode: "x unified", shapes: [shock] }), DS.config);
+        DS.layout({ ...SEP, xaxis: { type: "date" }, yaxis: { title: "Ydelse (DKK per month; axis does not start at 0)", tickformat: ",.0f" }, hovermode: "x unified", shapes: [shock] }), DS.config);
 
       // calibration chart
       const sr = R.short_rate_history, fit = fits["1988-2026"], sd = fit.sigma / Math.sqrt(2 * fit.kappa), xs = sr.months.map((m) => m.slice(0, 4) + "-" + m.slice(5) + "-01"), nx = [xs[0], xs[xs.length - 1]];
@@ -544,7 +575,7 @@
         { x: xs, y: sr.rate, mode: "lines", name: "3-month rate (real)", line: { color: DS.series(2), width: 2 }, hovertemplate: "%{x|%b %Y}<br>%{y:.2f} %<extra></extra>" },
         { x: nx, y: [fit.theta * 100, fit.theta * 100], mode: "lines", name: `Fitted θ ${pp(fit.theta, 1)} %`, line: { color: DS.series(3), width: 2, dash: "dash" }, hovertemplate: "Fitted θ %{y:.1f} %<extra></extra>" },
         { x: nx, y: [DEF.theta * 100, DEF.theta * 100], mode: "lines", name: `Simulator default θ ${pp(DEF.theta, 1)} %`, line: { color: c.text2, width: 2, dash: "dot" }, hovertemplate: "Default θ %{y:.1f} %<extra></extra>" }],
-        DS.layout({ xaxis: { type: "date" }, yaxis: { title: "% p.a.", ticksuffix: "%" }, hovermode: "x unified" }), DS.config);
+        DS.layout({ ...SEP, xaxis: { type: "date" }, yaxis: { title: "% p.a.", ticksuffix: "%" }, hovermode: "x unified" }), DS.config);
     });
   })();
   </script>

@@ -1,6 +1,6 @@
 {
   "slug": "kyudo-simulator",
-  "title": "Kyudo simulator: bias or spread?",
+  "title": "When an archer misses, is it because they aim wrong or because they're inconsistent?",
   "category": "Free choice",
   "tagline": "A 2D Gaussian model of Japanese archery: analytic hit probability (Rice distribution), fatigue, hayake, and which fix matters more.",
   "tags": [
@@ -12,5 +12,17 @@
   ],
   "data": "simulated",
   "order": 15,
-  "oneliner": "Click where your arrows landed. I'll tell you whether to fix your aim or your consistency."
+  "oneliner": "Two archers, one target: the tight-but-off-centre one or the centred-but-shaky one: who hits more?",
+  "keywords": [
+    "kyudo",
+    "archery",
+    "bueskydning",
+    "bias vs variance",
+    "Rice distribution",
+    "Gaussian",
+    "hit probability",
+    "simulation",
+    "tekichu",
+    "japansk bueskydning"
+  ]
 }

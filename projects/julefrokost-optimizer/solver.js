@@ -6,11 +6,11 @@
   }
   function solve(data, P) {
     const D = data.dishes, n = D.length, M = data.mult, MAXP = data.max_portions, sc = itemScores(D, P.w);
-    const ix = (id) => D.findIndex((d) => d.id === id), iS = ix("sild"), iK = ix("karrysild"), iR = ix("risalamande");
+    const ix = (id) => D.findIndex((d) => d.id === id), iS = ix("sild"), iK = ix("karrysild"), iR = ix("risalamande"), iC = ix("kirsebaer");
     const EPS = 1e-9;
     const tot = (c) => { let k = 0, p = 0, pr = 0, a = 0, f = 0; for (let i = 0; i < n; i++) { const m = c[i]; if (!m) continue; k += m * D[i].kcal; p += m * D[i].price_dkk; pr += m * D[i].protein_g; a += m * D[i].alcohol; for (let j = 0; j < m; j++) f += sc[i] * M[j]; } return { k, p, pr, a, f }; };
     const okBase = (t) => t.k <= P.K + EPS && t.p <= P.B + EPS && t.a <= P.maxDrinks + EPS;
-    const ok = (c, t) => okBase(t) && t.pr >= P.pmin - EPS && c[iS] + c[iK] >= 1 && c[iR] >= 1;
+    const ok = (c, t) => okBase(t) && t.pr >= P.pmin - EPS && c[iS] + c[iK] >= 1 && c[iR] >= 1 && c[iC] <= c[iR];
     const gain = (c, i) => (c[i] < MAXP ? sc[i] * M[c[i]] : -1);
     let best = null;
     const consider = (c) => { const t = tot(c); if (ok(c, t) && (!best || t.f > best.t.f + EPS)) best = { c: c.slice(), t }; };
@@ -22,14 +22,14 @@
       // protein feasibility first: add best protein per cost until reached
       while (t.pr < P.pmin - EPS) {
         let bi = -1, br = 0;
-        for (let i = 0; i < n; i++) { if (c[i] >= MAXP || D[i].protein_g <= 0) continue; c[i]++; const tt = tot(c); c[i]--; if (!okBase(tt)) continue; const r = D[i].protein_g / cost(i); if (r > br) { br = r; bi = i; } }
+        for (let i = 0; i < n; i++) { if (c[i] >= MAXP || D[i].protein_g <= 0) continue; c[i]++; const tt = tot(c), cap = c[iC] <= c[iR]; c[i]--; if (!cap || !okBase(tt)) continue; const r = D[i].protein_g / cost(i); if (r > br) { br = r; bi = i; } }
         if (bi < 0) break; c[bi]++; t = tot(c);
       }
       if (t.pr < P.pmin - EPS) continue;
       // greedy fill
       for (;;) {
         let bi = -1, br = 0;
-        for (let i = 0; i < n; i++) { const g = gain(c, i); if (g <= 0) continue; c[i]++; const tt = tot(c); c[i]--; if (!okBase(tt)) continue; const r = g / cost(i); if (r > br) { br = r; bi = i; } }
+        for (let i = 0; i < n; i++) { const g = gain(c, i); if (g <= 0) continue; c[i]++; const tt = tot(c), cap = c[iC] <= c[iR]; c[i]--; if (!cap || !okBase(tt)) continue; const r = g / cost(i); if (r > br) { br = r; bi = i; } }
         if (bi < 0) break; c[bi]++;
       }
       // local search: swaps and compound moves

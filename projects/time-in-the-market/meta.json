@@ -1,6 +1,6 @@
 {
   "slug": "time-in-the-market",
-  "title": "Time in the market vs timing the market",
+  "title": "How long do you have to hold US stocks before losing money becomes unlikely?",
   "category": "Finance",
   "tagline": "Over 150 years of S&P 500 history, the longer you hold, the less likely a loss: from about 3 in 10 one-year windows to practically none for 20-year windows (real, dividends reinvested).",
   "tags": [
@@ -10,6 +10,20 @@
     "long-term investing"
   ],
   "data": "real",
-  "order": 1,
-  "oneliner": "I checked every start date since 1871 to see how long you have to hold stocks before you can't lose."
+  "order": 6,
+  "oneliner": "I checked every start date since 1871 to see how long you have to hold stocks before you can't lose.",
+  "keywords": [
+    "time in the market",
+    "timing the market",
+    "holding period",
+    "buy and hold",
+    "S&P 500",
+    "aktier",
+    "langsigtet investering",
+    "tab",
+    "investeringshorisont",
+    "missing the best days",
+    "drawdown",
+    "rolling returns"
+  ]
 }

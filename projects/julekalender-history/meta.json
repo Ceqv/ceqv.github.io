@@ -1,15 +1,32 @@
 {
   "slug": "julekalender-history",
-  "title": "Danish TV julekalendere through the decades",
+  "title": "Which julekalender should you watch next?",
   "category": "Danish Christmas",
-  "tagline": "35 hand-curated DR and TV 2 Christmas calendars, 1963-2025: which themes rise and fall, and which travel together.",
+  "tagline": "82 hand-curated DR and TV 2 Christmas calendars, 1962-2026, tagged by format, tone, setting, magic and audience: pick a favourite and get three matches, then ask where the comedies went.",
   "tags": [
+    "recommender",
     "curated",
-    "TF-IDF",
-    "co-occurrence",
-    "TV history"
+    "Jaccard",
+    "similarity",
+    "TV history",
+    "co-occurrence"
   ],
   "data": "curated",
-  "order": 10,
-  "oneliner": "Every DR and TV 2 julekalender, tagged. Where did all the comedies go?"
+  "order": 5,
+  "oneliner": "Pick your favourite julekalender and get three that match. Plus: where did the comedies go?",
+  "keywords": [
+    "julekalender",
+    "julekalendere",
+    "TV 2",
+    "DR",
+    "Alletiders",
+    "Nissebanden",
+    "Pyrus",
+    "The Julekalender",
+    "nisser",
+    "recommender",
+    "anbefaling",
+    "juletid",
+    "tv-serie"
+  ]
 }

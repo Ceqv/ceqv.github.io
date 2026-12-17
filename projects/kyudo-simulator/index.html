@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kyudo simulator: bias or spread? · Infinite Data Science</title>
+  <title>When an archer misses, is it because they aim wrong or because they are inconsistent? · Infinite Data Science</title>
   <link rel="stylesheet" href="../../assets/theme.css">
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
@@ -32,6 +32,13 @@
     .toy .controls .hint { align-self:center; font-family: var(--display); font-style: italic; color: var(--text-secondary); }
     @media (max-width: 860px) { .toy-grid { grid-template-columns: minmax(0,1fr); } .toy { padding: 22px 14px; } .toy .chart { height: 380px; } }
     @media (prefers-reduced-motion: reduce) { .thunk, .ripple { animation: none; } .ripple { display:none; } }
+    .live-verdict { margin: 14px 0 0; font-size: 1.02rem; color: var(--text-primary); }
+    .live-verdict b { color: var(--cat); }
+    .toy .chart.duel { height: 340px; }
+    #c-ta, #c-tb { height: 340px; cursor: default; }
+    @media (max-width: 1000px) { .toy-grid[style] { grid-template-columns: minmax(0,1fr) !important; } }
+    #c-mine { cursor: crosshair; height: 520px; }
+    @media (max-width: 860px) { #c-mine { height: 380px; } }
     .kanji { font-size: 1.05rem; letter-spacing: .15em; color: var(--text-secondary); }
   </style>
 </head>
@@ -46,12 +53,75 @@
   <main class="page">
     <section class="hero">
       <div class="kicker">Free choice · <span class="badge sim">Simulated</span> <span class="kanji">弓道</span></div>
-      <h1>Fix your <em>aim</em> or your grouping?</h1>
-      <p class="lede" id="lede">Click where your arrows landed and I'll fit your bias and spread, then tell you which to fix first. In the default setup, cutting spread by 30 % adds <strong>19 points</strong> of hit rate; cutting bias by 30 % adds 2.</p>
+      <h1>When an archer misses, is it bad <em>aim</em> or an inconsistent release?</h1>
+      <p class="question">Kyudo is Japanese archery: you shoot from 28 m at a 36 cm target, and only one thing counts, did the arrow hit? Coaches say "fix your aim" or "fix your consistency". Which one actually costs more hits?</p>
+      <p class="lede" id="lede">Meet two archers. A shoots a tight group that sits off-centre; B is centred but scattered. Make a guess below: the model says the gap in hit rate per arrow is <strong id="lede-num">11 points</strong>, and 20 arrows are nowhere near enough to see it every time.</p>
     </section>
 
     <section class="toy">
-      <h2 id="h-mine" style="font-size:1.5rem">Shoot your own session: click the target to place arrows</h2>
+      <h2 style="font-size:1.5rem;margin-bottom:4px">Two archers, one target: who hits more?</h2>
+      <p class="muted" style="margin:0 0 12px">Each archer has fired the same number of arrows. Archer A is precise but aims off-centre (small spread, big bias); B aims right but is shaky (no bias, big spread). A hit is any arrow inside the 36 cm circle.</p>
+      <div class="controls">
+        <div class="control"><label>Your guess</label><div class="btnrow" style="margin:0"><button id="g-A" type="button">A hits more</button><button id="g-S" type="button">About the same</button><button id="g-B" type="button">B hits more</button></div></div>
+        <div class="control"><label for="mo">Morph A into B</label><input type="range" id="mo" min="0" max="100" step="5" value="0"><span class="val" id="mo-val"></span></div>
+        <button class="ctl-btn" id="d-reshoot" type="button" title="New random sessions">Shoot again</button>
+      </div>
+      <div class="toy-grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) 250px">
+        <div><div class="sub" id="d-subA" style="margin-bottom:4px"></div><div id="c-ta" class="chart"></div></div>
+        <div><div class="sub" id="d-subB" style="margin-bottom:4px"></div><div id="c-tb" class="chart"></div></div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label">Hit-rate gap, A minus B</div><div class="value" id="dk-gap">?</div><div class="note" id="dk-gapn">make your guess to reveal</div></div>
+          <div class="kpi"><div class="label">Archer A, hit rate per arrow</div><div class="value" id="dk-a" style="font-size:1.8rem">?</div></div>
+          <div class="kpi"><div class="label">Archer B, hit rate per arrow</div><div class="value" id="dk-b" style="font-size:1.8rem">?</div></div>
+        </div>
+      </div>
+      <p class="live-verdict" id="d-verdict" aria-live="polite"></p>
+      <details class="more-knobs" style="margin-top:10px"><summary>More knobs (set each archer)</summary>
+        <div class="controls">
+          <div class="control"><label for="ab">Archer A: bias (cm off-centre)</label><input type="range" id="ab" min="0" max="20" step="0.5" value="12"><span class="val" id="ab-val"></span></div>
+          <div class="control"><label for="as">Archer A: spread σ (cm)</label><input type="range" id="as" min="2" max="25" step="0.5" value="5"><span class="val" id="as-val"></span></div>
+          <div class="control"><label for="bb">Archer B: bias (cm off-centre)</label><input type="range" id="bb" min="0" max="20" step="0.5" value="0"><span class="val" id="bb-val"></span></div>
+          <div class="control"><label for="bs">Archer B: spread σ (cm)</label><input type="range" id="bs" min="2" max="25" step="0.5" value="11"><span class="val" id="bs-val"></span></div>
+          <div class="control"><label for="dn">Arrows per archer</label><input type="range" id="dn" min="4" max="100" step="4" value="20"><span class="val" id="dn-val"></span></div>
+        </div>
+      </details>
+    </section>
+
+    <div class="section-label">What the model says</div>
+    <div class="grid cols-2">
+      <div class="card">
+        <h2 id="h-morph">Morph path</h2>
+        <div class="sub">Analytic hit probability of archer A as it is morphed into B (bias shrinks, spread grows). The dashed line is B. Dot: the current morph.</div>
+        <div id="c-morph" class="chart"></div>
+      </div>
+      <div class="card">
+        <h2 id="h-cm">Per centimetre</h2>
+        <div class="sub" id="s-cm"></div>
+        <div id="c-cm" class="chart"></div>
+      </div>
+      <div class="card span-2">
+        <h2>Hit rate is a landscape: spread is the steep direction</h2>
+        <div class="sub">Analytic hit probability by |bias| (y, cm) and spread σ (x, cm), from scipy's Rice distribution in Python. Diamonds: archer A (current morph) and archer B; the dashed line is the morph path.</div>
+        <div id="c-land" class="chart tall"></div>
+      </div>
+    </div>
+
+    <section class="answer" style="margin-top:22px">
+      <div class="q">So, aim or consistency?</div>
+      <h2 id="ans-h">&hellip;</h2>
+      <p id="ans-p1"></p>
+      <p id="ans-p2"></p>
+    </section>
+
+    <div class="section-label">Going deeper</div>
+    <div class="insight"><strong>Per centimetre, spread usually costs more than bias.</strong> A shift of the whole group is partly absorbed by the 18 cm radius of the target; a wider group leaks arrows in every direction. Only when the group's centre sits close to the target's edge (about 17 cm off with a 4 cm spread) does a centimetre of bias cost more than a centimetre of spread.</div>
+    <div class="insight"><strong>Twenty arrows tell you less than it feels.</strong> Even when A is better by 11 points per arrow, B wins or ties a fair share of 20-arrow sessions, and the 95 % interval on a fitted spread is roughly -20 % to +30 %. A "good day" is often just noise.</div>
+    <div class="insight"><strong>Fatigue and hayake do not change the average much, they change the luck.</strong> Fatigue sag lowers late-session hit rates; hayake (rushed, inconsistent release) fattens the miss tail. Both pull the simulated histogram away from the binomial (see the single-archer simulator below).</div>
+
+    <details class="more-knobs" id="d-practice" style="margin-top:14px">
+      <summary>Your own arrows: click the target to place them, and get your own bias and spread</summary>
+      <div style="margin-top:12px">
+      <h3 id="h-mine" style="font-size:1.25rem;margin:0 0 8px">Shoot your own session: click the target to place arrows</h3>
       <div class="controls">
         <button id="m-demo" type="button">🎯 Load a demo archer</button><button id="m-undo" type="button">Undo last</button><button id="m-clear" type="button">Clear</button>
         <span class="hint">Coordinates in cm from the centre; nothing leaves your browser.</span>
@@ -65,21 +135,23 @@
         </div>
       </div>
       <details class="table-view"><summary>Show data table</summary><div id="m-table"></div></details>
-      <details class="more-knobs" style="margin-top:10px"><summary>More knobs</summary>
+      <details class="more-knobs" style="margin-top:10px"><summary>Export / import arrows</summary>
         <div class="controls" style="display:block">
           <label for="m-text" style="font-size:.85rem;color:var(--text-secondary)">Export / import as text (one "x, y" pair per line, cm; lines starting with # are ignored)</label>
           <textarea id="m-text" spellcheck="false" placeholder="3.5, -2.0&#10;5.1, 0.4&#10;..."></textarea>
-          <div class="btnrow"><button id="m-export">Export current arrows</button><button id="m-import">Import from text</button><span id="m-msg" style="align-self:center;font-size:.85rem;color:var(--text-secondary)"></span></div>
 
           <div class="btnrow"><button id="m-export" type="button">Export current arrows</button><button id="m-import" type="button">Import from text</button><span id="m-msg" style="align-self:center;font-size:.85rem;color:var(--text-secondary)"></span></div>
         </div>
       </details>
-    </section>
+      </div>
+    </details>
 
-
-    <div class="section-label">What the data says</div>
-    <p class="section-sub muted">Now the simulated archer: set the true bias and spread, and see what the model says about hit rate, luck and the better fix.</p>
-    <details class="more-knobs" open style="margin-bottom:14px"><summary>More knobs</summary>
+    <details class="more-knobs" id="d-sim" style="margin-top:14px">
+      <summary>One simulated archer in detail: fatigue, hayake and the estimator</summary>
+      <div style="margin-top:12px">
+    <h3 style="font-size:1.25rem;margin:0 0 4px">The simulated archer</h3>
+    <p class="section-sub muted">Model output for one archer: set the true bias and spread, add fatigue and hayake (rushed, inconsistent release), and compare the simulated sessions with plain binomial luck.</p>
+    <div class="controls-wrap">
     <div class="controls">
       <div class="control"><label for="sig">Spread σ (cm, per axis)</label><input type="range" id="sig" min="2" max="25" step="0.5" value="11"><span class="val" id="sig-val"></span></div>
       <div class="control"><label for="bx">Bias x (cm, + = right)</label><input type="range" id="bx" min="-20" max="20" step="0.5" value="4"><span class="val" id="bx-val"></span></div>
@@ -91,7 +163,7 @@
       <button class="ctl-btn" id="reshoot" title="New random session">Shoot again</button>
     </div>
 
-    </details>
+    </div>
     <div class="grid cols-4">
       <div class="kpi"><div class="label">Hit probability per arrow</div><div class="value" id="k1">–</div><div class="note">analytic (Rice), no fatigue / hayake</div></div>
       <div class="kpi"><div class="label">This session</div><div class="value" id="k2">–</div><div class="note" id="k2n"></div></div>
@@ -108,7 +180,7 @@
         <details class="table-view"><summary>Show data table</summary><div id="t-shots"></div></details>
       </div>
       <div class="card">
-        <h2>Hit rate is a landscape: spread dominates</h2>
+        <h2>Hit rate is a landscape</h2>
         <div class="sub">Analytic hit probability by |bias| and σ (computed in Python with scipy's Rice distribution). The diamond is your current setting.</div>
         <div id="c-heat" class="chart tall"></div>
       </div>
@@ -119,7 +191,7 @@
       </div>
       <div class="card">
         <h2 id="h-imp">Which improvement matters more?</h2>
-        <div class="sub">Analytic hit probability as you cut bias or spread by 0–60 % from your current setting.</div>
+        <div class="sub">Analytic hit probability as you remove the same number of centimetres from the bias or from the spread σ.</div>
         <div id="c-imp" class="chart"></div>
       </div>
       <div class="card span-2">
@@ -129,18 +201,18 @@
       </div>
     </div>
 
-    <div class="section-label">Going deeper</div>
-    <div class="insight"><strong>Spread beats bias, mostly.</strong> A shift of the whole group is partly absorbed by the size of the target; a wider group leaks arrows in every direction. Only when σ is small and the offset is large does fixing the aim win.</div>
-    <div class="insight"><strong>Fatigue and hayake do not change the average much, they change the luck.</strong> Fatigue sag lowers late-session hit rates; hayake (rushed, inconsistent release) fattens the miss tail. Both pull the simulated histogram away from the binomial.</div>
-    <div class="insight"><strong>Twenty arrows tell you less than it feels.</strong> With 20 shots the 95 % interval on σ is roughly -20 % to +30 %, so a "good day" is often just noise.</div>
+
+      </div>
+    </details>
 
     <div class="section-label">How it works</div>
     <section class="card method">
       <h2>Method &amp; data</h2>
       <p><strong>All simulated.</strong> No real shooting data. Target: kasumi-mato, 36 cm diameter at 28 m (radius 18 cm); a hit is any arrow inside it. The ring pattern is stylised (equal-width black/white rings): only inside versus outside counts.</p>
+      <p><strong>The two archers.</strong> Archer A has a bias (offset of the group centre, in the fixed direction up and to the right) and a spread σ; B has its own. The morph slider interpolates A's bias and σ linearly towards B's. Hit rates are analytic (below); the arrows on the targets are one random session per archer with a fixed seed, so they show luck, not the expectation. "A comes out ahead in X % of sessions" is exact for independent binomial counts with those hit probabilities (no fatigue or hayake). The per-centimetre chart removes the same number of centimetres from A's bias and from its σ (σ is floored at 1 cm). Caveat: σ is a per-axis spread, bias is a radial offset, so "one centimetre" is a convention, not a law; the Rice formula below makes the comparison exact for any pair.</p>
       <p><strong>Model.</strong> Each arrow lands at <code>(bx, by) + σ·(z₁, z₂)</code> with independent standard normal z. The distance from the centre then follows a Rice distribution with ν = |bias| and scale σ, so <code>P(hit) = rice.cdf(18, b = ν/σ, scale = σ)</code>. The heatmap is computed in Python (<code>analysis/build.py</code>) and checked against a 400k-shot Monte Carlo; the dashboard evaluates the same integral in JS for the current setting. <em>Fatigue</em>: the aim sags linearly downwards over the session by the chosen amount. <em>Hayake</em>: each arrow's σ is multiplied by a log-normal factor with the chosen sd (mean-preserving), i.e. some arrows are rushed and wild.</p>
       <p><strong>Estimator.</strong> Bias = sample mean of the coordinates; σ² = SSE / (2(n−1)); intervals from a t distribution (bias) and χ²(2(n−1)) (σ, here a Wilson-Hilferty approximation). In Python a 3,000-session check with 40 shots gives 94.7–95.0 % coverage for the 95 % intervals. Fatigue and hayake violate the model's assumptions, which is part of the point: the fit then absorbs them into bias and σ.</p>
-      <p><strong>Practice mode.</strong> Your clicked arrows go through the same estimator (the click position is read from the pixel position, so precision is a fraction of a cm). The hit rate is the plug-in Rice probability at the fitted bias and σ, with a 95 % interval from a 1,000-resample parametric bootstrap run in your browser. The verdict compares the hit-rate gain from cutting bias by 30 % with the gain from cutting σ by 30 % in every bootstrap resample: "fix consistency" or "fix aim" is declared only if one wins in at least 80 % of resamples, otherwise it says too close to call. With few arrows this is usually the answer, and that is the honest one. The fit assumes independent, equal spread in both directions; your real group may be elliptical or drift over the session.</p>
+      <p><strong>Practice mode.</strong> Your clicked arrows go through the same estimator (the click position is read from the pixel position, so precision is a fraction of a cm). The hit rate is the plug-in Rice probability at the fitted bias and σ, with a 95 % interval from a 1,000-resample parametric bootstrap run in your browser. The verdict compares the hit-rate gain from removing 1.5 cm of bias with the gain from removing 1.5 cm of σ (the same number of centimetres, so neither fault wins just by being the bigger number) in every bootstrap resample: "fix consistency" or "fix aim" is declared only if one wins in at least 80 % of resamples; if the model hit rate is already above 93 % and neither fix adds 3 points, it says there is nothing to fix; otherwise it says too close to call. With few arrows this is usually the answer, and that is the honest one. The fit assumes independent, equal spread in both directions; your real group may be elliptical or drift over the session.</p>
       <p><strong>Caveats.</strong> Real arrows have correlated errors (a bad day, a bad round), different vertical and horizontal spreads, and wind. Isotropic independent Gaussians are a first approximation. Nod to the tradition: seisha hitchu, correct shooting hits by itself; the numbers are only a toy.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
@@ -186,6 +258,7 @@
     function zq(p) { // normal quantile (Acklam-lite via erfinv approx) only for p=0.975/0.025 needs: use fixed
       return p > .5 ? 1.959964 : -1.959964;
     }
+    const MINS = 1;  // smallest spread (cm) the equal-centimetre comparisons allow
     const chi2q = (k, z) => { const a = 2 / (9 * k); return k * Math.pow(1 - a + z * Math.sqrt(a), 3); };
 
     // rings with an outline that stays visible on a dark background (outer ring: theme text colour, 2.5 px)
@@ -203,7 +276,7 @@
       for (let k = 0; k < S; k++) counts[shootSession(p, rnd).filter(isHit).length]++;
       // improvement
       const xs = [], ib = [], is = [], nu = Math.hypot(p.bx, p.by);
-      for (let x = 0; x <= 60; x += 3) { xs.push(x); ib.push(hitProb(nu * (1 - x / 100), p.s)); is.push(hitProb(nu, p.s * (1 - x / 100))); }
+      for (let x = 0; x <= 10; x += 0.5) { xs.push(x); ib.push(hitProb(Math.max(0, nu - x), p.s)); is.push(hitProb(nu, Math.max(MINS, p.s - x))); }
       // estimator
       const n = pts.length, mx = pts.reduce((a, q) => a + q[0], 0) / n, my = pts.reduce((a, q) => a + q[1], 0) / n;
       const sse = pts.reduce((a, q) => a + (q[0] - mx) ** 2 + (q[1] - my) ** 2, 0), dof = 2 * (n - 1), sh = Math.sqrt(sse / dof);
@@ -218,8 +291,8 @@
       $("k3n").textContent = "static model, binomial sd " + DS.fmt.num(Math.sqrt(20 * pStat * (1 - pStat)), 1);
       DS.countUp($("k4"), p0, (x) => DS.fmt.pct(x, 1));
       $("k4n").textContent = nu > 0 ? `centring the group is worth ${((p0 - pStat) * 100).toFixed(1)} points` : "you are already centred";
-      const gS = hitProb(nu, p.s * 0.7) - pStat, gB = hitProb(nu * 0.7, p.s) - pStat;
-      $("h-imp").textContent = gS > gB ? `Cutting spread by 30 % adds ${(gS * 100).toFixed(1)} points; cutting bias by 30 % only ${(gB * 100).toFixed(1)}` : `Here bias matters more: -30 % bias adds ${(gB * 100).toFixed(1)} points vs ${(gS * 100).toFixed(1)} for spread`;
+      const gS = hitProb(nu, Math.max(MINS, p.s - 2)) - pStat, gB = hitProb(Math.max(0, nu - 2), p.s) - pStat;
+      $("h-imp").textContent = nu < 0.05 ? `You are already centred: 2 cm less spread adds ${(gS * 100).toFixed(1)} points` : gS > gB ? `Per centimetre, spread wins: 2 cm less spread adds ${(gS * 100).toFixed(1)} points, 2 cm less bias ${(gB * 100).toFixed(1)}` : `Here bias matters more: 2 cm less bias adds ${(gB * 100).toFixed(1)} points vs ${(gS * 100).toFixed(1)} for 2 cm less spread`;
       const m = counts.reduce((a, c, k) => a + c * k, 0) / S, v = counts.reduce((a, c, k) => a + c * (k - m) ** 2, 0) / S;
       $("h-hist").textContent = `Simulated sessions average ${m.toFixed(1)} hits (sd ${Math.sqrt(v).toFixed(1)}); the binomial says ${(p.n * pStat).toFixed(1)} (sd ${Math.sqrt(p.n * pStat * (1 - pStat)).toFixed(1)})`;
       $("h-target").textContent = `${hits} hits in ${p.n} arrows` + (hits / p.n > pStat + 0.1 ? ": a lucky day" : hits / p.n < pStat - 0.1 ? ": an unlucky day" : ": about what the model predicts");
@@ -264,9 +337,9 @@
 
       // improvement
       Plotly.react("c-imp", [
-        { x: st.xs, y: st.is, mode: "lines+markers", name: "Reduce spread σ", line: { color: DS.series(0), width: 2 }, marker: { size: 8 }, hovertemplate: "σ -%{x}%<br>hit rate %{y:.1%}<extra>Reduce spread</extra>" },
-        { x: st.xs, y: st.ib, mode: "lines+markers", name: "Reduce bias", line: { color: DS.series(1), width: 2 }, marker: { size: 8, symbol: "diamond" }, hovertemplate: "bias -%{x}%<br>hit rate %{y:.1%}<extra>Reduce bias</extra>" },
-      ], DS.layout({ xaxis: { title: "Improvement (% reduction)", ticksuffix: "%" }, yaxis: { title: "Hit probability", tickformat: ".0%", range: [Math.max(0, Math.min(...st.ib, ...st.is) - .05), 1.02] } }), DS.config);
+        { x: st.xs, y: st.is, mode: "lines+markers", name: "Reduce spread σ", line: { color: DS.series(0), width: 2 }, marker: { size: 8 }, hovertemplate: "σ -%{x} cm<br>hit rate %{y:.1%}<extra>Reduce spread</extra>" },
+        { x: st.xs, y: st.ib, mode: "lines+markers", name: "Reduce bias", line: { color: DS.series(1), width: 2 }, marker: { size: 8, symbol: "diamond" }, hovertemplate: "bias -%{x} cm<br>hit rate %{y:.1%}<extra>Reduce bias</extra>" },
+      ], DS.layout({ xaxis: { title: "Centimetres removed", ticksuffix: " cm" }, yaxis: { title: "Hit probability", tickformat: ".0%", range: [Math.max(0, Math.min(...st.ib, ...st.is) - .05), 1.02] } }), DS.config);
     });
 
     // ================= practice mode =================
@@ -284,6 +357,7 @@
       for (let k = 0; k <= n; k++) { const r = k * h, f = (r / (s * s)) * Math.exp(-((r - nu) ** 2) / (2 * s * s)) * i0e(r * nu / (s * s)); sum += f * (k === 0 || k === n ? 1 : k % 2 ? 4 : 2); }
       return Math.min(1, sum * h / 3);
     }
+    const CM = 1.5;  // fair comparison: the same number of centimetres removed from bias and from spread
     function analyseMine() {
       const n = mine.length; if (n < 5) return null;
       const f = fit(mine), b = Math.hypot(f.mx, f.my), sg = Math.max(f.sh, 0.3);
@@ -293,27 +367,33 @@
       for (let k = 0; k < B; k++) {
         const sim = []; for (let i = 0; i < n; i++) sim.push([f.mx + sg * DS.randn(rnd), f.my + sg * DS.randn(rnd)]);
         const g = fit(sim), gb = Math.hypot(g.mx, g.my), gs = Math.max(g.sh, 0.3), p0 = hitProbN(gb, gs, 60);
-        ps.push(p0); wins.push(hitProbN(gb, gs * 0.7, 60) - hitProbN(gb * 0.7, gs, 60)); // >0: cutting spread beats cutting bias
+        ps.push(p0); wins.push(hitProbN(gb, Math.max(.3, gs - CM), 60) - hitProbN(Math.max(0, gb - CM), gs, 60)); // >0: removing CM cm of spread beats removing CM cm of bias
       }
       ps.sort((a, c) => a - c); const q = (a, pr) => a[Math.min(a.length - 1, Math.floor(pr * a.length))];
       const share = wins.filter(w => w > 0).length / B;
-      const gS = hitProbN(b, sg * 0.7, 120) - p, gB = hitProbN(b * 0.7, sg, 120) - p;
+      const gS = hitProbN(b, Math.max(.3, sg - CM), 120) - p, gB = hitProbN(Math.max(0, b - CM), sg, 120) - p;
       return { n, ...f, b, sg, tq, se, p, pLo: q(ps, .025), pHi: q(ps, .975), share, gS, gB, sLo: Math.sqrt(f.sse / chi2q(f.dof, 1.959964)), sHi: Math.sqrt(f.sse / chi2q(f.dof, -1.959964)), hits: mine.filter(isHit).length, p0: hitProbN(0, sg, 120) };
     }
     const dirTxt = (v, pos, neg) => `${Math.abs(v).toFixed(1)} cm ${v >= 0 ? pos : neg}`;
+    const dirRange = (lo, hi, pos, neg) => lo >= 0 ? `${lo.toFixed(1)} to ${hi.toFixed(1)} cm ${pos}` : hi <= 0 ? `${(-hi).toFixed(1)} to ${(-lo).toFixed(1)} cm ${neg}` : `${(-lo).toFixed(1)} cm ${neg} to ${hi.toFixed(1)} cm ${pos}`;
     function renderMine() {
       const A = analyseMine(), n = mine.length;
       $("h-mine").textContent = n ? `Your session: ${mine.filter(isHit).length} hits in ${n} arrows` + (A ? ` (model hit rate ${DS.fmt.pct(A.p, 0)})` : "") : "Shoot your own session: click the target to place arrows";
       if (!A) { $("mk").dataset.v = 0; $("mk").textContent = "–"; $("mkn").textContent = "place at least 5 arrows";
-        $("m-verdict").innerHTML = `<b>${n} arrow${n === 1 ? "" : "s"} placed.</b> Place at least 5 (ideally 12 to 20) to fit bias and spread.`; $("m-est").innerHTML = ""; }
+        $("m-verdict").innerHTML = n === 0 ? `<b>No arrows yet.</b> Click the target to place your arrows (12 to 20 is ideal), or press <b>Load a demo archer</b> to see how it works.` : `<b>${n} arrow${n === 1 ? "" : "s"} placed.</b> Place at least 5 (ideally 12 to 20) to fit bias and spread.`; $("m-est").innerHTML = ""; }
       else {
         DS.countUp($("mk"), A.p, (x) => DS.fmt.pct(x, 0)); $("mkn").textContent = `95 % range ${DS.fmt.pct(A.pLo, 0)} to ${DS.fmt.pct(A.pHi, 0)}; observed ${A.hits} / ${A.n}`;
-        const v = A.share >= 0.8 ? ["Fix consistency first", `cutting your spread by 30 % beats cutting your bias by 30 % in ${(A.share * 100).toFixed(0)} % of resamples`] : A.share <= 0.2 ? ["Fix your aim first", `cutting your bias by 30 % beats cutting spread by 30 % in ${((1 - A.share) * 100).toFixed(0)} % of resamples`] : ["Too close to call", `with ${A.n} arrows, spread beats bias in only ${(A.share * 100).toFixed(0)} % of resamples; shoot more arrows`];
-        $("m-verdict").innerHTML = `<b class="big">${v[0]}.</b> ${v[1]}. Point estimates: -30 % spread adds ${(A.gS * 100).toFixed(1)} points of hit rate, -30 % bias adds ${(A.gB * 100).toFixed(1)}. Perfect aim at your spread would give ${DS.fmt.pct(A.p0, 0)}.`;
+        const pc = (x) => (x > .995 ? "more than 99" : x < .005 ? "fewer than 1" : (x * 100).toFixed(0));
+        const near = A.p >= .93 && A.gS < .03 && A.gB < .03;
+        const v = near ? ["You are hitting almost everything", `the model hit rate is ${DS.fmt.pct(A.p, 0)} and neither fix would add much (under 3 points)`]
+          : A.share >= 0.8 ? ["Fix consistency first", `removing ${CM} cm of spread beats removing ${CM} cm of bias in ${pc(A.share)} % of bootstrap resamples`]
+          : A.share <= 0.2 ? ["Fix your aim first", `removing ${CM} cm of bias beats removing ${CM} cm of spread in ${pc(1 - A.share)} % of bootstrap resamples`]
+          : ["Too close to call", `with ${A.n} arrows, spread wins in only ${pc(A.share)} % of resamples; shoot more arrows`];
+        $("m-verdict").innerHTML = `<b class="big">${v[0]}.</b> ${v[1]}. Point estimates: ${CM} cm less spread adds ${(A.gS * 100).toFixed(1)} points of hit rate, ${CM} cm less bias adds ${(A.gB * 100).toFixed(1)}. Perfect aim at your spread would give ${DS.fmt.pct(A.p0, 0)}.`;
         const f1 = (x) => x.toFixed(1);
         $("m-est").innerHTML = `<div class="table-scroll"><table class="est"><thead><tr><th>Estimate</th><th>Value</th><th>95 % interval</th></tr></thead><tbody>
-          <tr><td>Bias x</td><td class="num">${dirTxt(A.mx, "right", "left")}</td><td class="num">${f1(A.mx - A.tq * A.se)} to ${f1(A.mx + A.tq * A.se)}</td></tr>
-          <tr><td>Bias y</td><td class="num">${dirTxt(A.my, "high", "low")}</td><td class="num">${f1(A.my - A.tq * A.se)} to ${f1(A.my + A.tq * A.se)}</td></tr>
+          <tr><td>Bias x</td><td class="num">${dirTxt(A.mx, "right", "left")}</td><td class="num">${dirRange(A.mx - A.tq * A.se, A.mx + A.tq * A.se, "right", "left")}</td></tr>
+          <tr><td>Bias y</td><td class="num">${dirTxt(A.my, "high", "low")}</td><td class="num">${dirRange(A.my - A.tq * A.se, A.my + A.tq * A.se, "high", "low")}</td></tr>
           <tr><td>Spread σ (per axis)</td><td class="num">${f1(A.sg)} cm</td><td class="num">${f1(A.sLo)} to ${f1(A.sHi)}</td></tr>
           <tr><td>Hit rate (model)</td><td class="num">${DS.fmt.pct(A.p, 1)}</td><td class="num">${DS.fmt.pct(A.pLo, 0)} to ${DS.fmt.pct(A.pHi, 0)}</td></tr>
           <tr><td>Hit rate (observed)</td><td class="num">${A.hits} / ${A.n}</td><td class="num">n/a</td></tr></tbody></table></div>`;
@@ -352,7 +432,6 @@
     $("m-demo").addEventListener("click", () => { const r = DS.rng(Math.floor(Math.random() * 1e6)); mine = []; for (let i = 0; i < 16; i++) mine.push([Math.round((-5 + 5.5 * DS.randn(r)) * 10) / 10, Math.round((3 + 5.5 * DS.randn(r)) * 10) / 10]); renderMine(); });
     $("m-export").addEventListener("click", () => { $("m-text").value = "# kyudo arrows: x_cm, y_cm (+ right, + high), centre = 0,0\n" + mine.map(q => q[0].toFixed(1) + ", " + q[1].toFixed(1)).join("\n"); $("m-msg").textContent = `${mine.length} arrows exported`; });
     $("m-import").addEventListener("click", () => { const { out, bad } = parse($("m-text").value); if (!out.length) { $("m-msg").textContent = "No valid lines found"; return; } mine = out.slice(0, 500); $("m-msg").textContent = `${mine.length} arrows imported` + (bad ? `, ${bad} lines skipped` : ""); renderMine(); });
-    { const r0 = DS.rng(2024); for (let i = 0; i < 14; i++) mine.push([Math.round((-5 + 5.5 * DS.randn(r0)) * 10) / 10, Math.round((3 + 5.5 * DS.randn(r0)) * 10) / 10]); }  // start with a demo archer so the toy is alive
     renderMine();
 
     [["sig", (v) => (+v).toFixed(1) + " cm"], ["bx", (v) => (+v).toFixed(1) + " cm"], ["by", (v) => (+v).toFixed(1) + " cm"], ["n", (v) => v + " arrows"], ["fat", (v) => (+v).toFixed(1) + " cm"], ["hay", (v) => (+v).toFixed(2)]]
@@ -360,6 +439,101 @@
     $("seed").addEventListener("input", run);
     $("reshoot").addEventListener("click", () => { $("seed").value = Math.floor(Math.random() * 100000); run(); });
     run();
+
+    // ================= the duel: two archers, who hits more? =================
+    let guess = null, dseedBump = 0, duel = null;
+    const DIR = [0.8, 0.6];                       // direction of every bias (unit vector, up and to the right)
+    const pf = (x, d = 1) => (x * 100).toFixed(d) + " %";
+    const readD = () => ({ bA: +$("ab").value, sA: +$("as").value, bB: +$("bb").value, sB: +$("bs").value, n: +$("dn").value, t: +$("mo").value / 100 });
+    const archer = (d, t) => ({ b: d.bA + (d.bB - d.bA) * t, s: d.sA + (d.sB - d.sA) * t });
+    function computeDuel() {
+      const d = readD(), A = archer(d, d.t), B = { b: d.bB, s: d.sB };
+      const seed = 7 + dseedBump * 977;
+      const mkP = (a) => ({ s: a.s, bx: a.b * DIR[0], by: a.b * DIR[1], n: d.n, fat: 0, hay: 0 });
+      const ptsA = shootSession(mkP(A), DS.rng(seed)), ptsB = shootSession(mkP(B), DS.rng(seed + 101));
+      const hA = ptsA.filter(isHit).length, hB = ptsB.filter(isHit).length;
+      const pA = hitProb(A.b, A.s), pB = hitProb(B.b, B.s);
+      const bA = binom(d.n, pA), bB = binom(d.n, pB);
+      let win = 0, tie = 0;
+      for (let i = 0; i <= d.n; i++) for (let j = 0; j <= d.n; j++) { const w = bA[i] * bB[j]; if (i > j) win += w; else if (i === j) tie += w; }
+      // morph path of A, and equal-centimetre improvements for the current A
+      const ts = [], pm = []; for (let k = 0; k <= 20; k++) { const t = k / 20, a = archer(d, t); ts.push(t * 100); pm.push(hitProb(a.b, a.s)); }
+      const xmax = Math.min(12, Math.max(A.b, A.s - MINS)), cx = [], cb = [], cs = [];
+      for (let x = 0; x <= xmax + 1e-9; x += 0.5) { cx.push(x); cb.push(x <= A.b + 1e-9 ? hitProb(Math.max(0, A.b - x), A.s) : null); cs.push(x <= A.s - MINS + 1e-9 ? hitProb(A.b, A.s - x) : null); }
+      const u = Math.min(1, A.b), gB1 = A.b > 0.05 ? (hitProb(A.b - u, A.s) - pA) / u : 0;
+      duel = { d, A, B, ptsA, ptsB, hA, hB, pA, pB, win, tie, ts, pm, cx, cb, cs, gB1, gS1: hitProb(A.b, Math.max(MINS, A.s - 1)) - pA, p0A: hitProb(0, A.s), n: d.n };
+      updateDuel(); DS.rerender();
+    }
+    function updateDuel() {
+      const D = duel, gap = D.pA - D.pB, rev = guess !== null;
+      $("mo-val").textContent = Math.round(D.d.t * 100) + " % of the way to B";
+      $("d-subA").innerHTML = `<b>Archer A</b>: bias ${D.A.b.toFixed(1)} cm, spread σ ${D.A.s.toFixed(1)} cm` + (rev ? ` · ${D.hA} of ${D.n} hit` : "");
+      $("d-subB").innerHTML = `<b>Archer B</b>: bias ${D.B.b.toFixed(1)} cm, spread σ ${D.B.s.toFixed(1)} cm` + (rev ? ` · ${D.hB} of ${D.n} hit` : "");
+      ["g-A", "g-S", "g-B"].forEach((id) => $(id).classList.toggle("primary", guess === id[2]));
+      if (!rev) {
+        ["dk-gap", "dk-a", "dk-b"].forEach((id) => { $(id).dataset.v = 0; $(id).textContent = "?"; });
+        $("dk-gapn").textContent = "make your guess to reveal";
+        $("d-verdict").innerHTML = `Pick who you think hits more per arrow. The arrows are already on the targets; the numbers stay hidden until you guess.`;
+      } else {
+        DS.countUp($("dk-gap"), gap * 100, (x) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(0) + " points");
+        DS.countUp($("dk-a"), D.pA, (x) => pf(x)); DS.countUp($("dk-b"), D.pB, (x) => pf(x));
+        $("dk-gapn").textContent = gap > 0 ? "A is ahead" : gap < 0 ? "B is ahead" : "dead even";
+        const truth = Math.abs(gap) < 0.02 ? "S" : gap > 0 ? "A" : "B", name = { A: "A", B: "B", S: "about the same" };
+        const right = guess === truth;
+        $("d-verdict").innerHTML = `You said <b>${name[guess]}</b>${right ? ", and the model agrees" : "; the model says " + (truth === "S" ? "they are about even" : "<b>" + truth + "</b> hits more")}. Per arrow A hits <b>${pf(D.pA)}</b> and B <b>${pf(D.pB)}</b>. In this ${D.n}-arrow session A hit ${D.hA} and B ${D.hB}; over many such sessions A comes out ahead in ${pf(D.win, 0)}, ties in ${pf(D.tie, 0)}, and loses in ${pf(1 - D.win - D.tie, 0)}.`;
+      }
+      // answer card (live, always revealed information)
+      const better = gap >= 0 ? "A" : "B", edge = Math.abs(gap) * 100;
+      $("ans-h").innerHTML = Math.abs(gap) < 0.02 ? `These two archers are <em>about even</em>: a ${D.A.b.toFixed(0)} cm offset costs about as much as a ${D.B.s.toFixed(0)} cm spread.`
+        : `${better === "A" ? "The precise but off-centre archer" : "The centred but scattered archer"} hits <em>${edge.toFixed(0)} points</em> more per arrow.`;
+      const unit = D.A.b > 0.05 && D.A.s > MINS ? `For archer A, the first centimetre of bias removed adds <strong>${(D.gB1 * 100).toFixed(1)} points</strong> of hit rate; the first centimetre of spread removed adds <strong>${(D.gS1 * 100).toFixed(1)} points</strong>. ` : "";
+      $("ans-p1").innerHTML = `Archer A hits ${pf(D.pA)} per arrow, B ${pf(D.pB)}. ${unit}Per centimetre, spread is usually the more expensive fault, because a shaky release leaks arrows in every direction while a shift of the whole group is partly absorbed by the target's 18 cm radius. Removing all of A's bias would lift it to ${pf(D.p0A)}.`;
+      $("ans-p2").innerHTML = `<strong>What would change this answer:</strong> a large offset (close to the target's edge) makes bias the costlier fault, and luck is big at this sample size: in a ${D.n}-arrow session the worse archer still wins or ties ${pf(D.pA >= D.pB ? 1 - D.win : D.win + D.tie, 0)} of the time. Real archers also have correlated errors and different horizontal and vertical spread.`;
+    }
+    function drawTarget(id, pts, who, color) {
+      const c = DS.colors(), L = 32;
+      const hitsP = pts.map((q, i) => [q, i]).filter(([q]) => isHit(q)), missP = pts.map((q, i) => [q, i]).filter(([q]) => !isHit(q));
+      const rev = guess !== null;
+      const mk = (arr, name, col, sym) => ({ x: arr.map(([q]) => q[0]), y: arr.map(([q]) => q[1]), mode: "markers", name, marker: { size: 9, color: col, symbol: sym, line: { color: "#ffffff", width: 1.2 } },
+        customdata: arr.map(([q, i]) => [i + 1, Math.hypot(q[0], q[1])]), hovertemplate: "Arrow %{customdata[0]}<br>x %{x:.1f}, y %{y:.1f} cm<br>%{customdata[1]:.1f} cm from centre<extra>" + who + "</extra>" });
+      const tr = rev ? [mk(hitsP, "Hit", DS.series(0), "circle"), mk(missP, "Miss", DS.series(1), "diamond")] : [mk(pts.map((q, i) => [q, i]), "Arrow", color, "circle")];
+      Plotly.react(id, tr, DS.layout({ ...SEPK, xaxis: { range: [-L, L], title: "cm", zeroline: false, showgrid: false, constrain: "domain" }, yaxis: { range: [-L, L], title: "cm", scaleanchor: "x", scaleratio: 1, zeroline: false, showgrid: false, constrain: "domain" }, shapes: ringShapes(c), legend: { y: 1.1 }, margin: { l: 44, r: 10, t: 24, b: 40 } }), DS.config);
+    }
+    const SEPK = {};
+    DS.onRender(() => {
+      if (!duel) return;
+      const D = duel, c = DS.colors();
+      drawTarget("c-ta", D.ptsA, "Archer A", DS.series(2)); drawTarget("c-tb", D.ptsB, "Archer B", DS.series(3));
+      // morph path
+      $("h-morph").textContent = D.pm[0] > D.pB + .02 ? `Archer A starts ${((D.pm[0] - D.pB) * 100).toFixed(0)} points ahead and ends level with B as it morphs` : D.pm[0] < D.pB - .02 ? `Archer A starts ${((D.pB - D.pm[0]) * 100).toFixed(0)} points behind B` : "A and B start about even";
+      Plotly.react("c-morph", [
+        { x: D.ts, y: D.pm, mode: "lines+markers", name: "Archer A while morphing", line: { color: DS.series(2), width: 2 }, marker: { size: 8 }, hovertemplate: "%{x:.0f} % of the way to B<br>hit rate %{y:.1%}<extra>A</extra>" },
+        { x: [0, 100], y: [D.pB, D.pB], mode: "lines", name: "Archer B", line: { color: DS.series(3), width: 2, dash: "dash" }, hovertemplate: "B: %{y:.1%}<extra></extra>" },
+        { x: [D.d.t * 100], y: [D.pA], mode: "markers", name: "Current morph", marker: { size: 14, symbol: "diamond", color: DS.series(2), line: { color: c.text, width: 2 } }, hovertemplate: "Now: %{y:.1%}<extra></extra>" },
+      ], DS.layout({ xaxis: { title: "Morph: 0 % = archer A, 100 % = archer B", ticksuffix: " %" }, yaxis: { title: "Hit probability per arrow", tickformat: ".0%", range: [0, 1.02] } }), DS.config);
+      // per centimetre
+      const A = D.A;
+      $("h-cm").textContent = A.b > 0.05 ? `Removing a centimetre of ${D.gS1 >= D.gB1 ? "spread is worth more than a centimetre of bias" : "bias is worth more than a centimetre of spread"}` : "Archer A is centred: only spread is left to fix";
+      $("s-cm").textContent = `Archer A at the current morph (bias ${A.b.toFixed(1)} cm, σ ${A.s.toFixed(1)} cm): hit probability after removing the same number of centimetres from the bias or from the spread. Each line stops when that quantity runs out (bias 0, σ ${MINS} cm).`;
+      Plotly.react("c-cm", [
+        { x: D.cx, y: D.cs, mode: "lines+markers", name: "Remove spread σ", connectgaps: false, line: { color: DS.series(0), width: 2 }, marker: { size: 8 }, hovertemplate: "σ -%{x} cm<br>hit rate %{y:.1%}<extra>Remove spread</extra>" },
+        { x: D.cx, y: D.cb, mode: "lines+markers", name: "Remove bias", connectgaps: false, line: { color: DS.series(1), width: 2 }, marker: { size: 8, symbol: "diamond" }, hovertemplate: "bias -%{x} cm<br>hit rate %{y:.1%}<extra>Remove bias</extra>" },
+      ], DS.layout({ xaxis: { title: "Centimetres removed", ticksuffix: " cm" }, yaxis: { title: "Hit probability", tickformat: ".0%", range: [Math.max(0, D.pA - .08), 1.02] } }), DS.config);
+      // landscape with both archers and the morph path
+      const cs = c.seq.map((col, i) => [i / 4, col]), d = D.d;
+      Plotly.react("c-land", [
+        { x: G.sigma, y: G.bias, z: G.hit, type: "heatmap", zsmooth: "best", colorscale: cs, zmin: 0, zmax: 1, colorbar: { title: { text: "Hit rate" }, tickformat: ".0%", thickness: 12, tickfont: { color: c.text2 } }, hovertemplate: "σ %{x} cm<br>|bias| %{y} cm<br>hit rate %{z:.1%}<extra></extra>" },
+        { x: [d.sA, d.sB], y: [d.bA, d.bB], mode: "lines", line: { color: c.text, width: 1.5, dash: "dash" }, hoverinfo: "skip", showlegend: false },
+        { x: [A.s], y: [A.b], mode: "markers+text", text: ["A"], textposition: "top right", textfont: { color: c.text }, marker: { size: 14, symbol: "diamond", color: DS.series(2), line: { color: "#fff", width: 2 } }, name: "Archer A", hovertemplate: "A: σ " + A.s.toFixed(1) + " cm, bias " + A.b.toFixed(1) + " cm<br>hit rate " + (D.pA * 100).toFixed(1) + " %<extra></extra>" },
+        { x: [D.B.s], y: [D.B.b], mode: "markers+text", text: ["B"], textposition: "top right", textfont: { color: c.text }, marker: { size: 14, symbol: "diamond", color: DS.series(3), line: { color: "#fff", width: 2 } }, name: "Archer B", hovertemplate: "B: σ " + D.B.s.toFixed(1) + " cm, bias " + D.B.b.toFixed(1) + " cm<br>hit rate " + (D.pB * 100).toFixed(1) + " %<extra></extra>" },
+      ], DS.layout({ xaxis: { title: "Spread σ (cm, per axis)" }, yaxis: { title: "Bias: distance of the group centre from the bull (cm)" }, showlegend: false }), DS.config);
+    });
+    ["g-A", "g-S", "g-B"].forEach((id) => $(id).addEventListener("click", () => { guess = id[2]; updateDuel(); DS.rerender(); }));
+    DS.bind("mo", computeDuel, (v) => v + " %");
+    [["ab", (v) => (+v).toFixed(1) + " cm"], ["as", (v) => (+v).toFixed(1) + " cm"], ["bb", (v) => (+v).toFixed(1) + " cm"], ["bs", (v) => (+v).toFixed(1) + " cm"], ["dn", (v) => v + " arrows"]].forEach(([id, f]) => DS.bind(id, computeDuel, f));
+    $("d-reshoot").addEventListener("click", () => { dseedBump++; computeDuel(); });
+    document.querySelectorAll("details").forEach((el) => el.addEventListener("toggle", () => { if (el.open) setTimeout(() => { window.dispatchEvent(new Event("resize")); DS.rerender(); }, 60); }));
+    computeDuel();
   })();
   </script>
 </body>

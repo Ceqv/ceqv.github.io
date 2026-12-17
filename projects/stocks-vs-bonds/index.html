@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Stocks vs bonds through 150 years · Infinite Data Science</title>
+  <title>What mix of stocks and bonds gave the best ride since 1871? · Infinite Data Science</title>
   <link rel="stylesheet" href="../../assets/theme.css">
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
@@ -25,46 +25,48 @@
     .caveat { border: 1px solid var(--border); border-left: 3px solid var(--warning); background: var(--surface-1); border-radius: var(--radius); padding: 10px 16px; margin-top: 16px; font-size: .9rem; color: var(--text-secondary); }
     .caveat strong { color: var(--text-primary); }
     .caveat[hidden] { display: none; }
+    .verdict { margin: 14px 0 0; padding: 10px 16px; border-left: 3px solid var(--cat); background: var(--surface-2, var(--surface-1)); border-radius: 0 var(--radius) var(--radius) 0; font-size: .98rem; }
+    .toy .kpi .value { overflow-wrap: anywhere; }
   </style>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="../../">Infinite Data Science</a>
-    <span class="crumb">/ Finance / Stocks vs bonds through 150 years</span>
+    <span class="crumb">/ Finance / Best mix of stocks and bonds?</span>
     <span class="spacer"></span>
     <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/stocks-vs-bonds">Code</a>
     <button id="theme-toggle" title="Toggle dark mode">◐</button>
   </header>
   <main class="page">
     <section class="hero">
-      <div class="kicker">Finance · <span class="badge real">Real data</span> <span class="badge">Bond series modelled</span> <span class="badge">+ Danish leg (StatBank)</span></div>
-      <h1>Stocks, bonds, or <em>60/40</em>?</h1>
-      <p class="lede">I rebalanced every month since 1871 to find out: stocks returned about <strong>7.1% a year</strong> after inflation against 2.3% for bonds, but a 30 to 50% stock mix had the best return per unit of risk. Bonds are not safe either, they lost 64% in real terms from the 1940s to 1981.</p>
+      <div class="kicker">Finance · <span class="badge real">Real data</span></div>
+      <h1>What mix of stocks and bonds gave the <em>best ride</em> since 1871?</h1>
+      <p class="question">Because "stocks, bonds or 60/40?" is the first decision of every saver, and the answer depends on whether you care about the final pile or the sleepless years on the way.</p>
+      <p class="lede" id="lede">Rebalancing every month since 1871, the best return per unit of risk came from <strong id="lede-n">40% stocks</strong>; all stocks returned more after inflation, but with far bigger swings, and bonds were not safe either.</p>
     </section>
 
     <section class="toy" id="toy">
-      <h2 id="t1">Growth of 1</h2>
-      <div class="sub muted small">Real value of 1 (log scale), dividends and coupons reinvested, after inflation. Chosen mix against all-stocks and all-bonds.</div>
+      <h2 id="t1">Real growth of $1</h2>
+      <div class="sub muted small">Real value of $1 (log scale), dividends and coupons reinvested, after inflation. Chosen mix against all-stocks and all-bonds. Bond returns are modelled from yields (see Method).</div>
       <div class="controls">
         <div class="control" style="min-width:260px"><label for="w">Stock weight</label><input type="range" id="w" min="0" max="100" step="5" value="60"><span class="val" id="w-val"></span></div>
-        <div class="control"><label for="ds">Bond + CPI leg</label><select id="ds"><option value="us">US bonds + US CPI (1871-)</option><option value="dk">Danish bonds + Danish CPI (1987-)</option></select></div>
         <div class="control"><label for="reb">Rebalancing</label><select id="reb"><option value="monthly">Monthly</option><option value="yearly">Yearly</option><option value="never">Never (buy and hold)</option></select></div>
         <div class="control"><label>&nbsp;</label><button id="tune" class="primary" type="button"><span class="ico" id="tune-ico">&#127919;</span> <span id="tune-txt">Find the sweet spot</span></button></div>
       </div>
-      <div class="caveat" id="dk-note" hidden><strong>Danish leg (stocks still S&amp;P 500 in USD).</strong> Bonds: Danish 10-year government bond yield (Statistics Denmark MPK3) through the same duration model; both legs deflated with Danish CPI (PRIS113/PRIS01). The stocks are <em>not</em> converted to DKK, so DKK/USD moves are ignored: this is a Danish-inflation view of the US stock index, not a Danish investor's FX-exposed return. Available 1987 onwards.</div>
       <div class="toy-grid">
         <div>
           <div id="c-growth" class="chart"></div>
           <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
         </div>
         <div class="toy-side">
-          <div class="kpi hero-kpi"><div class="label">Real CAGR</div><div class="value" id="k-cagr">–</div><div class="note" id="n-cagr"></div></div>
+          <div class="kpi hero-kpi"><div class="label">Return per unit of risk</div><div class="value" id="k-sh">–</div><div class="note" id="n-sh"></div></div>
+          <div class="kpi"><div class="label">Real CAGR</div><div class="value" id="k-cagr">–</div><div class="note" id="n-cagr"></div></div>
           <div class="kpi"><div class="label">Volatility</div><div class="value" id="k-vol">–</div><div class="note">annualized, monthly data</div></div>
           <div class="kpi"><div class="label">Max drawdown</div><div class="value" id="k-dd">–</div><div class="note">real, peak to trough</div></div>
-          <div class="kpi"><div class="label">Sharpe (real)</div><div class="value" id="k-sh">–</div><div class="note">real return / volatility</div></div>
           <div class="kpi"><div class="label">Worst 10 years</div><div class="value" id="k-w10">–</div><div class="note" id="n-w10">annualized real</div></div>
         </div>
       </div>
+      <p class="verdict" id="verdict"></p>
       <details class="more-knobs" style="margin-top:14px"><summary>More knobs</summary>
         <div class="controls">
           <div class="control"><label for="start">Start year</label><input type="range" id="start" min="1871" max="2015" value="1871"><span class="val" id="start-val"></span></div>
@@ -92,7 +94,15 @@
       </div>
     </div>
 
-    <div class="section-label">Going deeper</div>
+    <section class="answer" style="margin-top:22px">
+      <div class="q">So, which mix gave the best ride?</div>
+      <h2 id="a-h">–</h2>
+      <p id="a-p1"></p>
+      <p id="a-p2"></p>
+      <p><strong>What would change this answer:</strong> subtracting a cash rate in the ratio (it would tilt the optimum towards more stocks), a different start date (starting yields of 1940s, 1981 and today differ enormously), or a country other than the US.</p>
+    </section>
+
+    <div class="section-label">Going deeper: a Danish bond leg</div>
     <div class="grid cols-2" >
       <div class="card">
         <h2 id="t-dky">Danish yields fell further than US yields: from 12% in 1987 to below zero in 2020</h2>
@@ -109,10 +119,10 @@
 
 
     <div class="insights" style="margin-top:22px">
-      <div class="insight"><strong>Insight 1.</strong> The risk-return curve bends back at the bottom: the first 10 to 20% in stocks <em>lowers</em> volatility versus all-bonds (5.8% vs 6.0%) and raises return. Sharpe peaks at 40% stocks and worst drawdown bottoms at 40 to 50%; beyond that each extra point of return costs a lot of volatility.</div>
+      <div class="insight"><strong>Insight 1.</strong> The risk-return curve bends back at the bottom: the first 10 to 20% in stocks <em>lowers</em> volatility versus all-bonds (5.8% vs 6.0%) and raises return. The return/risk ratio peaks at 40% stocks and worst drawdown bottoms at 40 to 50%; beyond that each extra point of return costs a lot of volatility.</div>
       <div class="insight"><strong>Insight 2.</strong> In real terms the worst 10-year stretches were negative for every mix (about -4% to -7% a year), which hit bonds in the 1940s to 1981 and stocks in the 1930s and 1970s. Diversification helped but did not eliminate it.</div>
-      <div class="insight"><strong>Insight 3.</strong> Monthly and yearly rebalancing give nearly the same result (60% stocks: 5.4% vs 5.6% real CAGR), but never rebalancing is a different portfolio: stocks grow faster, the mix drifts towards all-stocks, and a 60/40 start ends with 6.7% CAGR at 12.7% volatility instead of 9.1%. Switch the rebalancing control and watch the risk-return dot move right.</div>
-      <div class="insight"><strong>Insight 4.</strong> Swap the US leg for a Danish one (selector above, 1987 onwards): 100% Danish government bonds returned about 3.5% a year after Danish inflation vs about 2.0% for US bonds after US inflation over the same 39 years, and a 60/40 mix about 6.8% vs 5.8%. Most of that gap is the starting point: Danish yields were far higher in 1987 and fell further, so the capital gain was larger. It is not a forecast, and the stocks are the same USD index in both views.</div>
+      <div class="insight"><strong>Insight 3.</strong> Monthly and yearly rebalancing give nearly the same result (60% stocks: 5.4% vs 5.6% real CAGR), but never rebalancing is a different portfolio: stocks grow faster, the mix drifts towards all-stocks, and a 60/40 start ends with 6.7% CAGR at 12.7% volatility instead of 9.1%. Switch the rebalancing control in the toy and watch the risk-return dot move right.</div>
+      <div class="insight"><strong>Insight 4.</strong> Swap the US bond leg for a Danish one (the two charts above, 1987 onwards): 100% Danish government bonds returned about 3.5% a year after Danish inflation vs about 2.0% for US bonds after US inflation over the same 39 years, and a 60/40 mix about 6.8% vs 5.8% (stocks are the same USD index in both). Most of that gap is the starting point: Danish yields were far higher in 1987 and fell further, so the capital gain was larger. It is not a forecast, and the stocks are the same USD index in both views.</div>
     </div>
 
     <div class="section-label">How it works</div>
@@ -121,8 +131,8 @@
       <p><strong>Data:</strong> Robert Shiller's monthly S&amp;P 500 price, dividend, CPI and 10-year long interest rate, from <a href="https://github.com/datasets/s-and-p-500">datasets/s-and-p-500</a>. Real data, 1871 to present.</p>
       <p><strong>Stocks:</strong> monthly return = (price + dividend/12) / previous price - 1 (dividends reinvested). The latest months lack a dividend and carry the last one forward.</p>
       <p><strong>Bonds (modelled, not an index):</strong> the data has yields, not bond prices. Monthly nominal return ≈ y<sub>t-1</sub>/12 − D·(y<sub>t</sub> − y<sub>t-1</sub>), i.e. a month of coupon income plus the price effect of the yield change, with constant modified duration D = 7.5 (a 10-year par bond is about 8.5 at 3% yields and 6.5 at 10%). It ignores convexity, credit risk and trading costs, and treats the "long rate" as the yield of a constant-maturity 10-year bond. Before the 1950s the series is a splice of historical long-rate data, so treat early bond results as approximate.</p>
-      <p><strong>Real terms:</strong> (1 + r) / (1 + CPI inflation) − 1, monthly. <strong>Portfolios:</strong> recomputed live in your browser from the monthly stock and bond arrays; monthly rebalancing holds weights fixed, yearly resets them each January, never starts at your weights and lets them drift. <strong>Metrics:</strong> volatility is the standard deviation of monthly real returns × √12. Sharpe (real) is the real return divided by volatility (excess return over inflation). Worst 10y is the lowest rolling 10-year annualized real return, shown as n/a when the period is shorter than 10 years.</p>
-      <p><strong>Danish leg (toggle):</strong> <a href="https://api.statbank.dk">Statistics Denmark StatBank API</a>. Bond yield: table MPK3, "10-years central government bond (redemption yield)", monthly 1987M01-2026M11 (Denmark's older DNRENTM bond series ends in 2012). Return = y<sub>t-1</sub>/12 - D&middot;(y<sub>t</sub> - y<sub>t-1</sub>), the same constant-duration model as for US bonds (D = 7.5; a real 10-year Danish bond would have D of roughly 6 to 9 over this period, convexity and credit risk ignored). Inflation: monthly consumer price index, PRIS113 (1980M01-2025M12) spliced with PRIS01 for 2026M01 onwards (rescaled at the join). Stocks: the same S&amp;P 500 total return in USD, deflated with Danish CPI, with no DKK conversion and no currency hedge, so this is not what a Danish investor actually earned; DKK/USD moves (the dollar fell against the krone in several periods) would change the stock leg materially. Only months where all series exist are used (1987-02 onwards), and the US arrays are cut to the same months in the comparison cards. Whether MPK3 is a monthly average or an end-of-month observation is not stated in the table metadata; the series is treated as comparable to the Shiller monthly average.</p>
+      <p><strong>Real terms:</strong> (1 + r) / (1 + CPI inflation) − 1, monthly. <strong>Portfolios:</strong> recomputed live in your browser from the monthly stock and bond arrays; monthly rebalancing holds weights fixed, yearly resets them each January, never starts at your weights and lets them drift. <strong>Metrics:</strong> volatility is the standard deviation of monthly real returns × √12. The return/risk ratio is the real CAGR divided by volatility (a Sharpe ratio with inflation, not a cash rate, as the benchmark). Because no risk-free return is subtracted, it favours low-volatility, bond-heavy mixes, so the 40% optimum is partly an artefact: with a cash rate subtracted the optimum would move towards more stocks. Worst 10y is the lowest rolling 10-year annualized real return, shown as n/a when the period is shorter than 10 years.</p>
+      <p><strong>Danish leg (Going deeper):</strong> <a href="https://api.statbank.dk">Statistics Denmark StatBank API</a>. Bond yield: table MPK3, "10-years central government bond (redemption yield)", monthly 1987M01-2026M11 (Denmark's older DNRENTM bond series ends in 2012). Return = y<sub>t-1</sub>/12 - D&middot;(y<sub>t</sub> - y<sub>t-1</sub>), the same constant-duration model as for US bonds (D = 7.5; a real 10-year Danish bond would have D of roughly 6 to 9 over this period, convexity and credit risk ignored). Inflation: monthly consumer price index, PRIS113 (1980M01-2025M12) spliced with PRIS01 for 2026M01 onwards (rescaled at the join). The stock leg is not shown in these two charts (bond leg only, no currency effects), so nothing here is what a Danish investor actually earned in DKK. Only months where all series exist are used (1987-02 onwards), and the US arrays are cut to the same months in the comparison cards. Whether MPK3 is a monthly average or an end-of-month observation is not stated in the table metadata; the series is treated as comparable to the Shiller monthly average.</p>
       <p><strong>Caveats:</strong> US only, no taxes or fees, and bond yields started from very different levels (1940s, 1981, today), so the past does not repeat. Not investment advice.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
@@ -131,16 +141,12 @@
   (async function () {
     const $ = (id) => document.getElementById(id);
     const [D, K] = await Promise.all([DS.loadJSON("data/returns.json"), DS.loadJSON("data/dk.json")]);
-    const SETS = {
-      us: { S: D.stock, B: D.bond, start: D.start, label: "US bonds + US CPI" },
-      dk: { S: K.stock_dk, B: K.bond_dk, start: K.start, label: "Danish bonds + Danish CPI" },
-    };
+    const SETS = { us: { S: D.stock, B: D.bond, start: D.start, label: "US bonds + US CPI" } };
     let S, B, M, y0, m0, setKey = "us";
     function useSet(k) {
       setKey = k; const d = SETS[k]; S = d.S; B = d.B; M = S.length; y0 = +d.start.slice(0, 4); m0 = +d.start.slice(5, 7) - 1;
       const a = $("start"), b = $("end"), lo = k === "us" ? 1871 : 1987;
       a.min = lo; a.max = 2021; b.min = lo + 9; b.max = 2026; a.value = lo; b.value = 2026;
-      $("dk-note").hidden = k === "us";
     }
     const pc = (x, d = 1) => (x < 0 ? "-" : "") + Math.abs(x * 100).toFixed(d) + "%";
     const yearAt = (i) => y0 + (m0 + i) / 12;                  // decimal year of month i
@@ -148,7 +154,7 @@
     const monthOf = (i) => (m0 + i) % 12;                       // 0 = January
     useSet("us");
     const MIXES = Array.from({ length: 11 }, (_, k) => k * 10);
-    let sim = {};
+    let sim = {}, ledeSet = false;
 
     function range() {
       const s = Math.max(0, (+$("start").value - y0) * 12 - m0), e = Math.min(M - 1, (+$("end").value - y0 + 1) * 12 - m0 - 1);
@@ -185,10 +191,18 @@
       DS.countUp($("k-vol"), mine.vol, pc); DS.countUp($("k-dd"), mine.maxdd, (v) => pc(v, 0));
       DS.countUp($("k-sh"), mine.sharpe, (v) => v.toFixed(2));
       if (mine.worst10 === null) $("k-w10").textContent = "n/a"; else DS.countUp($("k-w10"), mine.worst10, pc); $("n-w10").textContent = mine.worst10 === null ? "period under 10 years" : "annualized real";
-      const best = mixes.reduce((a, b) => (b.sharpe > a.sharpe ? b : a));
-      $("t1").textContent = `Real growth of 1: ${pc(w, 0)} stocks ends at ${mine.idx[mine.idx.length - 1].toFixed(mine.idx[mine.idx.length - 1] > 20 ? 0 : 1)}, all stocks ${st.idx[st.idx.length - 1].toFixed(0)}, all bonds ${bd.idx[bd.idx.length - 1].toFixed(1)}`;
-      $("t2").textContent = `Best risk-adjusted mix in this period: ${best.k}% stocks (Sharpe ${best.sharpe.toFixed(2)})`;
-      $("t3").textContent = mine.roll.length ? `Rolling 10-year real return of the ${Math.round(w * 100)}% stock mix: worst ${pc(mine.worst10)}, best ${pc(Math.max(...mine.roll))}` : "Rolling 10-year real return (needs 10+ years)";
+      const best = mixes.reduce((a, b) => (b.sharpe > a.sharpe ? b : a)), flat = mixes.reduce((a, b) => (b.maxdd > a.maxdd ? b : a));
+      $("n-sh").textContent = `best in this period: ${best.k}% stocks (${best.sharpe.toFixed(2)})`;
+      const lastv = mine.idx[mine.idx.length - 1];
+      $("verdict").textContent = `Best return per unit of risk in ${$("start").value}-${$("end").value}: ${best.k}% stocks (ratio ${best.sharpe.toFixed(2)}). Your ${Math.round(w * 100)}% stocks: ${mine.sharpe.toFixed(2)}, ${pc(mine.cagr)} a year real, worst drop ${pc(mine.maxdd, 0)}.`;
+      if (!ledeSet && $("start").value == 1871 && $("end").value == 2026) { ledeSet = true; $("lede-n").textContent = best.k + "% stocks"; }
+      $("a-h").innerHTML = `<em>${best.k}% stocks</em> gave the best return per unit of risk`;
+      $("a-p1").innerHTML = `In ${$("start").value}-${$("end").value}, all stocks returned ${pc(st.cagr)} a year after inflation against ${pc(bd.cagr)} for bonds, but the ratio of return to risk peaked at ${best.k}% stocks (${best.sharpe.toFixed(2)}), and the shallowest worst drawdown (${pc(flat.maxdd, 0)}) came at ${flat.k}% stocks.`;
+      $("a-p2").innerHTML = `Bonds were not safe: 100% bonds fell ${pc(-bd.maxdd, 0)} in real terms peak to trough` + (st.worst10 !== null ? `, and the worst 10-year stretch was ${pc(bd.worst10)} a year for bonds and ${pc(st.worst10)} for stocks.` : ".");
+      const usd = (v) => "$" + DS.fmt.num(v, v > 20 ? 0 : 1);
+      $("t1").textContent = `$1 in ${Math.round(w * 100)}% stocks became ${usd(mine.idx[mine.idx.length - 1])}; all stocks ${usd(st.idx[st.idx.length - 1])}, all bonds ${usd(bd.idx[bd.idx.length - 1])}`;
+      $("t2").textContent = `Best return per unit of risk in this period: ${best.k}% stocks (ratio ${best.sharpe.toFixed(2)})`;
+      $("t3").textContent = mine.roll.length ? `Rolling 10-year real return of the ${Math.round(w * 100)}% stock mix: worst ${pc(mine.worst10)}, best ${pc(Math.max(...mine.roll))}` : "Rolling 10-year real return: needs 10+ years of data";
       const rows = []; for (let i = 0; i < mine.idx.length; i += 12) rows.push([label(s + i), mine.idx[i].toFixed(2), st.idx[i].toFixed(2), bd.idx[i].toFixed(2)]);
       DS.table($("table1"), ["Month", `Chosen (${Math.round(w * 100)}% stocks)`, "100% stocks", "100% bonds"], rows);
       draw();
@@ -207,16 +221,18 @@
       const mark = mixes.find((m) => m.k === pcw);
       const t = [{ x: mixes.map((m) => m.vol * 100), y: mixes.map((m) => m.cagr * 100), text: mixes.map((m) => m.k + ""), type: "scatter", mode: "lines+markers+text", textposition: "top left", textfont: { size: 10, color: c.text2 }, name: "Mixes (10% steps)",
         line: { width: 2, color: c.text2 }, marker: { size: 8, color: c.text2 }, customdata: mixes.map((m) => [m.sharpe, m.maxdd]),
-        hovertemplate: "%{text}% stocks<br>Vol %{x:.1f}%, CAGR %{y:.2f}%<br>Sharpe %{customdata[0]:.2f}, max DD %{customdata[1]:.0%}<extra></extra>" },
+        hovertemplate: "%{text}% stocks<br>Vol %{x:.1f}%, CAGR %{y:.2f}%<br>Return/risk %{customdata[0]:.2f}, max DD %{customdata[1]:.0%}<extra></extra>" },
         { x: [mine.vol * 100], y: [mine.cagr * 100], type: "scatter", mode: "markers", name: `Selected: ${pcw}% stocks`, marker: { size: 16, color: DS.series(2), line: { width: 2.5, color: c.surface } },
           hovertemplate: "Selected " + pcw + "% stocks<br>Vol %{x:.1f}%, CAGR %{y:.2f}%<extra></extra>" }];
       Plotly.react("c-risk", t, DS.layout({ xaxis: { title: "Volatility (annualized)", ticksuffix: "%", rangemode: "tozero" }, yaxis: { title: "Real CAGR", ticksuffix: "%" }, margin: { r: 20 } }), DS.config);
 
       // rolling 10y
       const rx = []; for (let i = 120; i <= e - s + 1; i++) rx.push(yearAt(s + i - 1));
+      const rollEmpty = !mine.roll.length;
       Plotly.react("c-roll", [{ x: rx, y: mine.roll.map((v) => v * 100), type: "scatter", mode: "lines", name: `${pcw}% stocks`, line: { width: 2, color: DS.series(2) }, hovertemplate: "10 years to %{x:.1f}: %{y:.1f}% a year<extra></extra>" }],
         DS.layout({ showlegend: false, yaxis: { title: "Annualized real return", ticksuffix: "%", zeroline: true, zerolinewidth: 1.5 },
-          shapes: [{ type: "line", xref: "paper", yref: "y", x0: 0, x1: 1, y0: 0, y1: 0, line: { color: c.text2, width: 1, dash: "dot" } }] }), DS.config);
+          shapes: [{ type: "line", xref: "paper", yref: "y", x0: 0, x1: 1, y0: 0, y1: 0, line: { color: c.text2, width: 1, dash: "dot" } }],
+          annotations: rollEmpty ? [{ xref: "paper", yref: "paper", x: 0.5, y: 0.5, showarrow: false, text: "Window shorter than 10 years:<br>widen the date range to see rolling returns.", font: { size: 14, color: c.text2 } }] : [] }), DS.config);
 
       // drawdowns
       const ddx = x.slice(1), dl = (y, name, color, op = 1) => ({ opacity: op, x: ddx, y: y.map((v) => v * 100), customdata: lab.slice(1), type: "scatter", mode: "lines", name, line: { width: 2, color }, hovertemplate: "%{customdata}<br>" + name + ": %{y:.0f}%<extra></extra>" });
@@ -269,7 +285,6 @@
     });
     $("w").addEventListener("pointerdown", () => { if (timer) stopTune(); });
     $("reb").addEventListener("change", update);
-    $("ds").addEventListener("change", () => { useSet($("ds").value); update(); });
     update();
   })();
   </script>

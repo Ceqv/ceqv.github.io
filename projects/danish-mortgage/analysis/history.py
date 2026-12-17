@@ -124,7 +124,8 @@ def backtest_cost(short: np.ndarray, long_: np.ndarray, s: int, H: int, P: float
 def build(out_dir: Path) -> dict:
     df, sr = load_series()
     months = df.index.tolist()
-    short, long_ = df["short"].to_numpy(), df["long"].to_numpy()
+    # round once, so the stored JSON and every backtest number (incl. the JS parity reference) use identical rates
+    short, long_ = np.round(df["short"].to_numpy(), 3), np.round(df["long"].to_numpy(), 3)
     last = len(months) - 1
     res = dict(months=months, short=np.round(short, 3).tolist(), long=np.round(long_, 3).tolist(),
                short_obs=df["short_obs"].astype(int).tolist(), long_obs=df["long_obs"].astype(int).tolist(),

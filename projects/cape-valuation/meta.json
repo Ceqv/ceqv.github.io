@@ -1,8 +1,8 @@
 {
   "slug": "cape-valuation",
-  "title": "Is the market expensive? CAPE vs the next 10 years",
+  "title": "Does today's expensive market predict poor returns for the next decade?",
   "category": "Finance",
-  "tagline": "CAPE explains about a quarter of the variation in the next decade's real S&P 500 return, but under 4% of next year's: valuations speak about decades, not years.",
+  "tagline": "CAPE explains about a quarter of the variation in the next decade's real S&P 500 return, but about 4% of next year's: valuations speak about decades, not years.",
   "tags": [
     "CAPE",
     "Shiller",
@@ -10,6 +10,22 @@
     "regression"
   ],
   "data": "real",
-  "order": 2,
-  "oneliner": "The market looks expensive. I asked 150 years of data whether that has ever mattered."
+  "order": 7,
+  "oneliner": "CAPE says the market is expensive. I asked 150 years of data whether that has ever predicted weak returns.",
+  "keywords": [
+    "CAPE",
+    "Shiller",
+    "PE10",
+    "cyclically adjusted P/E",
+    "valuation",
+    "bubble",
+    "aktiemarked",
+    "for dyrt",
+    "boble",
+    "afkast",
+    "S&P 500",
+    "out-of-sample",
+    "regression",
+    "fremtidigt afkast"
+  ]
 }

@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Design your own candy · Infinite Data Science</title>
+  <title>What makes a Halloween candy win, and can you design a better one? · Infinite Data Science</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../../assets/theme.css">
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
@@ -27,6 +28,8 @@
     @media (max-width: 860px) { .toy { padding: 22px 16px; } .toy-grid { grid-template-columns: 1fr; } .toy .chart { height: 340px; } .hero-kpi .value { font-size: 3.2rem; } .verdict { min-height: 0; } }
     @media (prefers-reduced-motion: reduce) { .dice.rolling .die, .verdict::after { animation: none; } }
     .tbl-filter { margin-bottom: 8px; }
+    .deeper > summary { cursor: pointer; font-family: var(--mono); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); margin: 40px 0 6px; }
+    .chart-empty { padding: 30px 12px; text-align: center; }
     .inv-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 14px 0 4px; }
     .inv { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: var(--surface-1); display: flex; flex-direction: column; gap: 4px; font-size: .85rem; }
     .inv .rk { font-size: .72rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .05em; }
@@ -48,7 +51,8 @@
   <main class="page">
     <section class="hero">
       <div class="kicker">Free choice · <span class="badge real">Real data</span></div>
-      <h1>Could you invent a candy that <em>wins the duel</em>?</h1>
+      <h1>What makes a Halloween candy win, <em>and can you design a better one?</em></h1>
+      <p class="question">Because 85 candies and 269,000 head-to-head votes are a rare chance to ask what people actually pick, and a candy maker would pay to know.</p>
       <p class="lede" id="lede">Loading…</p>
     </section>
 
@@ -76,19 +80,14 @@
       </div>
     </section>
 
-    <div class="section-label">What the data says</div>
-    <div class="grid cols-3">
+    <div class="grid cols-3" style="margin-top:18px">
       <div class="kpi"><div class="label">Beats this share of real candies</div><div class="value" id="kpi-pct">–</div><div class="note" id="kpi-rank">–</div></div>
       <div class="kpi"><div class="label">Closest real candy</div><div class="value" id="kpi-near" style="font-size:1.5rem;line-height:2.5rem">–</div><div class="note" id="kpi-near-note">by traits</div></div>
       <div class="kpi"><div class="label">Model honesty (CV R²)</div><div class="value" id="kpi-cv">–</div><div class="note" id="kpi-cv-note">–</div></div>
     </div>
 
-    <div class="grid cols-2" style="margin-top:18px">
-      <div class="card span-2">
-        <h2 id="t-flip">Flip one trait and your candy moves by...</h2>
-        <div class="sub">Predicted change in win% (points) if you toggle each ingredient on your current design (OLS). Updates as you change the controls.</div>
-        <div id="c-flip" class="chart short"></div>
-      </div>
+    <div class="section-label">Why chocolate</div>
+    <div class="grid cols-2">
       <div class="card">
         <h2>Chocolate dominates; most other traits are noise</h2>
         <div class="sub">OLS coefficients in win-percentage points with 95% robust (HC3) confidence intervals, sorted. Sugar and price are per full 0-to-100 percentile range.</div>
@@ -96,31 +95,30 @@
         <details class="table-view"><summary>Show data table</summary><div id="table-coef"></div></details>
       </div>
       <div class="card">
-        <h2>A forest barely beats the line on new candies</h2>
-        <div class="sub">Predicted vs actual win%. Dashed line is a perfect prediction. Hover for the candy.</div>
-        <div class="control" style="margin-bottom:6px"><label for="model">Scatter shows</label>
-          <select id="model"><option value="ols">OLS in-sample fit</option><option value="oof_ols">OLS cross-validated</option><option value="oof_rf" selected>Random forest cross-validated</option></select></div>
-        <div id="c-pva" class="chart tall"></div>
-        <details class="table-view"><summary>Show data table</summary><div id="table-pva"></div></details>
-      </div>
-      <div class="card">
         <h2>Chocolate is the one feature the forest cannot do without</h2>
-        <div class="sub">Random forest permutation importance: drop in R² when a feature is shuffled (30 repeats, error bars = 1 sd).</div>
+        <div class="sub">Random forest permutation importance: drop in R² when a feature is shuffled (30 repeats, error bars = 1 sd). Computed in-sample on all 85 candies, so treat the size as relative, not as predictive power.</div>
         <div id="c-imp" class="chart"></div>
       </div>
-      <div class="card">
-        <h2>Candies fall into three families</h2>
-        <div class="sub">PCA of standardised traits (<span id="ve"></span> of variance), colored by k-means cluster. Hover for the candy.</div>
-        <div id="c-pca" class="chart"></div>
+      <div class="card span-2">
+        <h2 id="t-flip">Flip one trait and your candy moves by...</h2>
+        <div class="sub">Predicted change in win% (points) if you toggle each ingredient on your current design (OLS), minus a realism penalty for moving away from any real candy (the same penalty as the invention search below). Updates as you change the controls.</div>
+        <div id="c-flip" class="chart short"></div>
       </div>
     </div>
 
-    <div class="grid cols-3" style="margin-top:18px">
-      <div class="insight" id="ins1"></div><div class="insight" id="ins2"></div><div class="insight" id="ins3"></div>
-    </div>
+    <section class="answer" style="margin-top:22px">
+      <div class="q">So, what makes a candy win, and can you design a better one?</div>
+      <h2 id="ans-h">–</h2>
+      <p id="ans-p1">–</p>
+      <p id="ans-p2">–</p>
+    </section>
 
-    <div class="section-label">Going deeper</div>
-    <div class="grid cols-2">
+    <details class="deeper">
+      <summary>Going deeper: the best realistic invention, forest accuracy, candy families, all candies</summary>
+      <div class="grid cols-3" style="margin-top:14px">
+        <div class="insight" id="ins1"></div><div class="insight" id="ins2"></div><div class="insight" id="ins3"></div>
+      </div>
+    <div class="grid cols-2" style="margin-top:18px">
       <div class="card span-2" id="invent">
         <h2 id="t-inv">The best realistic invention</h2>
         <div class="sub" id="s-inv">All 512 trait combinations x 5 sugar x 5 price levels (12,800 designs) scored by predicted win%, minus a penalty for how far the design is from any real candy.</div>
@@ -135,12 +133,29 @@
       </div>
     </div>
 
+      <div class="grid cols-2" style="margin-top:18px">
+      <div class="card">
+        <h2>A forest barely beats the line on new candies</h2>
+        <div class="sub">Predicted vs actual win%. Dashed line is a perfect prediction. Hover for the candy.</div>
+        <div class="control" style="margin-bottom:6px"><label for="model">Scatter shows</label>
+          <select id="model"><option value="ols">OLS in-sample fit</option><option value="oof_ols">OLS cross-validated</option><option value="oof_rf" selected>Random forest cross-validated</option></select></div>
+        <div id="c-pva" class="chart tall"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table-pva"></div></details>
+      </div>
+      <div class="card">
+        <h2>Candies fall into three families</h2>
+        <div class="sub">PCA of standardised traits (<span id="ve"></span> of variance), colored by k-means cluster. Hover for the candy.</div>
+        <div id="c-pca" class="chart"></div>
+      </div>
+      </div>
     <div class="card" style="margin-top:18px">
       <h2>All 85 candies, ranked</h2>
       <div class="sub">Actual win% with the OLS fit and cross-validated forest prediction. Residual = actual minus OLS fit.</div>
       <input type="text" id="filter" class="tbl-filter" placeholder="Filter by name…">
       <div id="table-all"></div>
     </div>
+
+    </details>
 
     <div class="section-label">How it works</div>
     <section class="card method">
@@ -160,7 +175,6 @@
     const beta = {}; D.coefs.forEach((c, i) => beta[c.name] = { ...c, i });
     const names = ["const", ...D.features];  // cov order
     const cands = D.candies;
-    document.getElementById("lede").innerHTML = `I regressed 85 candies on their ingredients: chocolate alone adds <strong>${fmt1(beta.chocolate.coef)} points</strong> of win% (95% CI ${fmt1(beta.chocolate.lo)} to ${fmt1(beta.chocolate.hi)}). Out of sample the model explains only ${(D.cv.ols[0]*100).toFixed(0)}% of the variance, so tick some boxes and see how wrong it can be.`;
     document.getElementById("ve").textContent = (D.var_explained.reduce((a,b)=>a+b,0)*100).toFixed(0) + "%";
     document.getElementById("rsd").textContent = fmt1(D.resid_sd);
     document.getElementById("r2").textContent = D.r2.toFixed(2);
@@ -223,8 +237,20 @@
       document.getElementById("kpi-near-note").textContent = `actual win% ${fmt1(best.win)} · rank #${best.rank}`;
       DS.countUp("kpi-cv", D.cv.ols[0] * 100, (v) => v.toFixed(0) + "%");
       document.getElementById("kpi-cv-note").textContent = `OLS out-of-sample; forest ${(D.cv.rf[0]*100).toFixed(0)}%, in-sample OLS ${(D.r2*100).toFixed(0)}%`;
-      drawDist(); drawFlip(); verdict(p, best, below / wins.length);
+      drawDist(); drawFlip(); verdict(p, best, below / wins.length); answer(p, best, below / wins.length);
     }
+    const rmse = Math.sqrt(cands.reduce((a, d) => a + (d.win - d.oof_rf) ** 2, 0) / cands.length);
+    const sigN = D.coefs.filter((c) => c.name !== "const" && (c.lo > 0 || c.hi < 0)).length;
+    const traitsOf = (x) => BIN.filter((b, i) => x[i + 1]).map((b) => LABEL[b].split(" (")[0].toLowerCase()).join(" + ") || "a plain candy";
+    function answer(p, near, share) {
+      document.getElementById("ans-h").innerHTML = `Chocolate wins. <em>A better candy is a hypothesis, not a forecast.</em>`;
+      document.getElementById("ans-p1").innerHTML = `Chocolate alone adds <strong>${fmt1(beta.chocolate.coef)} points</strong> of win% (95% CI ${fmt1(beta.chocolate.lo)} to ${fmt1(beta.chocolate.hi)}) and is the one trait the forest cannot do without; only ${sigN} of 11 coefficients are distinguishable from noise with 85 candies. Your current design (${traitsOf(p.x)}) is predicted at <strong>${fmt1(p.mu)}%</strong> and beats ${Math.round(share * 100)}% of real candies.`;
+      if (typeof invTop !== "undefined" && invTop.length) {
+        const m = document.getElementById("imodel").value, t = invTop[0], nr = cands[I.near[t]], gain = pm(t, m) - nr.win;
+        document.getElementById("ans-p2").innerHTML = `<strong>Best realistic invention:</strong> ${traitName(I.bits[t]).toLowerCase()}, predicted ${fmt1(pm(t, m))}% (&plusmn; ${fmt1(pmUnc(t, m))}), against ${fmt1(nr.win)}% for its nearest real candy, ${esc2(nr.name)}. The forest's out-of-sample error is about &plusmn; ${fmt1(rmse)} points, so ${Math.abs(gain) < rmse ? "that gap is inside the noise" : "that gap is larger than typical error, but still an extrapolation"}. <strong>What would change this answer:</strong> more candies than 85, a different poll population, or interactions the linear model cannot see.`;
+      } else document.getElementById("ans-p2").textContent = "";
+    }
+    const esc2 = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
     // typewriter verdict (instant under reduced motion)
     let vTimer = null;
     function verdict(p, near, share) {
@@ -237,14 +263,16 @@
       let i = 0; el.textContent = "";
       vTimer = setInterval(() => { el.textContent = line.slice(0, ++i); if (i >= line.length) clearInterval(vTimer); }, 16);
     }
+    const dist2 = (x) => { let best = 1e9; cands.forEach((c) => { let d = 0; BIN.forEach((b, i) => d += (c.f[i] - x[i + 1]) ** 2); d += (c.sugar - x[10]) ** 2 + (c.price - x[11]) ** 2; if (d < best) best = d; }); return Math.sqrt(best); };
     function drawFlip() {
       const c = DS.colors(), p = state; if (!p.x) return;
-      const d = BIN.map((b, i) => ({ n: LABEL[b], v: (p.x[i + 1] ? -1 : 1) * beta[b].coef, on: p.x[i + 1] })).sort((a, b) => a.v - b.v);
-      const best = d[d.length - 1], worst = d[0];
-      document.getElementById("t-flip").textContent = `Best single change: ${best.on ? "remove" : "add"} ${best.n.toLowerCase()} (${best.v >= 0 ? "+" : ""}${fmt1(best.v)} pts)`;
+      const lam = +document.getElementById("ipen").value, d0 = dist2(p.x);
+      const d = BIN.map((b, i) => { const x2 = p.x.slice(); x2[i + 1] = 1 - x2[i + 1]; const dn = dist2(x2); const raw = (p.x[i + 1] ? -1 : 1) * beta[b].coef; return { n: LABEL[b], raw, dn, v: raw - lam * Math.max(0, dn - d0), on: p.x[i + 1] }; }).sort((a, b) => a.v - b.v);
+      const best = d[d.length - 1];
+      document.getElementById("t-flip").textContent = `Best realistic single change: ${best.on ? "remove" : "add"} ${best.n.toLowerCase()} (${best.v >= 0 ? "+" : ""}${fmt1(best.v)} pts after realism penalty)`;
       Plotly.react("c-flip", [{ type: "bar", orientation: "h", x: d.map((q) => q.v), y: d.map((q) => (q.on ? "Remove " : "Add ") + q.n), marker: { color: d.map((q) => q.v >= 0 ? c.div[2] : c.div[0]) },
-        hovertemplate: "<b>%{y}</b><br>%{x:+.1f} win% points<extra></extra>" }],
-        DS.layout({ xaxis: { title: "Change in predicted win% (points)", zeroline: true }, showlegend: false, margin: { l: 190 }, bargap: .3 }), DS.config);
+        customdata: d.map((q) => [q.raw, q.dn]), hovertemplate: "<b>%{y}</b><br>%{x:+.1f} pts after penalty (raw %{customdata[0]:+.1f})<br>design would sit %{customdata[1]:.2f} from the nearest real candy<extra></extra>" }],
+        DS.layout({ xaxis: { title: "Change in predicted win% (points, realism-adjusted)", zeroline: true }, showlegend: false, margin: { l: 190 }, bargap: .3 }), DS.config);
     }
 
     function drawDist() {
@@ -349,10 +377,10 @@
           customdata: invTop.map(h), marker: { size: 13, color: c.accent, line: { color: c.surface, width: 2 } }, hovertemplate: "<b>%{text}</b><br>%{customdata}<br>predicted %{y:.1f}%, distance %{x:.2f}<extra></extra>" },
       ], DS.layout({ xaxis: { title: "Novelty: distance to nearest real candy (0 = copy)" }, yaxis: { title: "Predicted win% (" + (m === "avg" ? "OLS/forest average" : m === "ols" ? "OLS" : "forest") + ")" }, margin: { t: 28 } }), DS.config);
     }
-    DS.bind("ipen", () => { computeInv(); drawInv(); });
-    document.getElementById("imodel").addEventListener("change", () => { computeInv(); drawInv(); });
+    DS.bind("ipen", () => { computeInv(); drawInv(); update(); });
+    document.getElementById("imodel").addEventListener("change", () => { computeInv(); drawInv(); update(); });
     computeInv();
-    DS.onRender(drawInv);
+    DS.onRender(drawInv, "candy-inv");
 
     // tables
     DS.table(document.getElementById("table-coef"), ["Feature", "Coef", "CI low", "CI high", "p"], D.coefs.map((d) => [LABEL[d.name] || "Intercept", fmt1(d.coef), fmt1(d.lo), fmt1(d.hi), d.p.toFixed(3)]));
@@ -361,6 +389,7 @@
       const f = document.getElementById("filter").value.toLowerCase();
       const rows = cands.filter((d) => d.name.toLowerCase().includes(f)).map((d) => [d.rank, d.name, fmt1(d.win), fmt1(d.ols), fmt1(d.win - d.ols), fmt1(d.oof_rf), D.clusters[d.cl],
         BIN.map((b, i) => d.f[i] ? LABEL[b].split(" ")[0] : null).filter(Boolean).join(", ")]);
+      if (!rows.length) { document.getElementById("table-all").innerHTML = `<p class="muted">No candy matches "${esc2(f)}".</p>`; return; }
       DS.table(document.getElementById("table-all"), ["#", "Candy", "Win%", "OLS fit", "Residual", "Forest CV", "Cluster", "Traits"], rows);
     }
     document.getElementById("filter").addEventListener("input", allTable); allTable();
@@ -371,6 +400,8 @@
     document.getElementById("ins2").innerHTML = `<b>Little else is significant.</b> Only ${D.coefs.filter(c=>c.name!=="const" && (c.lo>0||c.hi<0)).length} of 11 coefficients have a 95% CI excluding zero; caramel, nougat and bar effects are inseparable from noise at n = 85.`;
     document.getElementById("ins3").innerHTML = `<b>In-sample fit flatters.</b> R² ${D.r2.toFixed(2)} drops to ${D.cv.ols[0].toFixed(2)} under cross-validation; the forest recovers some interaction signal (${D.cv.rf[0].toFixed(2)}).`;
     update();
+    document.getElementById("lede").innerHTML = `A chocolate and peanut candy at median sugar and price is predicted to win <strong>${fmt1(state.mu)}%</strong> of head-to-head duels, against ${fmt1(D.win_mean)}% for the average real candy. Tick other boxes to see what moves it, and how little the data can promise.`;
+    document.querySelectorAll("details.deeper").forEach((d) => d.addEventListener("toggle", () => { if (d.open) d.querySelectorAll(".js-plotly-plot").forEach((g) => Plotly.Plots.resize(g)); }));
   }).catch((e) => { document.getElementById("lede").textContent = "Failed to load data: " + e.message; });
   </script>
 </body>

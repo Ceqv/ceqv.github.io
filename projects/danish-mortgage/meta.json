@@ -1,6 +1,6 @@
 {
   "slug": "danish-mortgage",
-  "title": "Fixed or adjustable? Danish mortgage simulator",
+  "title": "Would an F-kort have beaten a fixed-rate loan, and when did it not?",
   "category": "Finance",
   "tagline": "Real StatBank backtest of F-kort vs 30-year fixed since 2003 (incl. the 2022 shock), Vasicek calibrated to real rates, plus a simulator for your own assumptions.",
   "tags": [
@@ -13,6 +13,20 @@
     "Statistics Denmark"
   ],
   "data": "mixed",
-  "order": 5,
-  "oneliner": "Fixed or F-kort? I replayed every Danish mortgage since 2003, including 2022."
+  "order": 10,
+  "oneliner": "Would an F-kort have beaten a fixed-rate loan? I replayed every Danish mortgage since 2003, including 2022.",
+  "keywords": [
+    "F-kort",
+    "fixed rate",
+    "fastforrentet lån",
+    "realkredit",
+    "boliglån",
+    "rentechok 2022",
+    "kursgevinst",
+    "afdragsfrihed",
+    "Vasicek",
+    "annuitetslån",
+    "variabel rente",
+    "Statistics Denmark"
+  ]
 }

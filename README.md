@@ -1,24 +1,24 @@
 # Infinite Data Science
 
-15 interactive data science projects by Cédric, live at **https://ceqv.github.io**.
+Interactive data science projects by Cédric, live at **https://ceqv.github.io**.
 
 | # | Project | Theme | Data |
 |---|---------|-------|------|
-| 1 | [Time in the market vs timing the market](projects/time-in-the-market/) | Finance | real |
-| 2 | [Is the market expensive? CAPE vs the next 10 years](projects/cape-valuation/) | Finance | real |
-| 3 | [Stocks vs bonds through 150 years](projects/stocks-vs-bonds/) | Finance | real |
-| 4 | [Will your money last? A retirement Monte Carlo](projects/fire-monte-carlo/) | Finance | real |
-| 5 | [Fixed or adjustable? Danish mortgage simulator](projects/danish-mortgage/) | Finance | simulated |
-| 6 | [Risalamande: Hunt the Almond](projects/risalamande-almond/) | Danish Christmas | mixed |
-| 7 | [Pakkeleg Simulator](projects/pakkeleg-simulator/) | Danish Christmas | simulated |
-| 8 | [Will it be a white Christmas in Denmark?](projects/white-christmas-odds/) | Danish Christmas | real |
-| 9 | [Julefrokost Plate Optimizer](projects/julefrokost-optimizer/) | Danish Christmas | mixed |
-| 10 | [Danish TV julekalendere through the decades](projects/julekalender-history/) | Danish Christmas | curated |
-| 11 | [Design your own candy](projects/candy-power-ranking/) | Free choice | real |
-| 12 | [Build a song, guess the genre](projects/spotify-genre/) | Free choice | real |
-| 13 | [Board game recommender](projects/boardgame-recommender/) | Free choice | real |
-| 14 | [Global temperature: trend, breakpoint & forecast](projects/global-temperature/) | Free choice | real |
-| 15 | [Kyudo simulator: bias or spread?](projects/kyudo-simulator/) | Free choice | simulated |
+| 1 | [Can you cheat your way to the almond?](projects/risalamande-almond/) | Danish Christmas | mixed |
+| 2 | [If every roll is fair, why does someone go home empty-handed?](projects/pakkeleg-simulator/) | Danish Christmas | simulated |
+| 3 | [What are the odds of a white Christmas in Denmark this year?](projects/white-christmas-odds/) | Danish Christmas | real |
+| 4 | [What should you put on your plate to get the most julefrokost for your calories?](projects/julefrokost-optimizer/) | Danish Christmas | mixed |
+| 5 | [Which julekalender should you watch next?](projects/julekalender-history/) | Danish Christmas | curated |
+| 6 | [How long do you have to hold US stocks before losing money becomes unlikely?](projects/time-in-the-market/) | Finance | real |
+| 7 | [Does today's expensive market predict poor returns for the next decade?](projects/cape-valuation/) | Finance | real |
+| 8 | [What mix of stocks and bonds gave the best ride since 1871?](projects/stocks-vs-bonds/) | Finance | real |
+| 9 | [How much can you spend each year without running out of money?](projects/fire-monte-carlo/) | Finance | mixed |
+| 10 | [Would an F-kort have beaten a fixed-rate loan, and when did it not?](projects/danish-mortgage/) | Finance | mixed |
+| 11 | [What makes a Halloween candy win, and can you design a better one?](projects/candy-power-ranking/) | Free choice | real |
+| 12 | [Can a model tell a song's genre from 11 audio numbers?](projects/spotify-genre/) | Free choice | real |
+| 13 | [Tell me two games you love: what should you play next?](projects/boardgame-recommender/) | Free choice | real |
+| 14 | [When did warming take off, and when do we cross 1.5 °C?](projects/global-temperature/) | Free choice | real |
+| 15 | [When an archer misses, is it because they aim wrong or because they're inconsistent?](projects/kyudo-simulator/) | Free choice | simulated |
 
 ## How it works
 Each project in `projects/<slug>/` has a Python analysis (`analysis/build.py`) that downloads public data

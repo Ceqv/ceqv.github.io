@@ -1,7 +1,166 @@
 [
  {
+  "slug": "risalamande-almond",
+  "title": "Can you cheat your way to the almond?",
+  "category": "Danish Christmas",
+  "tagline": "Where in the queue, how big a spoon, which scooping strategy: who really wins the mandelgave?",
+  "tags": [
+   "probability",
+   "Monte Carlo",
+   "game theory",
+   "Danish Christmas"
+  ],
+  "keywords": [
+   "risalamande",
+   "mandelgave",
+   "almond",
+   "mandel",
+   "julefrokost",
+   "jul",
+   "juleaften",
+   "ris à l'amande",
+   "Christmas dessert",
+   "probability",
+   "Monte Carlo",
+   "game theory",
+   "simulation"
+  ],
+  "data": "mixed",
+  "order": 1,
+  "oneliner": "Only by eating more: I simulated who gets the almond in the risalamande, and which tricks actually work.",
+  "thumb": "assets/thumbs/risalamande-almond.webp"
+ },
+ {
+  "slug": "pakkeleg-simulator",
+  "title": "If every roll is fair, why does someone go home empty-handed?",
+  "category": "Danish Christmas",
+  "tagline": "How long does the Danish gift dice game last, and who ends up empty-handed?",
+  "tags": [
+   "Monte Carlo",
+   "Markov chain",
+   "inequality",
+   "Danish Christmas"
+  ],
+  "keywords": [
+   "pakkeleg",
+   "pakkelege",
+   "terningspil",
+   "julespil",
+   "gaver",
+   "juleaften",
+   "dice game",
+   "gift exchange",
+   "Gini",
+   "inequality",
+   "Markov chain",
+   "Monte Carlo"
+  ],
+  "data": "simulated",
+  "order": 2,
+  "oneliner": "Fair dice, unfair evening: a simulation of why the stealing round leaves people empty-handed.",
+  "thumb": "assets/thumbs/pakkeleg-simulator.webp"
+ },
+ {
+  "slug": "white-christmas-odds",
+  "title": "What are the odds of a white Christmas in Denmark this year?",
+  "category": "Danish Christmas",
+  "tagline": "Real DMI snow observations since 1971: station coverage on 24 Dec, Bayesian odds, waiting times and a station map, checked against the official list. Includes a walk-forward Brier/log-loss backtest of the Beta-Binomial model.",
+  "tags": [
+   "DMI open data",
+   "Bayesian",
+   "Beta-Binomial",
+   "logistic",
+   "climate",
+   "map"
+  ],
+  "data": "real",
+  "order": 3,
+  "oneliner": "About 9 % for 2026: DMI's stations since 1971 say probably not.",
+  "keywords": [
+   "hvid jul",
+   "white Christmas",
+   "snow",
+   "sne",
+   "DMI",
+   "Denmark",
+   "Danmark",
+   "Bayesian",
+   "Beta-Binomial",
+   "weather",
+   "vejr",
+   "24 december",
+   "Christmas Eve"
+  ],
+  "thumb": "assets/thumbs/white-christmas-odds.webp"
+ },
+ {
+  "slug": "julefrokost-optimizer",
+  "title": "What should you put on your plate to get the most julefrokost for your calories?",
+  "category": "Danish Christmas",
+  "tagline": "An integer program that builds your Danish Christmas lunch plate within calorie and kroner budgets.",
+  "tags": [
+   "optimization",
+   "MILP",
+   "knapsack",
+   "nutrition",
+   "Danish Christmas"
+  ],
+  "keywords": [
+   "julefrokost",
+   "julebuffet",
+   "frokost",
+   "flæskesteg",
+   "sild",
+   "risalamande",
+   "kalorier",
+   "optimization",
+   "integer programming",
+   "knapsack",
+   "MILP",
+   "Christmas lunch",
+   "calories"
+  ],
+  "data": "mixed",
+  "order": 4,
+  "oneliner": "I gave a linear program a calorie budget and the whole julefrokost buffet: calories run out long before money.",
+  "thumb": "assets/thumbs/julefrokost-optimizer.webp"
+ },
+ {
+  "slug": "julekalender-history",
+  "title": "Which julekalender should you watch next?",
+  "category": "Danish Christmas",
+  "tagline": "82 hand-curated DR and TV 2 Christmas calendars, 1962-2026, tagged by format, tone, setting, magic and audience: pick a favourite and get three matches, then ask where the comedies went.",
+  "tags": [
+   "recommender",
+   "curated",
+   "Jaccard",
+   "similarity",
+   "TV history",
+   "co-occurrence"
+  ],
+  "data": "curated",
+  "order": 5,
+  "oneliner": "Pick your favourite julekalender and get three that match. Plus: where did the comedies go?",
+  "keywords": [
+   "julekalender",
+   "julekalendere",
+   "TV 2",
+   "DR",
+   "Alletiders",
+   "Nissebanden",
+   "Pyrus",
+   "The Julekalender",
+   "nisser",
+   "recommender",
+   "anbefaling",
+   "juletid",
+   "tv-serie"
+  ],
+  "thumb": "assets/thumbs/julekalender-history.webp"
+ },
+ {
   "slug": "time-in-the-market",
-  "title": "Time in the market vs timing the market",
+  "title": "How long do you have to hold US stocks before losing money becomes unlikely?",
   "category": "Finance",
   "tagline": "Over 150 years of S&P 500 history, the longer you hold, the less likely a loss: from about 3 in 10 one-year windows to practically none for 20-year windows (real, dividends reinvested).",
   "tags": [
@@ -11,15 +170,29 @@
    "long-term investing"
   ],
   "data": "real",
-  "order": 1,
+  "order": 6,
   "oneliner": "I checked every start date since 1871 to see how long you have to hold stocks before you can't lose.",
+  "keywords": [
+   "time in the market",
+   "timing the market",
+   "holding period",
+   "buy and hold",
+   "S&P 500",
+   "aktier",
+   "langsigtet investering",
+   "tab",
+   "investeringshorisont",
+   "missing the best days",
+   "drawdown",
+   "rolling returns"
+  ],
   "thumb": "assets/thumbs/time-in-the-market.webp"
  },
  {
   "slug": "cape-valuation",
-  "title": "Is the market expensive? CAPE vs the next 10 years",
+  "title": "Does today's expensive market predict poor returns for the next decade?",
   "category": "Finance",
-  "tagline": "CAPE explains about a quarter of the variation in the next decade's real S&P 500 return, but under 4% of next year's: valuations speak about decades, not years.",
+  "tagline": "CAPE explains about a quarter of the variation in the next decade's real S&P 500 return, but about 4% of next year's: valuations speak about decades, not years.",
   "tags": [
    "CAPE",
    "Shiller",
@@ -27,29 +200,60 @@
    "regression"
   ],
   "data": "real",
-  "order": 2,
-  "oneliner": "The market looks expensive. I asked 150 years of data whether that has ever mattered.",
+  "order": 7,
+  "oneliner": "CAPE says the market is expensive. I asked 150 years of data whether that has ever predicted weak returns.",
+  "keywords": [
+   "CAPE",
+   "Shiller",
+   "PE10",
+   "cyclically adjusted P/E",
+   "valuation",
+   "bubble",
+   "aktiemarked",
+   "for dyrt",
+   "boble",
+   "afkast",
+   "S&P 500",
+   "out-of-sample",
+   "regression",
+   "fremtidigt afkast"
+  ],
   "thumb": "assets/thumbs/cape-valuation.webp"
  },
  {
   "slug": "stocks-vs-bonds",
-  "title": "Stocks vs bonds through 150 years",
+  "title": "What mix of stocks and bonds gave the best ride since 1871?",
   "category": "Finance",
-  "tagline": "Since 1871 stocks returned about 7.1% a year after inflation vs about 2.3% for a synthetic 10y bond; a 30-50% stock mix had the best risk-adjusted return and the shallowest drawdowns.",
+  "tagline": "Since 1871 stocks returned about 7.1% a year after inflation vs about 2.3% for a synthetic 10y bond; a 30-50% stock mix had the best return per unit of risk and the shallowest drawdowns.",
   "tags": [
    "asset allocation",
    "bonds",
-   "Sharpe",
+   "return/risk ratio",
    "rebalancing"
   ],
   "data": "real",
-  "order": 3,
+  "order": 8,
   "oneliner": "Stocks, bonds, or 60/40? I rebalanced every month since 1871 to find out.",
+  "keywords": [
+   "60/40",
+   "stocks vs bonds",
+   "asset allocation",
+   "rebalancing",
+   "Sharpe",
+   "aktier",
+   "obligationer",
+   "aktier og obligationer",
+   "portefølje",
+   "drawdown",
+   "Danish bonds",
+   "realafkast",
+   "pension"
+  ],
   "thumb": "assets/thumbs/stocks-vs-bonds.webp"
  },
  {
   "slug": "fire-monte-carlo",
-  "title": "Will your money last? A retirement Monte Carlo",
+  "title": "How much can you spend each year without running out of money?",
   "category": "Finance",
   "tagline": "Historical bootstrap vs normal returns and the 4% rule on 150 years of US data, plus a Danish-investor mode: DKK returns (StatBank USD/DKK and CPI) and aktieindkomst vs lagerbeskatning.",
   "tags": [
@@ -63,13 +267,27 @@
    "Statistics Denmark"
   ],
   "data": "mixed",
-  "order": 4,
-  "oneliner": "Will your money outlive you? 8,000 simulated retirements, now with Danish taxes.",
+  "order": 9,
+  "oneliner": "How much can you spend each year without running out of money? 8,000 simulated retirements, now with Danish taxes.",
+  "keywords": [
+   "4 % rule",
+   "safe withdrawal rate",
+   "pension",
+   "pensionsopsparing",
+   "tidlig pension",
+   "FIRE",
+   "Monte Carlo",
+   "retirement",
+   "sequence risk",
+   "aktieindkomst",
+   "lagerbeskatning",
+   "aktiesparekonto"
+  ],
   "thumb": "assets/thumbs/fire-monte-carlo.webp"
  },
  {
   "slug": "danish-mortgage",
-  "title": "Fixed or adjustable? Danish mortgage simulator",
+  "title": "Would an F-kort have beaten a fixed-rate loan, and when did it not?",
   "category": "Finance",
   "tagline": "Real StatBank backtest of F-kort vs 30-year fixed since 2003 (incl. the 2022 shock), Vasicek calibrated to real rates, plus a simulator for your own assumptions.",
   "tags": [
@@ -82,96 +300,27 @@
    "Statistics Denmark"
   ],
   "data": "mixed",
-  "order": 5,
-  "oneliner": "Fixed or F-kort? I replayed every Danish mortgage since 2003, including 2022.",
+  "order": 10,
+  "oneliner": "Would an F-kort have beaten a fixed-rate loan? I replayed every Danish mortgage since 2003, including 2022.",
+  "keywords": [
+   "F-kort",
+   "fixed rate",
+   "fastforrentet lån",
+   "realkredit",
+   "boliglån",
+   "rentechok 2022",
+   "kursgevinst",
+   "afdragsfrihed",
+   "Vasicek",
+   "annuitetslån",
+   "variabel rente",
+   "Statistics Denmark"
+  ],
   "thumb": "assets/thumbs/danish-mortgage.webp"
  },
  {
-  "slug": "risalamande-almond",
-  "title": "Risalamande: Hunt the Almond",
-  "category": "Danish Christmas",
-  "tagline": "Where in the queue, how big a spoon, which scooping strategy: who really wins the mandelgave?",
-  "tags": [
-   "probability",
-   "Monte Carlo",
-   "game theory",
-   "Danish Christmas"
-  ],
-  "data": "mixed",
-  "order": 6,
-  "oneliner": "There is one almond in the risalamande. I simulated who gets it, and how to cheat.",
-  "thumb": "assets/thumbs/risalamande-almond.webp"
- },
- {
-  "slug": "pakkeleg-simulator",
-  "title": "Pakkeleg Simulator",
-  "category": "Danish Christmas",
-  "tagline": "How long does the Danish gift dice game last, and who ends up empty-handed?",
-  "tags": [
-   "Monte Carlo",
-   "Markov chain",
-   "inequality",
-   "Danish Christmas"
-  ],
-  "data": "simulated",
-  "order": 7,
-  "oneliner": "Pakkeleg, but every player is a robot with a stealing strategy.",
-  "thumb": "assets/thumbs/pakkeleg-simulator.webp"
- },
- {
-  "slug": "white-christmas-odds",
-  "title": "Will it be a white Christmas in Denmark?",
-  "category": "Danish Christmas",
-  "tagline": "Real DMI snow observations since 1971: station coverage on 24 Dec, Bayesian odds, waiting times and a station map, checked against the official list. Includes a walk-forward Brier/log-loss backtest of the Beta-Binomial model.",
-  "tags": [
-   "DMI open data",
-   "Bayesian",
-   "Beta-Binomial",
-   "logistic",
-   "climate",
-   "map"
-  ],
-  "data": "real",
-  "order": 8,
-  "oneliner": "Will it snow on the 24th? DMI's weather stations since 1971 say probably not.",
-  "thumb": "assets/thumbs/white-christmas-odds.webp"
- },
- {
-  "slug": "julefrokost-optimizer",
-  "title": "Julefrokost Plate Optimizer",
-  "category": "Danish Christmas",
-  "tagline": "An integer program that builds your Danish Christmas lunch plate within calorie and kroner budgets.",
-  "tags": [
-   "optimization",
-   "MILP",
-   "knapsack",
-   "nutrition",
-   "Danish Christmas"
-  ],
-  "data": "mixed",
-  "order": 9,
-  "oneliner": "I gave a linear program a calorie budget and the whole julefrokost buffet.",
-  "thumb": "assets/thumbs/julefrokost-optimizer.webp"
- },
- {
-  "slug": "julekalender-history",
-  "title": "Danish TV julekalendere through the decades",
-  "category": "Danish Christmas",
-  "tagline": "35 hand-curated DR and TV 2 Christmas calendars, 1963-2025: which themes rise and fall, and which travel together.",
-  "tags": [
-   "curated",
-   "TF-IDF",
-   "co-occurrence",
-   "TV history"
-  ],
-  "data": "curated",
-  "order": 10,
-  "oneliner": "Every DR and TV 2 julekalender, tagged. Where did all the comedies go?",
-  "thumb": "assets/thumbs/julekalender-history.webp"
- },
- {
   "slug": "candy-power-ranking",
-  "title": "Design your own candy",
+  "title": "What makes a Halloween candy win, and can you design a better one?",
   "category": "Free choice",
   "tagline": "Which ingredients win a head-to-head candy duel? OLS, random forest and a live candy designer on 85 candies.",
   "tags": [
@@ -184,12 +333,26 @@
   ],
   "data": "real",
   "order": 11,
-  "oneliner": "Invent a candy, and a regression tells you whether it beats a Snickers.",
+  "oneliner": "What makes a candy win a head-to-head duel, and can a regression design one that beats a Snickers?",
+  "keywords": [
+   "candy",
+   "slik",
+   "halloween",
+   "chokolade",
+   "chocolate",
+   "regression",
+   "random forest",
+   "fivethirtyeight",
+   "snickers",
+   "design",
+   "win percent",
+   "OLS"
+  ],
   "thumb": "assets/thumbs/candy-power-ranking.webp"
  },
  {
   "slug": "spotify-genre",
-  "title": "Build a song, guess the genre",
+  "title": "Can a model tell a song's genre from 11 audio numbers?",
   "category": "Free choice",
   "tagline": "Logistic regression vs gradient boosting on 28k Spotify tracks: slide audio features and watch the genre probabilities move.",
   "tags": [
@@ -201,12 +364,26 @@
   ],
   "data": "real",
   "order": 12,
-  "oneliner": "Move the sliders to make a song, and a model guesses its genre.",
+  "oneliner": "Build a song with sliders and a model guesses its genre, and how sure it is.",
+  "keywords": [
+   "spotify",
+   "genre",
+   "musik",
+   "sang",
+   "klassifikation",
+   "logistic regression",
+   "gradient boosting",
+   "audio features",
+   "danceability",
+   "playlist",
+   "edm",
+   "rap"
+  ],
   "thumb": "assets/thumbs/spotify-genre.webp"
  },
  {
   "slug": "boardgame-recommender",
-  "title": "Board game recommender",
+  "title": "Tell me two games you love: what should you play next?",
   "category": "Free choice",
   "tagline": "Content-based recommendations over 4,600 BoardGameGeek games, plus what actually drives a game's rating.",
   "tags": [
@@ -219,14 +396,28 @@
   ],
   "data": "real",
   "order": 13,
-  "oneliner": "Pick two board games you love and get a third from 4,600 candidates.",
+  "oneliner": "Pick two board games you love and get a well-rated third from 4,600 candidates.",
+  "keywords": [
+   "catan",
+   "pandemic",
+   "brætspil",
+   "brettspill",
+   "board game",
+   "anbefaling",
+   "boardgamegeek",
+   "bgg",
+   "recommender",
+   "similarity",
+   "bayesian rating",
+   "terraforming mars"
+  ],
   "thumb": "assets/thumbs/boardgame-recommender.webp"
  },
  {
   "slug": "global-temperature",
-  "title": "Global temperature: trend, breakpoint & forecast",
+  "title": "When did warming take off, and when do we cross 1.5 °C?",
   "category": "Free choice",
-  "tagline": "STL decomposition, piecewise trend and ARIMA forecast of NASA GISTEMP and NOAA GCAG anomalies, with warming stripes.",
+  "tagline": "NASA GISTEMP and NOAA GCAG anomalies: warming stripes with the trend break marked, STL decomposition, piecewise and ARIMA forecasts of the 1.5 °C crossing, and Denmark vs the globe.",
   "tags": [
    "climate",
    "time series",
@@ -236,12 +427,27 @@
   ],
   "data": "real",
   "order": 14,
-  "oneliner": "The planet is warming. Denmark is warming faster.",
+  "oneliner": "Global warming took off around 1975. When do the models say we cross 1.5 °C?",
+  "keywords": [
+   "global warming",
+   "klima",
+   "klimaændringer",
+   "temperatur",
+   "1.5 degrees",
+   "Paris Agreement",
+   "warming stripes",
+   "breakpoint",
+   "ARIMA",
+   "STL",
+   "GISTEMP",
+   "Danmark",
+   "opvarmning"
+  ],
   "thumb": "assets/thumbs/global-temperature.webp"
  },
  {
   "slug": "kyudo-simulator",
-  "title": "Kyudo simulator: bias or spread?",
+  "title": "When an archer misses, is it because they aim wrong or because they're inconsistent?",
   "category": "Free choice",
   "tagline": "A 2D Gaussian model of Japanese archery: analytic hit probability (Rice distribution), fatigue, hayake, and which fix matters more.",
   "tags": [
@@ -253,7 +459,19 @@
   ],
   "data": "simulated",
   "order": 15,
-  "oneliner": "Click where your arrows landed. I'll tell you whether to fix your aim or your consistency.",
+  "oneliner": "Two archers, one target: the tight-but-off-centre one or the centred-but-shaky one: who hits more?",
+  "keywords": [
+   "kyudo",
+   "archery",
+   "bueskydning",
+   "bias vs variance",
+   "Rice distribution",
+   "Gaussian",
+   "hit probability",
+   "simulation",
+   "tekichu",
+   "japansk bueskydning"
+  ],
   "thumb": "assets/thumbs/kyudo-simulator.webp"
  }
 ]

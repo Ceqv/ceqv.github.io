@@ -25,7 +25,7 @@ R = [
  (1989, "Nissebanden i Grønland", "DR", [N, F], "fantasy", "The nisser gang continues, this time on an adventure in Greenland."),
  (1990, "Trolderik og Nisserne", "TV 2", [N, M], "fantasy", "Children's calendar with the troll Trolderik and the nisser."),
  (1991, "The Julekalender", "TV 2", [C], "contemporary", "Adult comedy calendar that became a cult classic, still rerun every year on TV 2 Charlie."),
- (1993, "Andersens Julehemmelighed", "TV 2", [H], "historical", "Adult calendar about a secret linked to the author Hans Christian Andersen."),
+ (1993, "Andersens Julehemmelighed", "TV 2", [C], "contemporary", "Adult comedy in which a lazy Santa must win over the anti-Christmas Andersen family to keep his job (corrected in v3 from thelocal.dk; was tagged historical)."),
  (1994, "Alletiders Jul", "TV 2", [M, F], "fantasy", "First in the Alletiders series, a family fantasy Christmas calendar."),
  (1995, "Alletiders Nisse", "TV 2", [N, M, F], "fantasy", "Alletiders series entry centred on a nisse."),
  (1996, "Krummernes Jul", "TV 2", [F, C], "contemporary", "Family comedy calendar with the Krumme family."),
@@ -94,6 +94,21 @@ R += [
  (2015, "Juleønsket", "TV 2", [M, F], "fantasy", "Family fantasy calendar about a Christmas wish."),
  (2017, "Snefald", "DR", [M, F], "fantasy", "Fantasy family calendar about snowfall and winter magic."),
  (2018, "Theo & den magiske talisman", "DR", [M, F], "fantasy", "Children's adventure with a boy, Theo, and a magical talisman."),
+]
+# --- v3: original premieres added for 2011-2026 (title/year/channel from lex.dk's year-by-year list, where "(R)" = rerun is excluded; Kometernes Jul
+# and Julehjertets Hemmelighed plots from thetvdb.com; 2026 entries from thelocal.dk). DR Ramasjang counts as DR. Features/tags stay cautious.
+R += [
+ (2011, "Hotel Krølle på halen", "DR", [F], "n/a", "DR Ramasjang children's calendar; I know little more than the title."),
+ (2017, "Ramajetternes Jul", "DR", [F], "n/a", "DR Ramasjang calendar: the Ramajetterne await a package from Santa Claus at Ramasjang Airport."),
+ (2018, "Selmas Saga", "DR", [F], "n/a", "DR Ramasjang children's calendar; I know little more than the title."),
+ (2019, "Storm på Stillevænget", "DR", [F], "n/a", "DR Ramasjang children's calendar; I know little more than the title."),
+ (2020, "Julefeber", "DR", [F], "n/a", "DR1 calendar; I know little more than the title."),
+ (2021, "Kometernes Jul", "TV 2", [F], "n/a", "Four friends at an astrophysics camp; two are teleported to Planet 9 and the others try to bring them home (adventure/sci-fi for children and families)."),
+ (2022, "Julehjertets Hemmelighed", "DR", [M, F], "fantasy", "A girl and her elf friend try to make a magical Christmas heart so they can keep seeing each other."),
+ (2023, "En hæderlig jul", "DR", [F], "n/a", "DR Ramasjang children's calendar; I know little more than the title."),
+ (2025, "Troldetider", "DR", [F], "n/a", "DR Ramasjang children's calendar; I know little more than the title."),
+ (2026, "Den Store Julefortælling", "DR", [N, M, F], "contemporary", "Family fantasy about siblings who bring a nisse named Rolfe to life in a small town."),
+ (2026, "I Nissernes Tjeneste", "TV 2", [N, F], "contemporary", "Family adventure: a normal-looking family is really nisser working undercover and the kids must rescue their kidnapped parents."),
 ]
 df = pd.DataFrame(R, columns=["year", "title", "channel", "tags", "setting", "desc"])
 df = df.sort_values(["year", "title"]).reset_index(drop=True)
@@ -171,7 +186,7 @@ comedy_test = dict(hand=comedy_hand, kw=comedy_kw, kappa_comedy=agree[C]["kappa"
 comedy_test.update({k: comedy_hand[k] for k in ("pre_n", "pre_comedy", "post_n", "post_comedy", "fisher_p")})
 print(json.dumps(comedy_test, indent=1))
 # Comedy share by era, both taggers (for the chart)
-eras = [(1960, 1979), (1980, 1989), (1990, 1999), (2000, 2007), (2008, 2025)]
+eras = [(1960, 1979), (1980, 1989), (1990, 1999), (2000, 2007), (2008, 2026)]
 era_rows = []
 for lo_, hi_ in eras:
     m = (yrs >= lo_) & (yrs <= hi_); era_rows.append(dict(label=f"{lo_}-{str(hi_)[2:]}", n=int(m.sum()), hand=int(has("tags", C)[m].sum()), kw=int(has("tags_kw", C)[m].sum())))
@@ -179,7 +194,9 @@ print(era_rows)
 print(by_dec); print(co)
 print(ex.tags.value_counts(), (df.channel.value_counts()))
 
-out = dict(themes=THEMES, calendars=[dict(year=int(r.year), title=r.title, channel=r.channel, tags=r.tags, tags_kw=r.tags_kw, setting=r.setting, desc=r.desc, cluster=int(r.cluster)) for r in df.itertuples()],
+from features import FEATURES
+missing = [t for t in df.title if t not in FEATURES]; assert not missing, missing
+out = dict(themes=THEMES, calendars=[dict(**FEATURES[r.title], year=int(r.year), title=r.title, channel=r.channel, tags=r.tags, tags_kw=r.tags_kw, setting=r.setting, desc=r.desc, cluster=int(r.cluster)) for r in df.itertuples()],
            clusters=[dict(id=i, top_terms=cl_terms[i]) for i in range(4)], by_decade=by_dec.reset_index().to_dict("list"),
            cooccurrence=co.values.tolist(), jaccard=np.where(np.isnan(jac), None, np.round(jac, 4)).tolist(), lift=np.where(np.isnan(lift), None, np.round(lift, 3)).tolist(), comedy_test=comedy_test, agreement=agree, comedy_eras=era_rows, source="lex.dk/tv-julekalender + skjalden.com channel lists")
 OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))

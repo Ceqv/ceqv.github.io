@@ -1,6 +1,6 @@
 {
   "slug": "julefrokost-optimizer",
-  "title": "Julefrokost Plate Optimizer",
+  "title": "What should you put on your plate to get the most julefrokost for your calories?",
   "category": "Danish Christmas",
   "tagline": "An integer program that builds your Danish Christmas lunch plate within calorie and kroner budgets.",
   "tags": [
@@ -10,7 +10,22 @@
     "nutrition",
     "Danish Christmas"
   ],
+  "keywords": [
+    "julefrokost",
+    "julebuffet",
+    "frokost",
+    "flæskesteg",
+    "sild",
+    "risalamande",
+    "kalorier",
+    "optimization",
+    "integer programming",
+    "knapsack",
+    "MILP",
+    "Christmas lunch",
+    "calories"
+  ],
   "data": "mixed",
-  "order": 9,
-  "oneliner": "I gave a linear program a calorie budget and the whole julefrokost buffet."
+  "order": 4,
+  "oneliner": "I gave a linear program a calorie budget and the whole julefrokost buffet: calories run out long before money."
 }

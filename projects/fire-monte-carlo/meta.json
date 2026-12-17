@@ -1,6 +1,6 @@
 {
   "slug": "fire-monte-carlo",
-  "title": "Will your money last? A retirement Monte Carlo",
+  "title": "How much can you spend each year without running out of money?",
   "category": "Finance",
   "tagline": "Historical bootstrap vs normal returns and the 4% rule on 150 years of US data, plus a Danish-investor mode: DKK returns (StatBank USD/DKK and CPI) and aktieindkomst vs lagerbeskatning.",
   "tags": [
@@ -14,6 +14,20 @@
     "Statistics Denmark"
   ],
   "data": "mixed",
-  "order": 4,
-  "oneliner": "Will your money outlive you? 8,000 simulated retirements, now with Danish taxes."
+  "order": 9,
+  "oneliner": "How much can you spend each year without running out of money? 8,000 simulated retirements, now with Danish taxes.",
+  "keywords": [
+    "4 % rule",
+    "safe withdrawal rate",
+    "pension",
+    "pensionsopsparing",
+    "tidlig pension",
+    "FIRE",
+    "Monte Carlo",
+    "retirement",
+    "sequence risk",
+    "aktieindkomst",
+    "lagerbeskatning",
+    "aktiesparekonto"
+  ]
 }

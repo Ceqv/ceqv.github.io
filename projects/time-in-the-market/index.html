@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Time in the market vs timing the market · Infinite Data Science</title>
+  <title>How long do you have to hold US stocks before losing money becomes unlikely? · Infinite Data Science</title>
   <link rel="stylesheet" href="../../assets/theme.css">
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
@@ -14,21 +14,25 @@
     .seg button[aria-pressed=true] { background: var(--accent); color: #fff; }
     .toy-grid { display: grid; grid-template-columns: minmax(0,1fr) 250px; gap: 22px; align-items: start; }
     .toy-side { display: grid; gap: 12px; }
-    .toy .kpi .value { font-size: 2rem; }
-    .toy .kpi.hero-kpi .value { font-size: 3rem; }
+    .toy .kpi .value, #miss .kpi .value { font-size: 2rem; overflow-wrap: anywhere; }
+    .toy .kpi.hero-kpi .value, #miss .kpi.hero-kpi .value { font-size: 3rem; }
+    .verdict { margin: 14px 0 0; padding: 10px 16px; border-left: 3px solid var(--cat); background: var(--surface-2, var(--surface-1)); border-radius: 0 var(--radius) var(--radius) 0; font-size: .98rem; }
+    #miss { margin-top: 22px; }
+    #miss .toy-grid { margin-top: 6px; }
+    .empty-note { color: var(--text-secondary); padding: 40px 10px; text-align: center; font-size: .95rem; }
     .insights .insight { margin: 10px 0; }
-    #panic .ico { display: inline-block; }
-    #panic.go .ico { animation: thunk .5s ease infinite; }
+    #panic .ico, #sweep .ico { display: inline-block; }
+    #panic.go .ico, #sweep.go .ico { animation: thunk .5s ease infinite; }
     @keyframes thunk { 0%,100% { transform: scale(1); } 50% { transform: scale(1.35) rotate(-8deg); } }
-    @media (prefers-reduced-motion: reduce) { #panic.go .ico { animation: none; } }
-    @media (max-width: 860px) { .toy-grid { grid-template-columns: 1fr; } .toy-side { grid-template-columns: repeat(2, minmax(0,1fr)); } .toy .chart { height: 340px; } .toy { padding: 22px 16px; } }
+    @media (prefers-reduced-motion: reduce) { #panic.go .ico, #sweep.go .ico { animation: none; } }
+    @media (max-width: 860px) { .toy-grid { grid-template-columns: 1fr; } .toy-side { grid-template-columns: repeat(2, minmax(0,1fr)); } .toy .chart, #miss .chart { height: 340px; } .toy { padding: 22px 16px; } }
     .loading { color: var(--text-secondary); padding: 20px; }
   </style>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="../../">Infinite Data Science</a>
-    <span class="crumb">/ Finance / Time in the market vs timing the market</span>
+    <span class="crumb">/ Finance / How long to hold stocks?</span>
     <span class="spacer"></span>
     <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/time-in-the-market">Code</a>
     <button id="theme-toggle" title="Toggle dark mode">◐</button>
@@ -36,19 +40,83 @@
   <main class="page">
     <section class="hero">
       <div class="kicker">Finance · <span class="badge real">Real data</span></div>
-      <h1>Can you <em>time</em> the market?</h1>
-      <p class="lede" id="lede">I checked every start date since 1871: missing just the 20 best months (about 1% of all months) cuts the real return from 7.1% to <strong>5.3% a year</strong>. Hold long enough and losses nearly vanish, from about 3 in 10 one-year windows to virtually none at twenty years.</p>
+      <h1>How long do you have to <em>hold</em> US stocks before losing money becomes unlikely?</h1>
+      <p class="question">Because "stay invested" is advice without a number. Anyone choosing between stocks and a savings account needs a horizon, not a slogan.</p>
+      <p class="lede" id="lede">Hold US stocks for <span id="lede-h">10</span> years and, since 1871, you lost money after inflation in <strong id="lede-n">11.0%</strong> of start months. Drag the horizon below: it is about 3 in 10 at one year and practically never at twenty. This is the history of one very successful market, not a promise.</p>
     </section>
 
     <section class="toy" id="toy">
-      <h2 id="t-miss">Missing the best months</h2>
-      <div class="sub muted small" id="s-miss">Growth of 1 in the selected window and terms.</div>
+      <h2 id="t-prob">The longer you stay, the rarer a loss</h2>
+      <div class="sub muted small" id="s-prob">Share of rolling windows with a negative annualized return, by holding period. The marker follows your horizon.</div>
       <div class="controls">
-        <div class="control"><label for="missn">Months missed (N)</label><input type="range" id="missn" min="0" max="60" value="20"><span class="val" id="missn-val"></span></div>
+        <div class="control"><label for="hold">Holding period</label><input type="range" id="hold" min="1" max="30" value="10"><span class="val" id="hold-val"></span></div>
         <div class="control"><label>Terms</label>
           <div class="seg" role="group" aria-label="Nominal or real">
             <button id="m-real" aria-pressed="true">Real (CPI-adjusted)</button><button id="m-nom" aria-pressed="false">Nominal</button>
           </div></div>
+        <div class="control"><label>&nbsp;</label><button id="sweep" class="primary" type="button"><span class="ico" id="sweep-ico">&#9654;</span> <span id="sweep-txt">Stretch the horizon</span></button></div>
+      </div>
+      <div class="toy-grid">
+        <div>
+          <div id="c-prob" class="chart"></div>
+          <details class="table-view"><summary>Show data table</summary><div id="table-prob"></div></details>
+        </div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label">Chance you lose money</div><div class="value" id="kpi-loss">–</div><div class="note" id="n-loss"></div></div>
+          <div class="kpi"><div class="label">Typical window</div><div class="value" id="kpi-med">–</div><div class="note" id="n-med"></div></div>
+          <div class="kpi"><div class="label">Worst window</div><div class="value" id="kpi-worstw">–</div><div class="note" id="n-worstw"></div></div>
+          <div class="kpi"><div class="label">Best window</div><div class="value" id="kpi-bestw">–</div><div class="note" id="n-bestw"></div></div>
+        </div>
+      </div>
+      <p class="verdict" id="verdict"></p>
+      <details class="more-knobs" style="margin-top:14px"><summary>More knobs</summary>
+        <div class="controls">
+          <div class="control"><label for="start">Start year</label><input type="range" id="start" min="1871" max="2025" value="1871"><span class="val" id="start-val"></span></div>
+          <div class="control"><label for="end">End year</label><input type="range" id="end" min="1872" max="2026" value="2026"><span class="val" id="end-val"></span></div>
+        </div>
+      </details>
+    </section>
+
+    <div class="section-label">What the data says</div>
+    <div class="grid cols-3">
+      <div class="kpi"><div class="label">CAGR</div><div class="value" id="kpi-cagr">–</div><div class="note" id="n-cagr"></div></div>
+      <div class="kpi"><div class="label">Total multiple</div><div class="value" id="kpi-mult">–</div><div class="note" id="n-mult"></div></div>
+      <div class="kpi"><div class="label">Worst drawdown</div><div class="value" id="kpi-dd">–</div><div class="note" id="n-dd"></div></div>
+    </div>
+
+    <div class="grid cols-2" style="margin-top:22px">
+      <div class="card">
+        <h2 id="t3">Distribution of N-year returns</h2>
+        <div class="sub" id="s3">Annualized return of every start month in the window.</div>
+        <div id="c-hist" class="chart"></div>
+      </div>
+      <div class="card">
+        <h2 id="t1">Growth of $1</h2>
+        <div class="sub" id="s1">Log scale, total return with dividends reinvested. Shaded bands: drawdowns of 20% or more, from peak to recovery.</div>
+        <div id="c-growth" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
+      </div>
+      <div class="card span-2">
+        <h2>Underwater: the price of staying in is long stretches below the old peak</h2>
+        <div class="sub">Percent below the previous all-time high of the selected window.</div>
+        <div id="c-uw" class="chart short"></div>
+      </div>
+    </div>
+
+    <section class="answer" style="margin-top:22px" id="answer">
+      <div class="q">So, how long is long enough?</div>
+      <h2 id="a-h">Roughly <em>–</em> before a loss becomes unlikely</h2>
+      <p id="a-p1"></p>
+      <p id="a-p2"></p>
+      <p><strong>What would change this answer:</strong> a different country or century (this is the US, one of the best-performing markets, so survivorship flatters it), and a short sample: windows overlap, so 155 years hold only about 15 independent decades.</p>
+    </section>
+
+    <div class="section-label">Going deeper</div>
+    <section class="card" id="miss">
+      <h2 id="t-miss">What if you panic-sell?</h2>
+      <div class="sub" id="s-miss">Growth of 1 in the selected window and terms.</div>
+      <div class="controls">
+        <div class="control"><label for="missn">Months missed (N)</label><input type="range" id="missn" min="0" max="60" value="20"><span class="val" id="missn-val"></span></div>
         <div class="control"><label>&nbsp;</label><button id="panic" class="primary" type="button"><span class="ico" id="panic-ico">&#9654;</span> <span id="panic-txt">Panic-sell the best months</span></button></div>
       </div>
       <div class="toy-grid">
@@ -64,53 +132,13 @@
         </div>
       </div>
       <div class="insight" id="miss-insight" style="margin-top:14px"></div>
-      <details class="more-knobs" style="margin-top:14px"><summary>More knobs</summary>
-        <div class="controls">
-          <div class="control"><label for="start">Start year</label><input type="range" id="start" min="1871" max="2025" value="1871"><span class="val" id="start-val"></span></div>
-          <div class="control"><label for="end">End year</label><input type="range" id="end" min="1872" max="2026" value="2026"><span class="val" id="end-val"></span></div>
-          <div class="control"><label for="hold">Holding period (years)</label><input type="range" id="hold" min="1" max="30" value="10"><span class="val" id="hold-val"></span></div>
-        </div>
-      </details>
     </section>
 
-    <div class="section-label">What the data says</div>
-    <div class="grid cols-4">
-      <div class="kpi"><div class="label">CAGR</div><div class="value" id="kpi-cagr">–</div><div class="note" id="n-cagr"></div></div>
-      <div class="kpi"><div class="label">Total multiple</div><div class="value" id="kpi-mult">–</div><div class="note" id="n-mult"></div></div>
-      <div class="kpi"><div class="label">Worst drawdown</div><div class="value" id="kpi-dd">–</div><div class="note" id="n-dd"></div></div>
-      <div class="kpi"><div class="label">Windows with a loss</div><div class="value" id="kpi-loss">–</div><div class="note" id="n-loss"></div></div>
-    </div>
-
-    <div class="grid cols-2" style="margin-top:22px">
-      <div class="card span-2">
-        <h2 id="t1">Growth of $1</h2>
-        <div class="sub" id="s1">Log scale, total return with dividends reinvested. Shaded bands: drawdowns of 20% or more, from peak to recovery.</div>
-        <div id="c-growth" class="chart tall"></div>
-        <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
-      </div>
-      <div class="card span-2">
-        <h2>Underwater: how deep and how long the market stayed below its peak</h2>
-        <div class="sub">Percent below the previous all-time high of the selected window.</div>
-        <div id="c-uw" class="chart short"></div>
-      </div>
-      <div class="card">
-        <h2 id="t3">Distribution of N-year returns</h2>
-        <div class="sub" id="s3">Annualized return of every start month in the window.</div>
-        <div id="c-hist" class="chart"></div>
-      </div>
-      <div class="card">
-        <h2>The longer you stay, the rarer a loss</h2>
-        <div class="sub">Share of rolling windows with a negative annualized return, by holding period, in the selected date range.</div>
-        <div id="c-prob" class="chart"></div>
-      </div>
-    </div>
-
-    <div class="section-label">Going deeper</div>
-    <div class="insights">
+    <div class="insights" style="margin-top:22px">
       <div class="insight"><strong>Insight 1.</strong> The probability of loss collapses with horizon: in the full sample, real losses hit about 30% of 1-year windows, 19% of 5-year windows, 11% of 10-year windows and 0.1% of 20-year windows.</div>
       <div class="insight"><strong>Insight 2.</strong> The pain is real, but it is temporary: the 1929 crash cost 77% in real terms and took 7 years to recover; the 1973 bear market needed 12 years to recover, the 2000 bust about 12.8 years.</div>
-      <div class="insight"><strong>Insight 3.</strong> Switch to nominal: inflation hides many real losses, so nominal loss probabilities look lower. The last chart always shows real and nominal side by side (the orange dot follows your holding period and toggle); the toggle also changes the KPIs, histogram and growth chart.</div>
-      <div class="insight"><strong>Insight 4.</strong> Timing is a bet on a handful of days that cluster together: skipping the 20 best months out of about 1,850 (the 1% best) cuts the real full-sample CAGR from 7.1% to about 5.3%, while skipping the 20 worst lifts it to 9.3%. Missing both ends gives back roughly the buy-and-hold answer (7.5%), so the cost of mistiming comes from being wrong about <em>which</em> months, not from the average month.</div>
+      <div class="insight"><strong>Insight 3.</strong> Switch to nominal: inflation hides many real losses, so nominal loss probabilities look lower. The chart always shows real and nominal side by side; the toggle also changes the KPIs, histogram and growth chart.</div>
+      <div class="insight"><strong>Insight 4.</strong> Timing is a bet on a handful of months that cluster together: skipping the 20 best months out of about 1,850 (the 1% best) cuts the real full-sample CAGR from 7.1% to about 5.3%, while skipping the 20 worst lifts it to 9.3%. Missing both ends gives back roughly the buy-and-hold answer (7.5%).</div>
     </div>
 
     <div class="card" style="margin-top:22px">
@@ -125,12 +153,7 @@
       <p><strong>Data:</strong> Robert Shiller's monthly S&amp;P 500 data (price, dividend, CPI, since 1871) via the <a href="https://github.com/datasets/s-and-p-500">datasets/s-and-p-500</a> repository. Real data, downloaded by <code>analysis/build.py</code>.</p>
       <p><strong>Total return:</strong> monthly return = (price<sub>t</sub> + dividend<sub>t</sub>/12) / price<sub>t-1</sub>, chained into an index (dividends reinvested, no taxes or fees). The real index divides by CPI. The most recent months lack a dividend estimate; the latest known dividend is carried forward.</p>
       <p><strong>N-year windows:</strong> for every start month s in the selected range with s + 12N inside it, the annualized return is (I<sub>s+12N</sub> / I<sub>s</sub>)<sup>1/N</sup> - 1. Windows overlap heavily, so they are not independent: 150 years contain only about 15 non-overlapping decades. Drawdown = index / running peak - 1 within the selected window.</p>
-      <p><strong>Miss the best/worst months:</strong> within the selected window and terms, rank the monthly returns; "missing" a month means that month earns 0% (cash at zero return in the chosen terms, which flatters the missed-months lines slightly in nominal terms and ignores real cash returns). Lines compound the remaining months; "CAGR lost" = buy-and-hold CAGR minus the CAGR with the N best months removed. Months are ranked with hindsight, which is exactly why this is an upper bound on the damage of mistiming: nobody knows the best months in advance, and in practice the best months tend to cluster inside the worst episodes.</p>
-      <p><strong>Caveats:</strong> monthly averaged prices smooth out intra-month extremes, so true crash depths were somewhat worse. Survivorship: this is the history of the US, one of the most successful markets of the century. Past windows do not guarantee future ones. Not investment advice.</p>
-    </section>
-    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
-  </main>
-  <script>
+      <p><strong>Miss the best/worst months:</strong> within the selected window and terms, rank the monthly returns; "missing" a month means that month earns 0% (cash at zero return in the chosen terms, which flatters the missed-months lines slightly in nominal terms and ignores real cash returns). Lines compound the remaining months; "CAGR lost" = buy-and-hold CAGR minus the CAGR with the N best months removed. Months are ranked with hindsight, which is exactly why this is an upper bound on the damage of mistiming: nobody knows th  <script>
   (async function () {
     const [S, R] = await Promise.all([DS.loadJSON("data/series.json"), DS.loadJSON("data/reference.json")]);
     const n = S.tr.length, y0 = +S.start.slice(0, 4);
@@ -186,8 +209,20 @@
       DS.countUp($("kpi-mult"), g[g.length - 1], (v) => v >= 100 ? DS.fmt.num(v, 0) + "x" : v.toFixed(1) + "x");
       $("n-mult").textContent = `$1 becomes $${DS.fmt.num(g[g.length - 1], g[g.length - 1] > 100 ? 0 : 1)}`;
       DS.countUp($("kpi-dd"), worst, (v) => pc(v, 0)); $("n-dd").textContent = "trough " + label(s + worstAt);
-      if (wr.length) DS.countUp($("kpi-loss"), losses / wr.length, pc); else { $("kpi-loss").dataset.v = 0; $("kpi-loss").textContent = "n/a"; }
-      $("n-loss").textContent = wr.length ? `of ${DS.fmt.num(wr.length)} ${N}-year windows` : `window shorter than ${N} years`;
+      const wv = wr.map((w) => w[1]);
+      if (wr.length) {
+        DS.countUp($("kpi-loss"), losses / wr.length, pc);
+        DS.countUp($("kpi-med"), quant(wv, 0.5), pc); DS.countUp($("kpi-worstw"), Math.min(...wv), pc); DS.countUp($("kpi-bestw"), Math.max(...wv), pc);
+        $("n-loss").textContent = `${DS.fmt.num(losses)} of ${DS.fmt.num(wr.length)} ${N}-year windows`;
+        $("n-med").textContent = `a year, ${term}`; $("n-worstw").textContent = `a year, starting ${label(wr[wv.indexOf(Math.min(...wv))][0])}`; $("n-bestw").textContent = `a year, starting ${label(wr[wv.indexOf(Math.max(...wv))][0])}`;
+        $("verdict").textContent = losses === 0 ? `Over ${N} year${N === 1 ? "" : "s"}, none of ${DS.fmt.num(wr.length)} windows lost money in ${term} terms between ${sy} and ${ey}; the worst still returned ${pc(Math.min(...wv))} a year.`
+          : `Over ${N} year${N === 1 ? "" : "s"}, ${pc(losses / wr.length)} of windows lost money in ${term} terms between ${sy} and ${ey}; the typical window returned ${pc(quant(wv, 0.5))} a year, the worst ${pc(Math.min(...wv))}.`;
+      } else {
+        ["kpi-loss", "kpi-med", "kpi-worstw", "kpi-bestw"].forEach((k) => { $(k).dataset.v = 0; $(k).textContent = "n/a"; });
+        ["n-med", "n-worstw", "n-bestw"].forEach((k) => ($(k).textContent = ""));
+        $("n-loss").textContent = `window shorter than ${N} years`;
+        $("verdict").textContent = `${sy}-${ey} is shorter than a ${N}-year holding period, so there is no window to measure. Widen the date range or shorten the horizon.`;
+      }
       $("t1").textContent = `$1 invested in ${sy} became $${DS.fmt.num(g[g.length - 1], g[g.length - 1] > 100 ? 0 : 1)} by ${ey}, in ${term} terms`;
       const eps = episodes(idx, s, e, 0.2);
       // probability of loss vs horizon (both real and nominal, selected window)
@@ -199,10 +234,26 @@
         }
       }
       cache = { s, e, g, dd, wr, eps, probs, N, cagr, maxN, idx, sy, ey };
+      $("hold-val").textContent = N + (N === 1 ? " year" : " years");
+      $("t-prob").textContent = probs[mode][N - 1] !== undefined && probs[mode][N - 1] !== null ? `Over ${N} year${N === 1 ? "" : "s"}, ${pc(probs[mode][N - 1])} of windows lost money` : "The longer you stay, the rarer a loss";
+      writeAnswer();
       draw(); drawMiss();
       // data table: year-end values of both modes
       const rows = []; for (let i = s; i <= e; i += 12) rows.push([label(i), (real[i] / real[s]).toFixed(2), (S.tr[i] / S.tr[s]).toFixed(2), (dd[i - s] * 100).toFixed(1) + "%"]);
       DS.table($("table1"), ["Month", "Real growth of $1", "Nominal growth of $1", "Drawdown (" + term + ")"], rows);
+    }
+
+    function writeAnswer() {
+      const { probs, maxN, sy, ey } = cache, pr = probs[mode], term = mode === "real" ? "real" : "nominal";
+      const at = (k) => (k <= maxN && pr[k - 1] !== null && pr[k - 1] !== undefined ? pr[k - 1] : null);
+      const first = (th) => { for (let k = 1; k <= maxN; k++) if (pr[k - 1] !== null && pr[k - 1] < th) return k; return null; };
+      const k5 = first(0.05), k1 = first(0.01), d0 = R.worst_drawdowns_real[0];
+      const bit = (k, lab) => (at(k) === null ? "" : `${pc(at(k), at(k) < 0.01 ? 1 : 0)} of ${lab}-year windows`);
+      const list = [bit(1, "1"), bit(5, "5"), bit(10, "10"), bit(20, "20")].filter(Boolean);
+      if (!list.length) { $("a-h").innerHTML = "Pick a longer date range to get an answer"; $("a-p1").textContent = ""; $("a-p2").textContent = ""; return; }
+      $("a-h").innerHTML = k5 ? `Roughly <em>${k5} years</em> before a loss becomes the exception` : `Within ${sy}-${ey}, <em>no horizon</em> got losses below 5%`;
+      $("a-p1").innerHTML = `In ${term} terms between ${sy} and ${ey}, stocks lost money in ${list.join(", ")}.` + (k5 ? ` The loss rate first drops below 5% at ${k5} years` + (k1 ? ` and below 1% at ${k1} years.` : ".") : "");
+      $("a-p2").innerHTML = `The price of staying in: the worst drawdown in the full history (${d0.peak}) fell ${pc(-d0.depth, 0)} in real terms and took ${(d0.months_to_recover / 12).toFixed(0)} years from peak to recovery. Trying to dodge such drops means betting on a handful of months, and missing the best ones hurts far more than the average month suggests (see "What if you panic-sell?" below).`;
     }
 
     function draw() {
@@ -232,6 +283,7 @@
         { x: neg, type: "histogram", name: "Loss", xbins: bin, marker: { color: c.div[0] }, hovertemplate: "%{x}% a year: %{y} windows<extra>Loss</extra>" },
         { x: pos, type: "histogram", name: "Gain", xbins: bin, marker: { color: c.div[2] }, hovertemplate: "%{x}% a year: %{y} windows<extra>Gain</extra>" }],
         DS.layout({ barmode: "overlay", bargap: 0.1, shapes: shp, annotations: ann, xaxis: { title: "Annualized return (%)", range: [-15, 25], ticksuffix: "%" }, yaxis: { title: "Number of windows" } }), DS.config);
+      if (!vals.length) Plotly.relayout("c-hist", { annotations: [{ xref: "paper", yref: "paper", x: 0.5, y: 0.5, showarrow: false, text: `Window shorter than ${N} years: nothing to plot.<br>Widen the date range or shorten the horizon.`, font: { size: 14, color: c.text2 } }] });
 
       // probability of loss vs horizon
       const hx = Array.from({ length: maxN }, (_, k) => k + 1);
@@ -240,7 +292,7 @@
         tr.push({ x: hx, y: probs[key].map((v) => (v === null ? null : v * 100)), type: "scatter", mode: "lines", name: nm, line: { width: 2, color: DS.series(ci === 0 ? 0 : 2) },
           hovertemplate: "%{x} years: %{y:.1f}% of windows lose<extra>" + nm + "</extra>" });
       });
-      if (N <= maxN) tr.push({ x: [N], y: [(probs[mode][N - 1] || 0) * 100], type: "scatter", mode: "markers", name: "Selected", marker: { size: 12, color: DS.series(1), line: { width: 2, color: c.surface } }, hovertemplate: "Selected: %{x} years, %{y:.1f}%<extra></extra>" });
+      if (N <= maxN) tr.push({ x: [N], y: [(probs[mode][N - 1] || 0) * 100], type: "scatter", mode: "markers", name: "Your horizon", marker: { size: 12, color: DS.series(1), line: { width: 2, color: c.surface } }, hovertemplate: "Your horizon: %{x} years, %{y:.1f}%<extra></extra>" });
       Plotly.react("c-prob", tr, DS.layout({ xaxis: { title: "Holding period (years)", range: [0, 30.5] }, yaxis: { title: "Windows with a loss", ticksuffix: "%", rangemode: "tozero" } }), DS.config);
     }
 
@@ -298,13 +350,23 @@
     $("missn").addEventListener("pointerdown", () => { if (timer) stopPanic(); });
     $("missn").addEventListener("input", drawMiss);
     DS.onRender(draw);
+    let sweepT = null;
+    const stopSweep = () => { clearInterval(sweepT); sweepT = null; $("sweep").classList.remove("go"); $("sweep-ico").innerHTML = "&#9654;"; $("sweep-txt").textContent = "Stretch the horizon"; };
+    $("sweep").addEventListener("click", () => {
+      if (sweepT) { stopSweep(); return; }
+      const step = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 5 : 1;
+      $("hold").value = 1; update();
+      $("sweep").classList.add("go"); $("sweep-ico").innerHTML = "&#9632;"; $("sweep-txt").textContent = "Stop";
+      sweepT = setInterval(() => { const v = Math.min(30, +$("hold").value + step); $("hold").value = v; update(); if (v >= 30) stopSweep(); }, 220);
+    });
     $("start").addEventListener("input", () => { fixRange("start"); update(); });
     $("end").addEventListener("input", () => { fixRange("end"); update(); });
-    $("hold").addEventListener("input", () => { $("hold-val").textContent = $("hold").value + " y"; update(); });
+    $("hold").addEventListener("input", () => { if (sweepT) stopSweep(); update(); });
     const setMode = (m) => { mode = m; $("m-real").setAttribute("aria-pressed", m === "real"); $("m-nom").setAttribute("aria-pressed", m === "nominal"); update(); };
     $("m-real").onclick = () => setMode("real"); $("m-nom").onclick = () => setMode("nominal");
-    $("start").value = 1871; fixRange("start"); $("hold-val").textContent = "10 y";
-    update();
+    $("start").value = 1871; fixRange("start"); update();
+    // lede number: full sample, real terms, 10 years: exactly what the toy shows at its defaults
+    { const w0 = windowReturns(real, 0, n - 1, 10); $("lede-n").textContent = pc(w0.filter((w) => w[1] < 0).length / w0.length, 1); }
 
     // static drawdown table
     DS.table($("dd-table"), ["Peak", "Trough", "Depth", "Recovered", "Years to trough", "Years peak to recovery"],

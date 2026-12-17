@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Is the market expensive? CAPE vs the next 10 years · Infinite Data Science</title>
+  <title>Does today's expensive market predict poor returns for the next decade? · Infinite Data Science</title>
   <link rel="stylesheet" href="../../assets/theme.css">
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
@@ -16,6 +16,7 @@
     .toy .kpi .value { font-size: 2rem; }
     .toy .kpi.hero-kpi .value { font-size: 3rem; }
     .insights .insight { margin: 10px 0; }
+    .verdict { margin: 14px 0 0; padding: 10px 16px; border-left: 3px solid var(--cat); background: var(--surface-2, var(--surface-1)); border-radius: 0 var(--radius) var(--radius) 0; font-size: .98rem; }
     #stretch.go .ico { animation: thunk .6s ease infinite; display: inline-block; }
     @keyframes thunk { 0%,100% { transform: scale(1); } 50% { transform: scale(1.35); } }
     @media (prefers-reduced-motion: reduce) { #stretch.go .ico { animation: none; } }
@@ -25,7 +26,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="../../">Infinite Data Science</a>
-    <span class="crumb">/ Finance / Is the market expensive? CAPE vs the next 10 years</span>
+    <span class="crumb">/ Finance / Does an expensive market predict poor returns?</span>
     <span class="spacer"></span>
     <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/cape-valuation">Code</a>
     <button id="theme-toggle" title="Toggle dark mode">◐</button>
@@ -33,8 +34,9 @@
   <main class="page">
     <section class="hero">
       <div class="kicker">Finance · <span class="badge real">Real data</span></div>
-      <h1>Is the market <em>too expensive</em>?</h1>
-      <p class="lede">I asked 150 years of data whether a high CAPE has ever mattered. At a CAPE of 38.3, higher than 98% of months since 1881, history implies a real return near <strong>1% a year</strong> for the next decade, though out of sample the model beats a plain average by just 2% of squared error.</p>
+      <h1>Does today's <em>expensive</em> market predict poor returns for the next decade?</h1>
+      <p class="question">Because a CAPE of 38 is the question behind every "is it a bubble?" argument: if valuation matters, a buyer today should expect less than a buyer in 1982.</p>
+      <p class="lede" id="lede">At a CAPE of <span id="l-cape">38.3</span>, higher than <span id="l-pct">98</span>% of months since 1881, history's best-fit line implies a real return of <strong id="l-imp">0.8% a year</strong> for the next decade. Out of sample, though, that line beats a plain historical average by only a sliver, so read it as "expect less", not as a timing signal.</p>
     </section>
 
     <section class="toy" id="toy">
@@ -59,6 +61,7 @@
           <div class="kpi"><div class="label">Historical percentile</div><div class="value" id="k-pct">–</div><div class="note" id="n-pct"></div></div>
         </div>
       </div>
+      <p class="verdict" id="verdict"></p>
     </section>
 
     <div class="caveat"><strong>Not investment advice.</strong> This is a descriptive statistical exercise on overlapping historical windows. A valuation model is not a forecast, says nothing about timing, and can stay "wrong" for years. Do not make decisions based on this page.</div>
@@ -76,6 +79,14 @@
         <div id="c-r2" class="chart"></div>
       </div>
     </div>
+
+    <section class="answer" style="margin-top:22px">
+      <div class="q">So, does an expensive market mean poor returns?</div>
+      <h2 id="a-h">Yes, roughly: expect <em>–</em> a year</h2>
+      <p id="a-p1"></p>
+      <p id="a-p2"></p>
+      <p><strong>What would change this answer:</strong> a structural shift in what a "fair" CAPE is (accounting rules, buybacks, lower interest rates), or a longer sample. Today's CAPE sits outside most of the data, so the line is an extrapolation.</p>
+    </section>
 
     <div class="section-label">Going deeper</div>
     <div class="grid cols-2" style="margin-top:6px" id="oos">
@@ -108,7 +119,7 @@
 
 
     <div class="insights" style="margin-top:22px">
-      <div class="insight"><strong>Insight 1.</strong> Over one year, valuation is almost noise (R² about 4%): markets have risen from high CAPE and fallen from low CAPE many times. Over 15 years, R² reaches 37%.</div>
+      <div class="insight"><strong>Insight 1.</strong> Over one year, valuation is almost noise (R² about 4%, 3.8% to be exact): markets have risen from high CAPE and fallen from low CAPE many times. Over 15 years, R² reaches 37%.</div>
       <div class="insight"><strong>Insight 2.</strong> The slope is negative at every horizon: each doubling of CAPE is associated with roughly 4.5 percentage points lower annualized real return over the next decade (full sample).</div>
       <div class="insight"><strong>Insight 3.</strong> The prediction interval is wide: even a model with R² of 0.25 leaves a standard deviation of about 4.4 percentage points a year in the residuals (95% interval for the next decade today: about -8% to +10% a year). Use the era filter to see how fragile the point estimate is.</div>
       <div class="insight"><strong>Insight 4.</strong> The honest test: refitting every month using only outcomes already known then (from 1920), the 10-year model has R²<sub>OS</sub> of only about +0.02 against a simple historical-mean forecast, versus 0.25 in-sample. At 3 and 5 years it is slightly <em>worse</em> than the mean (-0.03, -0.10); only the 15-year horizon holds up (+0.25). The in-sample fit flatters, because decades of data (including the future) shaped the line.</div>
@@ -135,7 +146,7 @@
     const eraOf = (t) => (t < 1950 ? 0 : t < 1990 ? 1 : 2);
     const eraColor = (k) => DS.series([0, 1, 2][k]); // fixed per era
     const lnCur = Math.log(cur);
-    let st = null;
+    let st = null, ost = null, lede0 = false;
 
     function ols(xs, ys) {
       const n = xs.length; if (n < 10) return null;
@@ -164,11 +175,14 @@
       $("hh").textContent = h;
       DS.countUp($("k-cape"), cur, (v) => v.toFixed(1)); $("n-cape").textContent = "as of " + curT;
       DS.countUp($("k-pct"), pct * 100, (v) => Math.round(v) + "th"); $("n-pct").textContent = `of all months since ${from}`;
-      if (fit10) { DS.countUp($("k-imp"), fit10.yhat, pc); $("n-imp").textContent = `95% interval ${pc(fit10.lo)} to ${pc(fit10.hi)} a year (today's CAPE)`; }
+      if (fit10) { DS.countUp($("k-imp"), fit10.yhat, pc); $("n-imp").textContent = `naive 95% interval ${pc(fit10.lo)} to ${pc(fit10.hi)} a year (today's CAPE)`; }
       else { $("k-imp").textContent = "n/a"; $("n-imp").textContent = ""; }
+      $("verdict").textContent = fit ? `At a ${h}-year horizon and a sample from ${from}, today's CAPE of ${cur.toFixed(1)} implies ${pc(fit.yhat)} a year in real terms, and CAPE explains ${Math.round(fit.r2 * 100)}% of the variation in past returns.` : `Not enough data from ${from} at a ${h}-year horizon to fit a line.`;
+      if (!lede0 && h === 10 && from === 1881 && fit) { lede0 = true; $("l-cape").textContent = cur.toFixed(1); $("l-pct").textContent = Math.round(pct * 100); $("l-imp").textContent = pc(fit.yhat) + " a year"; }
+      writeAnswer();
       if (fit) DS.countUp($("k-r2"), fit.r2, (v) => v.toFixed(2)); else $("k-r2").textContent = "n/a"; $("n-r2").textContent = fit ? `${h}-year horizon, n = ${DS.fmt.num(fit.n)} overlapping months` : "";
       $("t1").textContent = h >= 10 ? `At ${h} years, valuation explains ${fit ? Math.round(fit.r2 * 100) : "?"}% of what the market returns` : `At just ${h} year${h > 1 ? "s" : ""}, valuation explains only ${fit ? Math.round(fit.r2 * 100) : "?"}% of what the market returns`;
-      $("s1").textContent = `Each dot is a month. x: CAPE at the start (log scale); y: annualized real total return over the following ${h} year${h > 1 ? "s" : ""}. Line: OLS on ln(CAPE)` + (fit ? `, R² = ${fit.r2.toFixed(2)}.` : ".");
+      $("s1").textContent = `Each dot is a month. x: CAPE at the start (log scale); y: annualized real total return over the following ${h} year${h > 1 ? "s" : ""}. Line: OLS on ln(CAPE)` + (fit ? `, R² = ${fit.r2.toFixed(2)}.` : ".") + " The grey band is a naive 95% band: overlapping windows make the true uncertainty wider.";
       // table
       const rows = []; for (let i = 0; i < smp.t.length; i += 12) rows.push([smp.t[i].toFixed(1), smp.c[i].toFixed(1), pc(smp.y[i])]);
       DS.table($("table1"), ["Start (year)", "CAPE", `Next ${h}y annualized real return`], rows);
@@ -190,7 +204,7 @@
         const mx = smp.c.reduce((a, v) => a + Math.log(v), 0) / smp.c.length, sxx = smp.c.reduce((a, v) => a + (Math.log(v) - mx) ** 2, 0);
         const half = xs.map((xv) => 1.96 * fit.s * Math.sqrt(1 + 1 / fit.n + (Math.log(xv) - mx) ** 2 / sxx) * 100);
         traces.unshift({ x: xs, y: ys.map((v, i) => v - half[i]), type: "scatter", mode: "lines", line: { width: 0 }, hoverinfo: "skip", showlegend: false },
-          { x: xs, y: ys.map((v, i) => v + half[i]), type: "scatter", mode: "lines", line: { width: 0 }, fill: "tonexty", fillcolor: c.text2 + "22", name: "95% prediction band", hoverinfo: "skip" });
+          { x: xs, y: ys.map((v, i) => v + half[i]), type: "scatter", mode: "lines", line: { width: 0 }, fill: "tonexty", fillcolor: c.text2 + "22", name: "95% band (naive: ignores overlap)", hoverinfo: "skip" });
         traces.push({ x: xs, y: ys, type: "scatter", mode: "lines", name: "OLS fit", line: { width: 2, color: c.text }, hovertemplate: "CAPE %{x:.1f}: fit %{y:.1f}%<extra>OLS fit</extra>" });
         traces.push({ x: [cur], y: [fit.yhat * 100], type: "scatter", mode: "markers", name: "Today's CAPE", marker: { size: 14, symbol: "diamond", color: c.surface, line: { width: 2.5, color: c.text } },
           hovertemplate: "Today: CAPE " + cur.toFixed(1) + "<br>Model: %{y:.1f}% a year<extra>Implied</extra>" });
@@ -198,7 +212,8 @@
       shapes.push({ type: "line", xref: "x", yref: "paper", x0: cur, x1: cur, y0: 0, y1: 1, line: { color: c.text2, width: 1, dash: "dot" } });
       shapes.push({ type: "line", xref: "paper", yref: "y", x0: 0, x1: 1, y0: 0, y1: 0, line: { color: c.border, width: 1 } });
       Plotly.react("c-scatter", traces, DS.layout({ shapes, xaxis: { type: "log", title: "CAPE at start (log scale)", tickvals: [5, 8, 12, 16, 20, 30, 40], ticktext: ["5", "8", "12", "16", "20", "30", "40"] },
-        yaxis: { title: `Next ${h}y annualized real return`, ticksuffix: "%" }, margin: { r: 20 } }), DS.config);
+        yaxis: { title: `Next ${h}y annualized real return`, ticksuffix: "%" }, margin: { r: 20 },
+        annotations: fit ? [] : [{ xref: "paper", yref: "paper", x: 0.5, y: 0.5, showarrow: false, text: `Not enough ${h}-year outcomes from ${from} onwards.<br>Pick an earlier sample start or a shorter horizon.`, font: { size: 14, color: c.text2 } }] }), DS.config);
 
       // CAPE over time with bands (selected sample)
       const tt = [], cc = [];
@@ -220,7 +235,6 @@
 
     // ---- Out-of-sample backtest ----
     const O = await DS.loadJSON("data/oos.json");
-    let ost = null;
     function oosUpdate() {
       const h = +$("h").value, from = +$("oos-from").value, m = O.h[h];
       $("oos-from-val").textContent = from;
@@ -253,7 +267,15 @@
       $("t-cum").textContent = r2 > 0 ? "The model's edge comes in a few episodes, not steadily" : "The model never builds a lasting lead over the mean";
       const rows = []; for (let i = 0; i < t.length; i += 12) rows.push([t[i].toFixed(1), pc(pr[i]), pc(be[i]), re[i] === null ? "–" : pc(re[i])]);
       DS.table($("table-oos"), ["Forecast date (year)", "Model predicted", "Historical mean", `Realized next ${h}y`], rows);
+      writeAnswer();
       oosDraw();
+    }
+    function writeAnswer() {
+      if (!st || !st.fit) { $("a-h").innerHTML = "Not enough data for this sample"; $("a-p1").textContent = ""; $("a-p2").textContent = ""; return; }
+      const { h, fit, from, pct } = st;
+      $("a-h").innerHTML = `${fit.yhat < 0.03 ? "Yes, roughly" : "Somewhat"}: expect about <em>${pc(fit.yhat)} a year</em> real`;
+      $("a-p1").innerHTML = `At a CAPE of ${cur.toFixed(1)} (${Math.round(pct * 100)}th percentile since ${from}), the fitted line implies ${pc(fit.yhat)} a year after inflation over the next ${h} year${h > 1 ? "s" : ""}, with a naive 95% range of ${pc(fit.lo)} to ${pc(fit.hi)}. CAPE explains ${Math.round(fit.r2 * 100)}% of past ${h}-year returns.`;
+      $("a-p2").innerHTML = ost && ost.h === h ? `Refitting with only the data available at the time, the model's out-of-sample R² against a plain historical mean is ${ost.r2 >= 0 ? "+" : "-"}${Math.abs(ost.r2).toFixed(2)} at ${h} years (evaluating from ${ost.from}): ${ost.r2 > 0.1 ? "a real, if modest, edge." : ost.r2 > 0 ? "barely better than guessing the average." : "no better than guessing the average."}` : "";
     }
     function oosDraw() {
       if (!ost) return;

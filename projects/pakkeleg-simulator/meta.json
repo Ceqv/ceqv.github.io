@@ -1,6 +1,6 @@
 {
   "slug": "pakkeleg-simulator",
-  "title": "Pakkeleg Simulator",
+  "title": "If every roll is fair, why does someone go home empty-handed?",
   "category": "Danish Christmas",
   "tagline": "How long does the Danish gift dice game last, and who ends up empty-handed?",
   "tags": [
@@ -9,7 +9,21 @@
     "inequality",
     "Danish Christmas"
   ],
+  "keywords": [
+    "pakkeleg",
+    "pakkelege",
+    "terningspil",
+    "julespil",
+    "gaver",
+    "juleaften",
+    "dice game",
+    "gift exchange",
+    "Gini",
+    "inequality",
+    "Markov chain",
+    "Monte Carlo"
+  ],
   "data": "simulated",
-  "order": 7,
-  "oneliner": "Pakkeleg, but every player is a robot with a stealing strategy."
+  "order": 2,
+  "oneliner": "Fair dice, unfair evening: a simulation of why the stealing round leaves people empty-handed."
 }

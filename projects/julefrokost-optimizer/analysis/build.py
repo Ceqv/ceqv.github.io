@@ -6,7 +6,7 @@ Model.  Binary variable y[i,k] = 1 if portion k (k=1..3) of dish i is on the pla
   maximise  sum score_i * MULT[k] * y[i,k]
   score_i = wT*tradition_i + wP*min(10, protein_i/2.5) + wC*max(0, 10*(1 - price_i/45))
   s.t.  kcal <= K,  price <= B,  protein >= Pmin,  alcoholic portions <= maxDrinks,
-        a herring portion (sild or karrysild) >= 1,  risalamande >= 1.
+        a herring portion (sild or karrysild) >= 1,  risalamande >= 1,  cherry sauce portions <= risalamande portions.
 Because MULT is decreasing, portion k+1 is never chosen before portion k.
 """
 import json, pathlib, itertools
@@ -42,6 +42,10 @@ def solve(K, B, w, pmin=30, max_drinks=3, price_min_obj=None, fest_min=None):
     rows.append(h); lo.append(1); hi.append(np.inf)
     r = np.zeros(nv); r[var(IDX["risalamande"], 0)] = 1
     rows.append(r); lo.append(1); hi.append(1)
+    # cherry sauce only comes with risalamande: portions of sauce <= portions of risalamande
+    q = np.zeros(nv)
+    for k in range(MAXP): q[var(IDX["kirsebaer"], k)] = 1; q[var(IDX["risalamande"], k)] = -1
+    rows.append(q); lo.append(-np.inf); hi.append(0)
     if price_min_obj:
         rows.append(sc); lo.append(fest_min); hi.append(np.inf)
         c = price.copy() + 1e-4 * kcal
