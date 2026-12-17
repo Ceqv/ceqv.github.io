@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What are the odds a nuke lands on your part of Denmark? · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>
+.toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
+.toy-side{display:flex;flex-direction:column;gap:12px}
+.toy .kpi.hero-kpi .value{font-size:2.6rem}
+.toy .kpi .value{font-size:1.7rem}
+.toy-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.toy-head h2{font-size:1.05rem;margin:0}
+.toy-head .sub{margin:0}
+#map{height:560px;cursor:crosshair}
+.controls .control select{width:100%}
+.verdict{font-size:.98rem;line-height:1.5;margin:10px 0 0;min-height:3em}
+.verdict b{color:var(--text-primary)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.btnrow button{padding:5px 12px;font-size:.84rem}
+.legend-keys{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.8rem;color:var(--text-secondary);margin-top:6px}
+.legend-keys i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;transform:translateY(1px)}
+.check{display:flex;gap:8px;align-items:center;font-size:.9rem}
+@media (max-width:900px){.toy-grid{grid-template-columns:1fr}#map{height:430px}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Free choice / Denmark nuke risk map</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/nuke-risk-map">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Free choice · <span class="badge">Curated targets + made-up odds</span> <span class="badge real">Real population data</span></div>
+      <h1>What are the odds a <em>nuke</em> lands on your part of Denmark?</h1>
+      <p class="lede" id="lede">Pick any spot on the map. Slagelse town turns out to be a decent guess: it sits about <strong>2 km from the Guard Hussars' barracks</strong>, so under my default assumptions it has a <strong id="lede-cond">12%</strong> chance of being inside a blast zone <em>if</em> NATO and Russia go nuclear. That is still only about <strong id="lede-ann">1 in 2,200</strong> per year, because the war itself is the unlikely part.</p>
+    </section>
+
+    <section class="toy">
+      <div class="toy-grid">
+        <div>
+          <div class="toy-head"><h2 id="map-title">Chance of being inside a blast zone, if war breaks out</h2><div class="sub">Click anywhere to drop your pin, then zoom in: blast zones are small next to a whole country. Dots are plausible targets; dashed rings show how far the chosen effect reaches.</div></div>
+          <div id="map" class="chart"></div>
+          <div class="legend-keys" id="keys"></div>
+          <p class="verdict" id="verdict" aria-live="polite"></p>
+          <div class="controls">
+            <div class="control" style="flex:1 1 200px"><label for="place">Jump to a kommune</label><select id="place"></select></div>
+            <div class="control" style="flex:1 1 220px"><label for="war">Chance of a NATO–Russia nuclear war per year: <span class="val" id="war-val"></span></label><input type="range" id="war" min="0" max="10" step="1" value="5"></div>
+            <div class="control" style="flex:1 1 200px"><label for="effect">"Getting nuked" means being inside</label><select id="effect">
+              <option value="fireball">the fireball</option>
+              <option value="psi20">heavy blast (20 psi): concrete buildings flattened</option>
+              <option value="psi5" selected>moderate blast (5 psi): most houses collapse</option>
+              <option value="burn3">third-degree burn range</option>
+              <option value="psi1">light blast (1 psi): windows blown in</option>
+            </select></div>
+            <div class="control" style="flex:1 1 200px"><label for="yield">Warhead size</label><select id="yield">
+              <option value="0" selected>Scenario default (10 / 100 / 300 kt)</option>
+              <option value="10">10 kt, small tactical (Iskander class)</option>
+              <option value="15">15 kt, Hiroshima</option>
+              <option value="100">100 kt, cruise missile</option>
+              <option value="300">300 kt, modern strategic warhead</option>
+              <option value="800">800 kt, big strategic warhead</option>
+              <option value="50000">50 Mt, Tsar Bomba (just for fun)</option>
+            </select></div>
+            <div class="control" style="flex:1 1 160px"><label for="years">Years you'll live there: <span class="val" id="years-val"></span></label><input type="range" id="years" min="1" max="80" step="1" value="50"></div>
+            <div class="btnrow"><button id="zoom" type="button" aria-pressed="false">Zoom to my pin</button><button id="safest" type="button" class="primary">Where should I live?</button><button id="riskiest" type="button">Show the worst spot</button></div>
+            <details class="more-knobs"><summary>Scenario mix and fallout</summary><div class="controls">
+              <div class="control"><label for="w0">Warning shot (one-off small strike): <span class="val" id="w0-val"></span></label><input type="range" id="w0" min="0" max="100" value="60"></div>
+              <div class="control"><label for="w1">Military strikes on NATO bases: <span class="val" id="w1-val"></span></label><input type="range" id="w1" min="0" max="100" value="30"></div>
+              <div class="control"><label for="w2">All-out war incl. cities: <span class="val" id="w2-val"></span></label><input type="range" id="w2" min="0" max="100" value="10"></div>
+              <div class="control"><label class="check"><input type="checkbox" id="fallout"> Ground bursts with fallout</label></div>
+              <div class="control"><label for="wind">Wind from: <span class="val" id="wind-val"></span></label><input type="range" id="wind" min="0" max="345" step="15" value="255" disabled></div>
+            </div></details>
+          </div>
+        </div>
+        <div class="toy-side" aria-live="polite">
+          <div class="kpi hero-kpi"><div class="label">Chance you get nuked this year</div><div class="value" id="k-ann">–</div><div class="note" id="k-ann-note"></div></div>
+          <div class="kpi"><div class="label">If the war does happen</div><div class="value" id="k-cond">–</div><div class="note">chance your pin is inside a blast zone</div></div>
+          <div class="kpi"><div class="label">Over your years there</div><div class="value" id="k-life">–</div><div class="note" id="k-life-note"></div></div>
+          <div class="kpi"><div class="label">Compared with traffic</div><div class="value" id="k-road">–</div><div class="note" id="k-road-note"></div></div>
+          <div class="kpi"><div class="label">Nearest plausible target</div><div class="value" id="k-near" style="font-size:1.25rem">–</div><div class="note" id="k-near-note"></div></div>
+        </div>
+      </div>
+      <details class="table-view"><summary>Show data table (every target and its assumed odds)</summary><div id="table-targets"></div></details>
+    </section>
+
+    <div class="section-label">What the map says</div>
+    <div class="grid cols-2">
+      <div class="card span-2">
+        <h2 id="t-dist">How close your pin is to each target, and how far the blast reaches</h2>
+        <div class="sub">The 12 nearest targets. Bar = distance from your pin (km); diamond = reach of the chosen effect with the biggest warhead in play. A bar shorter than its diamond means you are inside.</div>
+        <div id="dist" class="chart" style="height:400px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table-dist"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t-worst">Copenhagen carries most of the risk</h2>
+        <div class="sub">Kommuner with the highest average chance of a cell being inside a blast zone, if war breaks out.</div>
+        <div id="worst" class="chart" style="height:420px"></div>
+        <details class="table-view"><summary>Show data table (all 98 kommuner)</summary><div id="table-kom"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t-remote">Where to live: the kommuner furthest from any target</h2>
+        <div class="sub">Kommuner with over 20,000 people whose whole area is outside every blast zone, ranked by how far their middle is from the nearest target (km).</div>
+        <div id="remote" class="chart" style="height:420px"></div>
+      </div>
+      <div class="card">
+        <h2 id="t-odds">Even at a target, the war is the unlikely part</h2>
+        <div class="sub">Chance per year, log scale. Road deaths are the real 2021–25 average from Statistics Denmark.</div>
+        <div id="odds" class="chart" style="height:340px"></div>
+      </div>
+      <div class="card">
+        <h2>Blast reach grows slowly with warhead size</h2>
+        <div class="sub">Radius of each effect (km) against yield (kilotons, log scale), airburst at the best height. 80× the yield only buys about 4× the 5 psi radius.</div>
+        <div id="radii" class="chart" style="height:340px"></div>
+      </div>
+    </div>
+
+    <section class="answer" style="margin-top:22px">
+      <div class="q">So, is it Slagelse?</div>
+      <h2 id="ans-h">Sort of: Slagelse town is close to a target, but the most exposed place is central Copenhagen.</h2>
+      <p id="ans-p1"></p>
+      <p id="ans-p2"></p>
+    </section>
+
+    <div class="section-label">Going deeper</div>
+    <section class="card">
+      <div class="insight"><b>Distance beats everything.</b> A 100 kt airburst flattens houses out to about 3.3 km. Move 10 km away from a base and only the all-out scenario's bigger warheads can reach you; move 30 km away and nothing in this model does unless you switch on fallout or pick the Tsar Bomba.</div>
+      <div class="insight"><b>The answer depends mostly on one slider.</b> Every percentage on the map is multiplied by the chance of the war itself. My default of 0.38% per year comes from one published estimate; set it to 0.1% and every annual number drops almost four times. Nobody knows this number well.</div>
+      <div class="insight"><b>About half of Danes live where no target in this list can reach them</b> (<span id="ins-safe">57%</span> under the default settings). If you want to sleep well, rural West Zealand, South Funen, Lolland-Falster and much of mid-Jutland are already fine.</div>
+    </section>
+
+    <section class="card method" style="margin-top:16px">
+      <h2>Method & data</h2>
+      <p><b>Targets (curated).</b> 21 public sites: the three air bases opened to US forces by the <a href="https://fmn.dk/en/news/2023/new-agreement-strengthens-defense-cooperation-between-denmark-and-the-united-states/">2023 US–Denmark Defence Cooperation Agreement</a> (Karup, Skrydstrup, Aalborg), naval bases, army barracks, radars, the Great Belt link, ports, refineries and the biggest cities. Coordinates are approximate (to within about a kilometre). Pituffik Space Base in Greenland is the Kingdom's most obvious target but is off this map.</p>
+      <p><b>Odds (made up, on purpose).</b> For each of three scenarios (warning shot, military strikes, all-out war) I assumed a chance that each site is hit. These are my own guesses, shown in the table above; nobody publishes real targeting plans. The default yearly chance of a US–Russia nuclear war, 0.38%, is from <a href="https://forum.effectivealtruism.org/posts/PAYa6on5gJKwAywrF/how-likely-is-a-nuclear-exchange-between-the-us-and-russia">Luisa Rodriguez (Rethink Priorities, 2019)</a>. For comparison, the <a href="https://forum.effectivealtruism.org/posts/YyBoSSaWpNacLnCji/what-do-xpt-forecasts-tell-us-about-nuclear-risk">2022 Existential Risk Persuasion Tournament</a> put the chance of any nuclear use killing over 1,000 people by 2030 at about 4%.</p>
+      <p><b>Model.</b> For a point x: P(hit | war) = Σ<sub>s</sub> w<sub>s</sub> · [1 − Π<sub>t</sub>(1 − p<sub>t,s</sub> · 1{x within reach of t})], and the yearly chance is P(war) × P(hit | war). The chance over N years is 1 − (1 − yearly)<sup>N</sup>. Effect radii use the standard cube-root scaling from Glasstone &amp; Dolan, <i>The Effects of Nuclear Weapons</i> (1977), for an airburst at the height that maximises damage: fireball 0.066·Y<sup>0.4</sup>, 20 psi 0.30·Y<sup>1/3</sup>, 5 psi 0.70·Y<sup>1/3</sup>, 1 psi 1.85·Y<sup>1/3</sup>, third-degree burns 0.67·Y<sup>0.41</sup> km (Y in kt). They agree with NUKEMAP to within about 10–20%. The optional fallout plume is a crude ellipse 90·√(Y/1000) km long and a fifth as wide, downwind of a ground burst.</p>
+      <p><b>Data.</b> Kommune borders from <a href="https://github.com/magnuslarsen/geoJSON-Danish-municipalities">magnuslarsen/geoJSON-Danish-municipalities</a>, cut into about 17,000 cells of roughly 1.6 km. Population per kommune from Statistics Denmark table FOLK1A (<span id="popq">2026Q4</span>), spread evenly over the kommune's cells. Road deaths from table UHELDK1.</p>
+      <p><b>Caveats.</b> This is a toy for curiosity, not a forecast or advice. It ignores missile accuracy, missed and intercepted warheads, firestorms, the collapse of supply chains, nuclear winter, and the fact that the real answer is "nobody knows". Fallout is off by default because airbursts, which do the most blast damage, make little local fallout.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · projects by Cédric.</footer>
+  </main>
+  <script>
+(async function () {
+  const D = await DS.loadJSON("data/map.json");
+  const G = D.grid, T = D.targets, S = D.scenarios, K = D.kommuner;
+  const KM = 111.2, WAR = [0.0001, 0.0002, 0.0005, 0.001, 0.002, 0.0038, 0.005, 0.01, 0.02, 0.03, 0.05];
+  const EFF = { fireball: "the fireball", psi20: "heavy blast (20 psi)", psi5: "moderate blast (5 psi)", burn3: "third-degree burn range", psi1: "light blast (1 psi)" };
+  const KIND = { military: 0, leadership: 1, city: 1, infrastructure: 2 };
+  const KINDNAME = ["Military", "Capital & cities", "Ports, energy & bridges"];
+  const radii = (y) => { const c = Math.cbrt(y); return { fireball: 0.066 * y ** 0.4, psi20: 0.30 * c, psi5: 0.70 * c, burn3: 0.67 * y ** 0.41, psi1: 1.85 * c }; };
+  const $ = (id) => document.getElementById(id);
+
+  // land cells and their offsets (km) to every target, computed once
+  const cells = [];
+  for (let i = 0; i < G.kom.length; i++) if (G.kom[i] >= 0) cells.push(i);
+  const NC = cells.length, NT = T.length;
+  const cellLat = new Float32Array(NC), cellLon = new Float32Array(NC);
+  const DX = new Float32Array(NC * NT), DY = new Float32Array(NC * NT);
+  function offs(lat, lon, t) { return [(lon - t.lon) * KM * Math.cos((lat + t.lat) / 2 * Math.PI / 180), (lat - t.lat) * KM]; }
+  cells.forEach((ci, n) => {
+    const lat = G.lat0 + Math.floor(ci / G.nlon) * G.dlat, lon = G.lon0 + (ci % G.nlon) * G.dlon;
+    cellLat[n] = lat; cellLon[n] = lon;
+    T.forEach((t, j) => { const [x, y] = offs(lat, lon, t); DX[n * NT + j] = x; DY[n * NT + j] = y; });
+  });
+
+  // ---------- state & model ----------
+  const st = { lat: 55.403, lon: 11.354, label: "Slagelse" };
+  function params() {
+    const w = [+$("w0").value, +$("w1").value, +$("w2").value]; const tot = w.reduce((a, b) => a + b, 0) || 1;
+    const yo = +$("yield").value;
+    return {
+      war: WAR[+$("war").value], effect: $("effect").value, years: +$("years").value,
+      w: w.map((v) => v / tot), Y: S.map((s) => yo || s.yield_kt),
+      fallout: $("fallout").checked, windFrom: +$("wind").value,
+    };
+  }
+  function reachFn(P) {
+    const R = P.Y.map((y) => radii(y)[P.effect]);
+    const L = P.Y.map((y) => 90 * Math.sqrt(y / 1000));
+    const th = (P.windFrom + 180) * Math.PI / 180, ux = Math.sin(th), uy = Math.cos(th); // direction the wind blows to
+    // inside(dx, dy, s): is a point at offset (dx, dy) km from ground zero reached in scenario s?
+    return (dx, dy, s) => {
+      if (dx * dx + dy * dy <= R[s] * R[s]) return true;
+      if (!P.fallout) return false;
+      const d = dx * ux + dy * uy, c = -dx * uy + dy * ux, a = L[s] / 2, b = L[s] / 10;
+      return ((d - a) / a) ** 2 + (c / b) ** 2 <= 1;
+    };
+  }
+  function riskFromOffsets(get, P, inside) {
+    let cond = 0; const per = new Array(NT).fill(0);
+    for (let s = 0; s < 3; s++) {
+      let miss = 1;
+      for (let j = 0; j < NT; j++) {
+        const [dx, dy] = get(j);
+        if (inside(dx, dy, s)) { const p = T[j].p[s]; miss *= 1 - p; per[j] += P.w[s] * p; }
+      }
+      cond += P.w[s] * (1 - miss);
+    }
+    return { cond, per };
+  }
+  function computeAll(P) {
+    const inside = reachFn(P), z = new Float32Array(NC);
+    for (let n = 0; n < NC; n++) z[n] = riskFromOffsets((j) => [DX[n * NT + j], DY[n * NT + j]], P, inside).cond;
+    // kommune averages
+    const sum = new Float64Array(K.length), cnt = new Float64Array(K.length);
+    cells.forEach((ci, n) => { const k = G.kom[ci]; sum[k] += z[n]; cnt[k]++; });
+    const kom = K.map((k, i) => ({ ...k, i, cond: cnt[i] ? sum[i] / cnt[i] : 0, max: 0 }));
+    cells.forEach((ci, n) => { const k = kom[G.kom[ci]]; if (z[n] > k.max) k.max = z[n]; });
+    const totPop = K.reduce((a, k) => a + k.pop, 0);
+    const natCond = kom.reduce((a, k) => a + k.pop * k.cond, 0) / totPop;
+    const safePop = kom.filter((k) => k.max === 0).reduce((a, k) => a + k.pop, 0) / totPop;
+    return { z, kom, natCond, safePop };
+  }
+  function pointRisk(lat, lon, P) {
+    const o = T.map((t) => offs(lat, lon, t));
+    return riskFromOffsets((j) => o[j], P, reachFn(P));
+  }
+  const distKm = (lat, lon, t) => Math.hypot(...offs(lat, lon, t));
+
+  // ---------- formatting ----------
+  const oneIn = (p) => p <= 0 ? "never" : "1 in " + DS.fmt.num(p > 0.01 ? Math.round(1 / p) : Number((1 / p).toPrecision(2)));
+  const pct = (p) => p <= 0 ? "0%" : p >= 0.1 ? (p * 100).toFixed(0) + "%" : p >= 0.01 ? (p * 100).toFixed(1) + "%" : p >= 0.0001 ? (p * 100).toFixed(3).replace(/0+$/, "") + "%" : (p * 100).toPrecision(2) + "%";
+  function nearestKommune(lat, lon) {
+    const r = Math.round((lat - G.lat0) / G.dlat), c = Math.round((lon - G.lon0) / G.dlon);
+    if (r >= 0 && r < G.nlat && c >= 0 && c < G.nlon && G.kom[r * G.nlon + c] >= 0) return K[G.kom[r * G.nlon + c]].name;
+    return null;
+  }
+
+  // ---------- controls ----------
+  const sorted = K.map((k, i) => [k.name, i]).sort((a, b) => a[0].localeCompare(b[0], "da"));
+  $("place").innerHTML = `<option value="">(your pin)</option>` + sorted.map(([n, i]) => `<option value="${i}">${n}</option>`).join("");
+  $("place").value = String(K.findIndex((k) => k.name === "Slagelse"));
+  $("popq").textContent = D.sources.population_quarter;
+
+  let R = null;
+  function update(recompute = true) {
+    const P = params();
+    $("war-val").textContent = pct(P.war);
+    $("years-val").textContent = P.years;
+    ["w0", "w1", "w2"].forEach((id, i) => $(id + "-val").textContent = Math.round(P.w[i] * 100) + "%");
+    $("wind-val").textContent = $("wind").value + "° (" + ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(+$("wind").value / 45) % 8] + ")";
+    $("wind").disabled = !P.fallout;
+    if (recompute || !R) R = computeAll(P);
+    renderPin(P);
+    DS.onRender(() => drawMap(P), "map");
+    DS.onRender(() => drawKommuner(P), "kom");
+    DS.onRender(() => drawRadii(P), "radii");
+  }
+
+  function renderPin(P) {
+    const { cond, per } = pointRisk(st.lat, st.lon, P);
+    const ann = cond * P.war, life = 1 - (1 - ann) ** P.years;
+    st.cond = cond; st.ann = ann; st.per = per;
+    const where = nearestKommune(st.lat, st.lon);
+    $("k-ann").textContent = oneIn(ann);
+    $("k-ann-note").textContent = `${pct(ann)} per year at your pin${where ? " in " + where : " (in the sea)"}`;
+    $("k-cond").textContent = pct(cond);
+    $("k-life").textContent = pct(life);
+    $("k-life-note").textContent = `over ${P.years} years (${oneIn(life)})`;
+    const road = D.road.annual_risk;
+    $("k-road").textContent = ann === 0 ? "0×" : (ann / road >= 10 ? Math.round(ann / road) : (ann / road).toFixed(ann / road < 0.1 ? 2 : 1)) + "×";
+    $("k-road-note").textContent = `your yearly chance of dying in a road accident (${oneIn(road)})`;
+    const near = T.map((t, j) => ({ t, j, d: distKm(st.lat, st.lon, t) })).sort((a, b) => a.d - b.d);
+    $("k-near").textContent = near[0].t.name;
+    $("k-near-note").textContent = DS.fmt.num(near[0].d, 1) + " km away";
+    // verdict
+    const reach = Math.max(...P.Y.map((y) => radii(y)[P.effect]));
+    const hits = near.filter((n) => per[n.j] > 0);
+    let v;
+    if (!hits.length) v = `<b>You're out of reach.</b> The nearest target, ${near[0].t.name}, is ${DS.fmt.num(near[0].d, 1)} km away, and ${EFF[P.effect]} reaches at most ${DS.fmt.num(reach, 1)} km with the warheads you chose. ${P.fallout ? "No fallout plume reaches you with this wind either." : "Fallout is off; switch it on under the extra knobs."}`;
+    else v = `<b>You're within reach of ${hits.length === 1 ? hits[0].t.name : hits.length + " targets"}</b>${hits.length === 1 ? ` (${DS.fmt.num(hits[0].d, 1)} km away)` : `, the closest being ${hits[0].t.name} at ${DS.fmt.num(hits[0].d, 1)} km`}. ${hits[0].t.note} If NATO and Russia go nuclear, there's a <b>${pct(cond)}</b> chance you end up inside ${EFF[P.effect]}.`;
+    $("verdict").innerHTML = v;
+    DS.onRender(() => drawDist(P, near, reach), "dist");
+    DS.onRender(() => drawOdds(P), "odds");
+  }
+
+  // ---------- charts ----------
+  function circles(P, c) {
+    const reach = Math.max(...P.Y.map((y) => radii(y)[P.effect]));
+    return T.map((t) => {
+      const ry = reach / KM, rx = reach / (KM * Math.cos(t.lat * Math.PI / 180));
+      return { type: "circle", xref: "x", yref: "y", x0: t.lon - rx, x1: t.lon + rx, y0: t.lat - ry, y1: t.lat + ry,
+        line: { color: c.text2, width: 1, dash: "dot" }, layer: "above" };
+    });
+  }
+  function drawMap(P) {
+    const c = DS.colors();
+    const z = [], txt = [];
+    for (let r = 0; r < G.nlat; r++) { z.push(new Array(G.nlon).fill(null)); txt.push(new Array(G.nlon).fill("")); }
+    cells.forEach((ci, n) => { const r = Math.floor(ci / G.nlon), col = ci % G.nlon; z[r][col] = R.z[n]; txt[r][col] = K[G.kom[ci]].name; });
+    const xs = Array.from({ length: G.nlon }, (_, i) => +(G.lon0 + i * G.dlon).toFixed(4));
+    const ys = Array.from({ length: G.nlat }, (_, i) => +(G.lat0 + i * G.dlat).toFixed(4));
+    const zmax = Math.max(0.05, ...R.z);
+    const seq = c.seq;
+    const scale = [[0, c.grid], [0.0001, seq[0]], [0.25, seq[1]], [0.5, seq[2]], [0.75, seq[3]], [1, seq[4]]];
+    const traces = [
+      { type: "heatmap", x: xs, y: ys, z, text: txt, zmin: 0, zmax, colorscale: scale, hoverongaps: false,
+        colorbar: { thickness: 10, len: 0.6, x: 1, tickformat: ".0%", tickfont: { color: c.text2, size: 10 }, outlinewidth: 0, title: { text: "if war", font: { size: 10, color: c.text2 } } },
+        hovertemplate: "%{text}<br>%{y:.2f}°N %{x:.2f}°E<br>If war: %{z:.1%}<extra></extra>" },
+      { type: "scatter", mode: "lines", x: D.outline.x, y: D.outline.y, line: { color: c.text2, width: 0.6 }, hoverinfo: "skip", showlegend: false, connectgaps: false },
+    ];
+    [0, 1, 2].forEach((k) => {
+      const ts = T.filter((t) => KIND[t.kind] === k);
+      traces.push({ type: "scatter", mode: "markers", name: KINDNAME[k], x: ts.map((t) => t.lon), y: ts.map((t) => t.lat),
+        marker: { size: 9, color: DS.series(k), line: { color: c.surface, width: 1.5 }, symbol: k === 0 ? "diamond" : k === 1 ? "circle" : "square" },
+        text: ts.map((t) => `<b>${t.name}</b><br>${t.note}<br>Hit chance: ${t.p.map((p, s) => S[s].name.toLowerCase() + " " + pct(p)).join(", ")}`),
+        hovertemplate: "%{text}<extra></extra>", showlegend: false });
+    });
+    traces.push({ type: "scatter", mode: "markers+text", x: [st.lon], y: [st.lat], text: ["You"], textposition: "top center",
+      textfont: { color: c.text, size: 12 }, marker: { symbol: "star", size: 18, color: c.critical, line: { color: c.surface, width: 1.5 } },
+      hovertemplate: `Your pin<br>If war: ${pct(st.cond)}<extra></extra>`, showlegend: false });
+    const narrow = innerWidth < 560;
+    Plotly.react("map", traces, DS.layout({
+      margin: { l: 4, r: 4, t: 4, b: 4 }, dragmode: false, showlegend: false,
+      xaxis: { range: st.zoom ? [st.lon - 0.6, st.lon + 0.6] : [7.95, 15.3], visible: false, fixedrange: true, scaleanchor: "y", scaleratio: Math.cos(56.2 * Math.PI / 180) },
+      yaxis: { range: st.zoom ? [st.lat - 0.2, st.lat + 0.2] : [54.5, 57.8], visible: false, fixedrange: true },
+      shapes: circles(P, c),
+      annotations: [{ x: 14.8, y: 55.45, text: "Bornholm", showarrow: false, font: { size: 10, color: c.text2 } }],
+    }), DS.config);
+    $("keys").innerHTML = KINDNAME.map((n, k) => `<span><i style="background:${DS.series(k)}"></i>${n}</span>`).join("") + `<span><i style="background:${c.critical}"></i>Your pin</span>`;
+    $("map-title").textContent = `Chance of being inside ${EFF[P.effect]}, if war breaks out`;
+  }
+
+  function drawDist(P, near, reach) {
+    const c = DS.colors();
+    const top = near.slice(0, 12).reverse();
+    const inside = top.map((n) => st.per[n.j] > 0);
+    Plotly.react("dist", [
+      { type: "bar", orientation: "h", y: top.map((n) => n.t.name), x: top.map((n) => n.d), name: "Distance from you",
+        marker: { color: inside.map((b) => b ? c.critical : DS.series(0)) },
+        customdata: top.map((n) => [pct(st.per[n.j]), n.t.note]),
+        hovertemplate: "<b>%{y}</b><br>%{x:.1f} km from your pin<br>Chance it gets you (if war): %{customdata[0]}<br>%{customdata[1]}<extra></extra>" },
+      { type: "scatter", mode: "markers", y: top.map((n) => n.t.name), x: top.map(() => reach), name: "Reach of " + EFF[P.effect],
+        marker: { symbol: "diamond", size: 11, color: c.text, line: { color: c.surface, width: 1 } }, hovertemplate: "Reach: %{x:.1f} km<extra></extra>" },
+    ], DS.layout({ xaxis: { title: { text: "km from your pin" }, rangemode: "tozero", showgrid: true }, margin: { l: 10 }, legend: { y: 1.02 } }), DS.config);
+    DS.table($("table-dist"), ["Target", "Distance (km)", "Within reach", "Chance it gets you if war"],
+      near.slice(0, 12).map((n) => [n.t.name, n.d.toFixed(1), st.per[n.j] > 0 ? "yes" : "no", pct(st.per[n.j])]));
+    $("t-dist").textContent = st.per.some((p) => p > 0) ? "Your pin is inside at least one blast zone" : `Your pin is ${DS.fmt.num(near[0].d - reach, 1)} km outside the nearest blast zone`;
+  }
+
+  function drawKommuner(P) {
+    const c = DS.colors();
+    const worst = R.kom.slice().sort((a, b) => b.cond - a.cond).slice(0, 12).reverse();
+    Plotly.react("worst", [{ type: "bar", orientation: "h", y: worst.map((k) => k.name), x: worst.map((k) => k.cond), marker: { color: DS.series(0) },
+      customdata: worst.map((k) => [DS.fmt.num(k.pop), pct(k.max)]),
+      hovertemplate: "<b>%{y}</b><br>Average if war: %{x:.1%}<br>Worst spot: %{customdata[1]}<br>Population %{customdata[0]}<extra></extra>" }],
+      DS.layout({ xaxis: { tickformat: ".0%", title: { text: "average chance a spot is hit, if war" }, showgrid: true }, margin: { l: 10 } }), DS.config);
+    $("t-worst").textContent = `${worst[worst.length - 1].name} carries the most risk`;
+    // remote: zero-risk kommuner with >20k people, furthest from any target
+    const remote = R.kom.filter((k) => k.max === 0 && k.pop > 20000)
+      .map((k) => ({ ...k, d: Math.min(...T.map((t) => distKm(k.lat, k.lon, t))), tn: T.reduce((a, t) => distKm(k.lat, k.lon, t) < distKm(k.lat, k.lon, a) ? t : a).name }))
+      .sort((a, b) => b.d - a.d).slice(0, 12).reverse();
+    Plotly.react("remote", [{ type: "bar", orientation: "h", y: remote.map((k) => k.name), x: remote.map((k) => k.d), marker: { color: c.good },
+      customdata: remote.map((k) => [DS.fmt.num(k.pop), k.tn]),
+      hovertemplate: "<b>%{y}</b><br>%{x:.0f} km to %{customdata[1]}<br>Population %{customdata[0]}<extra></extra>" }],
+      DS.layout({ xaxis: { title: { text: "km from the kommune's middle to the nearest target" }, rangemode: "tozero", showgrid: true }, margin: { l: 10 } }), DS.config);
+    $("t-remote").textContent = remote.length ? `Where to live: ${remote[remote.length - 1].name} is the most remote safe kommune` : "No big kommune is fully out of reach with these settings";
+    DS.table($("table-kom"), ["Kommune", "Population", "Average chance if war", "Worst spot if war", "Per year (average)"],
+      R.kom.slice().sort((a, b) => b.cond - a.cond).map((k) => [k.name, DS.fmt.num(k.pop), pct(k.cond), pct(k.max), oneIn(k.cond * P.war)]));
+    $("ins-safe").textContent = Math.round(R.safePop * 100) + "%";
+    // answer
+    const sl = R.kom.find((k) => k.name === "Slagelse"), cph = R.kom.find((k) => k.name === "København");
+    const slTown = pointRisk(55.403, 11.354, P).cond, cphC = pointRisk(55.676, 12.568, P).cond;
+    const rank = R.kom.slice().sort((a, b) => b.cond - a.cond).findIndex((k) => k.name === "Slagelse") + 1;
+    $("ans-h").innerHTML = slTown >= cphC ? "Yes: with these settings Slagelse town is as exposed as central Copenhagen." : slTown > 0 ? "Sort of: Slagelse town is in a blast zone, but central Copenhagen is worse." : "Not with these settings: the barracks' blast zone misses Slagelse town.";
+    $("ans-p1").innerHTML = `Slagelse town has a <b>${pct(slTown)}</b> chance of being inside ${EFF[P.effect]} if war breaks out, against <b>${pct(cphC)}</b> for central Copenhagen. Averaged over the whole kommune (most of it farmland and villages), Slagelse ranks <b>${rank} of 98</b> at ${pct(sl.cond)}, while København averages ${pct(cph.cond)}.`;
+    $("ans-p2").innerHTML = `Multiplied by a ${pct(P.war)} yearly chance of the war, Slagelse town comes out at <b>${oneIn(slTown * P.war)}</b> a year. Averaged over all Danes it is ${oneIn(R.natCond * P.war)}, and ${Math.round(R.safePop * 100)}% of Danes live in a kommune no strike in this model can reach.`;
+    if (!window._ledeSet) { $("lede-cond").textContent = pct(slTown); $("lede-ann").textContent = oneIn(slTown * P.war); window._ledeSet = true; }
+  }
+
+  function drawOdds(P) {
+    const c = DS.colors();
+    const cph = pointRisk(55.676, 12.568, P).cond * P.war, sl = pointRisk(55.403, 11.354, P).cond * P.war;
+    const rows = [["Your pin", st.ann, c.critical], ["Central Copenhagen", cph, DS.series(1)], ["Slagelse town", sl, DS.series(0)],
+      ["Average Dane", R.natCond * P.war, DS.series(2)], ["Dying in traffic (real)", D.road.annual_risk, c.text2]].filter((r) => r[1] > 0);
+    Plotly.react("odds", [{ type: "bar", x: rows.map((r) => r[0]), y: rows.map((r) => r[1]), marker: { color: rows.map((r) => r[2]) },
+      text: rows.map((r) => oneIn(r[1])), textposition: "outside", cliponaxis: false, hovertemplate: "%{x}: %{text} per year<extra></extra>" }],
+      DS.layout({ yaxis: { type: "log", tickformat: ".1e", title: { text: "chance per year" } }, margin: { t: 34 } }), DS.config);
+  }
+
+  function drawRadii(P) {
+    const c = DS.colors();
+    const ys = [], keys = ["fireball", "psi20", "psi5", "burn3", "psi1"];
+    for (let e = 0; e <= 4.75; e += 0.05) ys.push(10 ** e);
+    const tr = keys.map((k, i) => ({ type: "scatter", mode: "lines", name: EFF[k].replace(/ \(.*\)/, (m) => m), x: ys, y: ys.map((y) => radii(y)[k]),
+      line: { width: k === P.effect ? 3.5 : 2, color: i < 4 ? DS.series(i) : c.text2 }, hovertemplate: "%{x:,.0f} kt: %{y:.1f} km<extra>" + EFF[k] + "</extra>" }));
+    const marks = [10, 15, 100, 300, 800, 50000];
+    tr.push({ type: "scatter", mode: "markers", name: "Warheads on this page", x: marks, y: marks.map((y) => radii(y)[P.effect]),
+      marker: { size: 9, color: c.text, symbol: "circle-open", line: { width: 2 } }, hovertemplate: "%{x:,.0f} kt: %{y:.1f} km<extra>" + EFF[P.effect] + "</extra>" });
+    Plotly.react("radii", tr, DS.layout({ xaxis: { type: "log", title: { text: "yield (kt)" } }, yaxis: { title: { text: "radius (km)" } }, margin: { t: 60 } }), DS.config);
+  }
+
+  // targets table
+  DS.table($("table-targets"), ["Target", "Type", "Lat", "Lon", ...S.map((s) => `Hit chance: ${s.name}`), "Why it's on the list"],
+    T.map((t) => [t.name, KINDNAME[KIND[t.kind]], t.lat.toFixed(3), t.lon.toFixed(3), ...t.p.map((p) => pct(p)), t.note]));
+
+  // ---------- interaction ----------
+  document.getElementById("map").addEventListener("click", (e) => {
+    const gd = $("map"), fl = gd._fullLayout; if (!fl) return;
+    const rect = gd.getBoundingClientRect();
+    const px = e.clientX - rect.left - fl._size.l, py = e.clientY - rect.top - fl._size.t;
+    if (px < 0 || py < 0 || px > fl._size.w || py > fl._size.h) return;
+    st.lon = fl.xaxis.p2c(px); st.lat = fl.yaxis.p2c(py);
+    $("place").value = "";
+    update(false);
+  });
+  $("place").addEventListener("change", () => { const k = K[+$("place").value]; if (!k) return; st.lat = k.lat; st.lon = k.lon; update(false); });
+  ["war", "years"].forEach((id) => $(id).addEventListener("input", () => update(false)));
+  ["effect", "yield", "fallout"].forEach((id) => $(id).addEventListener("change", () => update(true)));
+  ["w0", "w1", "w2", "wind"].forEach((id) => $(id).addEventListener("input", () => update(true)));
+  function jump(best) {
+    // safest: a zero-risk land cell as far from every target as possible; worst: highest risk cell
+    let bi = 0, bv = -Infinity;
+    for (let n = 0; n < NC; n++) {
+      let v;
+      if (best) { if (R.z[n] > 0) continue; let m = Infinity; for (let j = 0; j < NT; j++) m = Math.min(m, Math.hypot(DX[n * NT + j], DY[n * NT + j])); v = m; }
+      else v = R.z[n];
+      if (v > bv) { bv = v; bi = n; }
+    }
+    st.lat = cellLat[bi]; st.lon = cellLon[bi]; $("place").value = ""; update(false);
+  }
+  $("zoom").addEventListener("click", () => { st.zoom = !st.zoom; $("zoom").setAttribute("aria-pressed", st.zoom); $("zoom").textContent = st.zoom ? "Show all of Denmark" : "Zoom to my pin"; update(false); });
+  $("safest").addEventListener("click", () => jump(true));
+  $("riskiest").addEventListener("click", () => jump(false));
+  update(true);
+})();
+  </script>
+</body>
+</html>
