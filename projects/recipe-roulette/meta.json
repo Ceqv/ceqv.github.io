@@ -1,0 +1,33 @@
+{
+  "slug": "recipe-roulette",
+  "title": "What should I cook tonight, and what will it cost?",
+  "category": "Free choice",
+  "tagline": "Spin one of 128 dishes from 25 world kitchens that fits your calories and protein, priced at Danish supermarket prices.",
+  "tags": [
+    "recommender",
+    "nutrition",
+    "price index",
+    "Statistics Denmark",
+    "interactive"
+  ],
+  "data": "mixed",
+  "order": 31,
+  "oneliner": "A recipe roulette across 25 world kitchens with macros, daily-goal matching and Danish prices.",
+  "keywords": [
+    "opskrift",
+    "aftensmad",
+    "recipe",
+    "macros",
+    "protein",
+    "kalorier",
+    "calories",
+    "tilbud",
+    "tilbudsavis",
+    "dagligvarer",
+    "priser",
+    "world food",
+    "japansk",
+    "meal planner"
+  ],
+  "new": true
+}

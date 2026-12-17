@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What should I cook tonight? · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>
+    .toy-grid { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 22px; align-items: start; margin-top: 10px; }
+    .toy-grid > div { min-width: 0; }
+    .toy-side { display: flex; flex-direction: column; gap: 12px; }
+    .toy-side .kpi.hero-kpi .value { font-size: 3rem; }
+    .spinrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 4px 0 14px; }
+    .spinrow button.primary { font-size: 1.05rem; padding: 10px 20px; }
+    .spinrow .hint { font-size: .82rem; color: var(--text-secondary); }
+    .dish { background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; }
+    .dish .flag { font-size: 2rem; line-height: 1; margin-right: 8px; vertical-align: -4px; }
+    .dish h2 { font-size: 1.55rem; margin: 2px 0 2px; }
+    .dish .local { color: var(--text-secondary); font-style: italic; margin-bottom: 8px; }
+    .dish .meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+    .pill { display: inline-block; border: 1px solid var(--border); border-radius: 99px; padding: 2px 10px; font-size: .78rem; background: var(--surface-1); white-space: nowrap; }
+    .pill.on { border-color: var(--cat); color: var(--cat); font-weight: 600; }
+    .macros { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+    .macros div { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+    .macros b { display: block; font-family: var(--display); font-size: 1.35rem; font-weight: 560; font-variant-numeric: tabular-nums; }
+    .macros span { font-family: var(--mono); font-size: .64rem; letter-spacing: .07em; text-transform: uppercase; color: var(--text-secondary); }
+    .method-line { font-size: .92rem; margin: 10px 0 4px; }
+    .ings { width: 100%; border-collapse: collapse; font-size: .84rem; margin-top: 6px; }
+    .ings td { padding: 3px 6px; border-bottom: 1px solid var(--border); }
+    .ings td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .ings .tagsale { font-size: .68rem; font-family: var(--mono); color: var(--cat); white-space: nowrap; }
+    .ings .tagnow { font-size: .68rem; font-family: var(--mono); color: var(--text-secondary); white-space: nowrap; }
+    .gauge { position: relative; height: 12px; border-radius: 6px; margin: 10px 0 4px; background: linear-gradient(90deg, var(--good), var(--warning), var(--serious)); opacity: .85; }
+    .gauge i { position: absolute; top: -5px; width: 4px; height: 22px; border-radius: 2px; background: var(--text-primary); transform: translateX(-2px); transition: left .3s; }
+    .gauge-l { display: flex; justify-content: space-between; font-size: .7rem; color: var(--emph-muted); font-family: var(--mono); }
+    .alts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+    .alt { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; cursor: pointer; transition: transform .15s, border-color .15s; min-width: 0; }
+    .alt:hover { border-color: var(--cat); transform: translateY(-2px); }
+    .alt .t { font-weight: 600; font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .alt .m { font-size: .75rem; color: var(--text-secondary); }
+    .verdict { margin: 0 0 12px; padding: 10px 14px; border-left: 3px solid var(--cat); background: var(--surface-2); border-radius: 0 8px 8px 0; font-size: .92rem; }
+    .controls label.cb { text-transform: none; letter-spacing: 0; display: flex; gap: 6px; align-items: center; }
+    .dish.spinning { animation: wob .45s ease-in-out; }
+    @keyframes wob { 0% { transform: rotate(0) } 30% { transform: rotate(-1.2deg) scale(.985) } 70% { transform: rotate(1deg) } 100% { transform: rotate(0) } }
+    @media (prefers-reduced-motion: reduce) { .dish.spinning { animation: none; } }
+    @media (max-width: 860px) { .toy-grid { grid-template-columns: minmax(0, 1fr); } .toy { padding: 22px 16px; } .macros { grid-template-columns: repeat(3, minmax(0, 1fr)); } .alts { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Free choice / Recipe roulette</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/recipe-roulette">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Free choice · <span class="badge">Curated recipes</span> <span class="badge real">Real price index</span></div>
+      <h1>What should I cook tonight, <em>and what will it cost?</em></h1>
+      <p class="question">Spin a dish from 25 world kitchens that fits the calories and protein you have left today, and see what it costs in a Danish supermarket.</p>
+      <p class="lede" id="lede">Loading…</p>
+    </section>
+
+    <section class="toy">
+      <div class="controls">
+        <div class="control"><label for="kcal">Calories left for this meal</label><input type="range" id="kcal" min="300" max="1500" step="25" value="750"><span class="val" id="kcal-val"></span></div>
+        <div class="control"><label for="prot">Protein still needed</label><input type="range" id="prot" min="0" max="100" step="5" value="40"><span class="val" id="prot-val"></span></div>
+        <div class="control"><label for="budget">Max price per serving</label><input type="range" id="budget" min="10" max="60" step="1" value="60"><span class="val" id="budget-val"></span></div>
+        <div class="control"><label for="diet">Diet</label><select id="diet"><option value="any">Anything</option><option value="vegetarian">Vegetarian</option><option value="vegan">Vegan</option></select></div>
+      </div>
+      <details class="more-knobs"><summary>More knobs</summary>
+        <div class="controls">
+          <div class="control"><label for="kitchen">Kitchen</label><select id="kitchen"><option value="all">All 25 kitchens</option></select></div>
+          <div class="control"><label for="time">Max cooking time</label><input type="range" id="time" min="15" max="300" step="5" value="300"><span class="val" id="time-val"></span></div>
+          <div class="control"><label for="lean">Lean toward</label><select id="lean"><option value="none">Nothing in particular</option><option value="lowcarb">Fewer carbs</option><option value="lowfat">Less fat</option><option value="cheap">Cheapest</option></select></div>
+          <div class="control"><label for="hunt">Offer hunting</label><input type="range" id="hunt" min="0" max="100" step="10" value="50"><span class="val" id="hunt-val"></span></div>
+          <div class="control"><label class="cb"><input type="checkbox" id="scale" checked> Scale the portion to my calories (0.5x to 2x)</label></div>
+        </div>
+      </details>
+      <div class="spinrow">
+        <button type="button" class="primary" id="spin">🎲 Spin a recipe</button>
+        <button type="button" id="wild">🌍 Anything, ignore my goals</button>
+        <span class="hint" id="pool">–</span>
+      </div>
+      <div class="verdict" id="verdict" aria-live="polite">–</div>
+      <div class="toy-grid">
+        <div>
+          <div class="dish" id="dish"></div>
+          <div class="section-label" style="margin:14px 0 0">Also fits</div>
+          <div class="alts" id="alts"></div>
+        </div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label">Price per portion</div><div class="value" id="k-price">–</div>
+            <div class="gauge"><i id="g-mark"></i></div><div class="gauge-l"><span>cheapest</span><span>dearest of 128</span></div>
+            <div class="note" id="k-price-n" style="margin-top:6px"></div></div>
+          <div class="kpi"><div class="label">Protein goal</div><div class="value" id="k-prot">–</div><div class="note" id="k-prot-n"></div></div>
+          <div class="kpi"><div class="label">Protein per 10 kr.</div><div class="value" id="k-ppk">–</div><div class="note" id="k-ppk-n"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid cols-2" style="margin-top:16px">
+      <div class="card span-2">
+        <h2 id="t-scatter">Protein per krone: pulses, pork and chicken beat beef and fish</h2>
+        <div class="sub">Each dot is one serving: price (kr., latest month) against protein (g). Highlighted: dishes that pass your current filters and goals. Click a dot to cook it.</div>
+        <div id="c-scatter" class="chart tall"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="tb-scatter"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t-ing">Where the money goes in this dish</h2>
+        <div class="sub">Cost of each ingredient in one portion (kr.). Blue bars are ingredient groups that are on offer most weeks.</div>
+        <div id="c-ing" class="chart"></div>
+      </div>
+      <div class="card">
+        <h2 id="t-kit">Italian is the cheapest kitchen, Thai the dearest</h2>
+        <div class="sub">Average price per serving by kitchen (kr.). Hover for protein and calories.</div>
+        <div id="c-kit" class="chart" style="height:620px"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="tb-kit"></div></details>
+      </div>
+      <div class="card span-2">
+        <h2 id="t-now">What is cheap right now</h2>
+        <div class="sub" id="s-now">Statistics Denmark consumer price index per food item: average of the last two months against the twelve before (%). Below zero = cheaper than usual.</div>
+        <div id="c-now" class="chart tall"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="tb-now"></div></details>
+      </div>
+    </div>
+
+    <div class="insight card" style="margin-top:16px" id="ins1"></div>
+    <div class="insight card" style="margin-top:12px" id="ins2"></div>
+
+    <section class="card method" style="margin-top:16px">
+      <h2>Method & data</h2>
+      <p><strong>Recipes (curated).</strong> 128 well-known home dishes, 5 to 7 per kitchen across 25 kitchens, one serving each. Ingredient weights per serving are my estimates of a standard home version, not copied from a particular cookbook. Each line in <code>analysis/recipes.py</code> is <em>kitchen | dish | local name | minutes | ingredient:grams | method</em>, so adding dishes from your own books is one line each.</p>
+      <p><strong>Macros (computed).</strong> Calories, protein, fat and available carbohydrate come from a 145-ingredient table (per 100 g, as bought) of rounded generic values in the style of <a href="https://frida.fooddata.dk/">Frida (DTU Food)</a> and USDA FoodData Central, typed in, not looked up per brand. Cooking losses, oil left in the pan and brand differences are ignored, so treat numbers as ±15%. Stock is assumed vegetable stock for the diet labels.</p>
+      <p><strong>Prices.</strong> Each ingredient has an assumed regular 2025 shelf price per kg in a Danish discount or mid-range supermarket. <code>build.py</code> rescales it to <span id="m-latest">the latest month</span> with the matching item of Statistics Denmark's consumer price index, <a href="https://www.statbank.dk/PRIS01">table PRIS01</a> (ECOICOP v2, monthly, 2025 = 100), e.g. hakket oksekød follows "Meat of bovine animals" and butter follows "Butter and other fats derived from milk". Spices, oil and sauces are charged only for the grams used.</p>
+      <p><strong>Offers.</strong> The plan was to read two months of Tilbudsavisen (eTilbudsavis) offers, but the site cannot be reached from the build machine and has no open history. Instead each ingredient group carries an <em>assumption</em>: the share of weeks it is on offer in at least one big chain, and the typical discount (fresh meat 75% of weeks at about 30% off, cheese 65% at 30%, spices 10% at 20%, see <code>analysis/ingredients.py</code>). The "offer hunting" knob sets how often you actually buy on offer: expected price = regular × (1 − hunting × offer chance × discount). As a real-data check, the "cheap right now" chart and the price-noise column use PRIS01 itself, whose scanner-data prices include offers.</p>
+      <p class="small muted">Not dietary advice. Prices are per portion of ingredients actually used; you usually have to buy a whole pack.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
+  </main>
+  <script>
+  const FLAG = { "Danish": "🇩🇰", "Japanese": "🇯🇵", "Korean": "🇰🇷", "Chinese": "🇨🇳", "Thai": "🇹🇭", "Vietnamese": "🇻🇳", "Indonesian": "🇮🇩", "Filipino": "🇵🇭", "Indian": "🇮🇳", "Lebanese": "🇱🇧", "Turkish": "🇹🇷", "Greek": "🇬🇷", "Italian": "🇮🇹", "French": "🇫🇷", "Spanish": "🇪🇸", "German": "🇩🇪", "British": "🇬🇧", "American": "🇺🇸", "Mexican": "🇲🇽", "Peruvian": "🇵🇪", "Brazilian": "🇧🇷", "Jamaican": "🇯🇲", "Moroccan": "🇲🇦", "Ethiopian": "🇪🇹", "West African": "🌍" };
+  const SHORT = { "011221": "Beef", "011222": "Pork", "011223": "Lamb", "011224": "Chicken", "01123": "Bacon, ham, chorizo", "01125": "Sausages", "01131": "Fresh/frozen fish", "01133": "Tinned fish, herring", "01134": "Shrimp", "01141": "Whole milk", "01142": "Milk", "01143": "Cream", "01144": "Coconut milk", "01145": "Cheese", "01146": "Yogurt, skyr, creme fraiche", "01148": "Eggs", "01151": "Cooking oil", "01152": "Butter", "01111": "Rice", "01112": "Flour", "01113": "Bread", "01114": "Oats", "01115": "Pasta, noodles, couscous", "01119": "Bulgur, rice cakes", "01161": "Tropical fruit", "01162": "Citrus", "01163": "Apples", "01165": "Plantain", "01167": "Dried fruit", "01168": "Nuts", "01169": "Olives", "01171": "Salad, cabbage, herbs", "01172": "Tomatoes, peppers", "01173": "Beans, sprouts", "01174": "Onions, carrots, mushrooms", "01175": "Potatoes", "01176": "Dried lentils", "01178": "Frozen veg", "01179": "Tinned veg, pulses, tofu", "01181": "Sugar", "01183": "Honey", "01184": "Peanut butter, tahini", "01193": "Sauces, condiments", "01194": "Spices", "01199": "Nori, other", "02121": "Wine" };
+  const $ = (id) => document.getElementById(id);
+  const kr = (x) => x.toLocaleString("da-DK", { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + " kr.";
+  const kr1 = (x) => x.toLocaleString("da-DK", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " kr.";
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let D, R, cur = null, rnd = DS.rng(Date.now() % 100000), ranked = [];
+
+  const S = () => ({ kcal: +$("kcal").value, prot: +$("prot").value, budget: +$("budget").value, diet: $("diet").value, kitchen: $("kitchen").value,
+    time: +$("time").value, lean: $("lean").value, hunt: +$("hunt").value / 100, scale: $("scale").checked });
+
+  function offerPrice(r, hunt) {
+    let tot = 0;
+    for (const [k, g] of r.ing) { const I = D.ingredients[k], s = D.sale[I.group]; tot += I.kr * g / 1000 * (1 - hunt * s.p * s.depth); }
+    return tot;
+  }
+  function portion(r, s) { return s.scale ? Math.min(2, Math.max(0.5, s.kcal / r.kcal)) : 1; }
+
+  function evaluate(r, s) {
+    const q = portion(r, s), price = offerPrice(r, s.hunt) * q, kcal = r.kcal * q, p = r.p * q;
+    const dietOk = s.diet === "any" || (s.diet === "vegetarian" ? r.diet !== "meat/fish" : r.diet === "vegan");
+    const pass = dietOk && (s.kitchen === "all" || r.kitchen === s.kitchen) && r.minutes <= s.time && price <= s.budget;
+    // goal fit: calorie miss (after portion scaling) and protein shortfall, in "points"
+    const kmiss = Math.abs(kcal - s.kcal) / 100, pshort = Math.max(0, s.prot - p) / 8;
+    let pen = kmiss * kmiss + pshort * pshort;
+    if (s.lean === "lowcarb") pen += Math.max(0, (r.c * 4 / r.kcal) - 0.25) * 12;
+    if (s.lean === "lowfat") pen += Math.max(0, (r.f * 9 / r.kcal) - 0.30) * 12;
+    if (s.lean === "cheap") pen += price / 6;
+    return { r, q, price, kcal, p, pass, fit: Math.exp(-pen / 2), pen };
+  }
+
+  function rankAll() {
+    const s = S();
+    ranked = R.map((r) => evaluate(r, s));
+    const pool = ranked.filter((e) => e.pass);
+    const good = pool.filter((e) => e.fit > 0.3);
+    $("pool").textContent = `${pool.length} of ${R.length} dishes pass your filters, ${good.length} also fit your calories and protein well.`;
+    return { s, pool, good };
+  }
+
+  function spin(wild) {
+    const { s, pool } = rankAll();
+    let pick;
+    if (wild) pick = ranked[Math.floor(rnd() * ranked.length)];
+    else if (!pool.length) pick = null;
+    else {
+      // weighted random: well-fitting dishes are much more likely, but there is always some surprise
+      const w = pool.map((e) => Math.pow(e.fit, 2) + 0.002), tot = w.reduce((a, b) => a + b, 0);
+      let x = rnd() * tot, i = 0;
+      while ((x -= w[i]) > 0 && i < w.length - 1) i++;
+      pick = pool[i];
+      if (cur && pool.length > 1 && pick.r.id === cur) return spin(false);
+    }
+    if (!pick) { $("verdict").innerHTML = "Nothing in the backlog passes these filters. Raise the price cap or the cooking time, or allow more diets."; return; }
+    show(pick.r.id, true);
+  }
+
+  function show(id, anim) {
+    cur = id;
+    const s = S();
+    const e = evaluate(R[id], s), r = e.r;
+    const reg = r.kr * e.q, off = e.price;
+    const pct = ranked.length ? ranked.filter((x) => x.r.kr < r.kr).length / (R.length - 1) : 0.5;
+    const dish = $("dish");
+    const scaled = e.q !== 1 ? `<span class="pill on">${e.q.toFixed(2).replace(/0$/, "")}× portion</span>` : "";
+    const fitWord = e.fit > 0.6 ? "great fit" : e.fit > 0.3 ? "decent fit" : "loose fit";
+    const rows = r.ing.map(([k, g, lab]) => {
+      const I = D.ingredients[k], sg = D.sale[I.group], it = D.items[I.cpi];
+      const cost = I.kr * g * e.q / 1000;
+      const tags = [];
+      if (sg.p >= 0.5) tags.push(`<span class="tagsale" title="${esc(sg.label)}: on offer about ${Math.round(sg.p * 100)}% of weeks, ~${Math.round(sg.depth * 100)}% off">often on offer</span>`);
+      if (it.now_vs_usual <= -0.04) tags.push(`<span class="tagnow" title="${esc(it.name)}: last two months ${(it.now_vs_usual * 100).toFixed(1)}% vs the twelve before">cheap now</span>`);
+      return `<tr><td>${esc(lab ? lab.charAt(0).toUpperCase() + lab.slice(1) : I.en)} ${tags.join(" ")}</td><td class="n">${Math.round(g * e.q)} g</td><td class="n">${kr1(cost)}</td></tr>`;
+    }).join("");
+    dish.innerHTML = `<div><span class="flag">${FLAG[r.kitchen] || "🍽️"}</span><span class="pill">${esc(r.kitchen)}</span></div>
+      <h2>${esc(r.name)}</h2><div class="local">${esc(r.local)}</div>
+      <div class="meta"><span class="pill">⏱ ${r.minutes} min</span><span class="pill">${r.diet}</span>${scaled}<span class="pill ${e.fit > 0.3 ? "on" : ""}">${fitWord}</span></div>
+      <div class="macros"><div><b>${Math.round(e.kcal)}</b><span>kcal</span></div><div><b>${Math.round(e.p)} g</b><span>protein</span></div>
+        <div><b>${Math.round(r.f * e.q)} g</b><span>fat</span></div><div><b>${Math.round(r.c * e.q)} g</b><span>carbs</span></div><div><b>${Math.round(r.p * 4 / r.kcal * 100)}%</b><span>kcal from protein</span></div></div>
+      <p class="method-line">${esc(r.method)}</p>
+      <details><summary class="small muted" style="cursor:pointer">Ingredients and cost (${r.ing.length})</summary><table class="ings">${rows}</table></details>`;
+    if (anim) { dish.classList.remove("spinning"); void dish.offsetWidth; dish.classList.add("spinning"); }
+
+    DS.countUp("k-price", off, (x) => kr1(x));
+    $("g-mark").style.left = (pct * 100).toFixed(1) + "%";
+    $("k-price-n").innerHTML = `Regular ${kr1(reg)}; with your offer hunting you save about ${kr1(reg - off)}; cheaper than ${Math.round((1 - pct) * 100)}% of the backlog per standard serving.`;
+    const gap = s.prot - e.p;
+    DS.countUp("k-prot", e.p, (x) => Math.round(x) + " g");
+    $("k-prot-n").textContent = s.prot === 0 ? "No protein target set." : gap <= 0 ? `Covers your ${s.prot} g with ${Math.round(-gap)} g to spare.` : `${Math.round(gap)} g short of your ${s.prot} g. Add an egg or skyr.`;
+    const ppk = e.p / off * 10, all = R.map((x) => x.p / x.kr * 10).sort((a, b) => a - b), med = all[Math.floor(all.length / 2)];
+    DS.countUp("k-ppk", ppk, (x) => x.toFixed(1) + " g");
+    $("k-ppk-n").textContent = `Backlog median ${med.toFixed(1)} g per 10 kr. at regular prices.`;
+    const why = [];
+    if (!e.pass) why.push("it does not pass your current filters (spun with goals off)");
+    $("verdict").innerHTML = `<strong>${FLAG[r.kitchen] || ""} ${esc(r.name)}</strong>: ${Math.round(e.kcal)} kcal and ${Math.round(e.p)} g protein for ${kr1(off)}${e.q !== 1 ? ` (${e.q.toFixed(2)} portions)` : ""}. ${why.length ? "Note: " + why.join(", ") + "." : fitWord.charAt(0).toUpperCase() + fitWord.slice(1) + " for what you have left today."}`;
+
+    const alts = ranked.filter((x) => x.pass && x.r.id !== id).sort((a, b) => b.fit - a.fit || a.price - b.price).slice(0, 3);
+    $("alts").innerHTML = alts.length ? alts.map((x) => `<div class="alt" data-id="${x.r.id}"><div class="t">${FLAG[x.r.kitchen] || ""} ${esc(x.r.name)}</div><div class="m">${Math.round(x.kcal)} kcal · ${Math.round(x.p)} g protein · ${kr1(x.price)}</div></div>`).join("") : `<div class="small muted">Nothing else passes the filters.</div>`;
+    $("alts").querySelectorAll(".alt").forEach((el) => el.addEventListener("click", () => show(+el.dataset.id, true)));
+    drawScatter(); drawIng(); drawKitchens();
+  }
+
+  function drawScatter() {
+    DS.onRender(() => {
+      const c = DS.colors(), s = S();
+      const pass = ranked.filter((e) => e.pass && e.fit > 0.3), rest = ranked.filter((e) => !(e.pass && e.fit > 0.3));
+      const tr = (arr, name, color, size) => ({ type: "scatter", mode: "markers", name, x: arr.map((e) => e.r.kr), y: arr.map((e) => e.r.p),
+        customdata: arr.map((e) => [e.r.id, e.r.name, e.r.kitchen, e.r.kcal]), marker: { color, size, line: { width: 1, color: c.surface } },
+        hovertemplate: "<b>%{customdata[1]}</b><br>%{customdata[2]}<br>%{x:.1f} kr. · %{y:.0f} g protein · %{customdata[3]} kcal<extra></extra>" });
+      const cr = R[cur];
+      const traces = [tr(rest, "Other dishes", c.text2, 8), tr(pass, "Fits your goals and filters", DS.series(0), 10),
+        { type: "scatter", mode: "markers+text", name: "Tonight", x: [cr.kr], y: [cr.p], text: [cr.name], textposition: "top center", textfont: { color: c.text, size: 12 },
+          marker: { color: DS.series(1), size: 20, symbol: "star", line: { width: 1, color: c.surface } }, hoverinfo: "skip" }];
+      Plotly.react("c-scatter", traces, DS.layout({ xaxis: { title: { text: "Price per standard serving (kr.)" }, rangemode: "tozero" }, yaxis: { title: { text: "Protein (g)" }, rangemode: "tozero" } }), DS.config);
+    }, "scatter");
+  }
+
+  function drawIng() {
+    DS.onRender(() => {
+      const c = DS.colors(), r = R[cur], q = portion(r, S());
+      const rows = r.ing.map(([k, g, lab]) => { const I = D.ingredients[k]; const nm = lab ? lab.charAt(0).toUpperCase() + lab.slice(1) : I.en.split(" (")[0].split(",")[0].replace(/ \d.*$/, ""); return { n: nm.length > 24 ? nm.slice(0, 23) + "…" : nm, v: I.kr * g * q / 1000, often: D.sale[I.group].p >= 0.5, grp: D.sale[I.group].label }; })
+        .sort((a, b) => a.v - b.v);
+      const mk = (often) => ({ type: "bar", orientation: "h", name: often ? "Often on offer" : "Rarely on offer", x: rows.map((d) => d.often === often ? d.v : null), y: rows.map((d) => d.n),
+        marker: { color: often ? DS.series(0) : c.text2 }, customdata: rows.map((d) => d.grp), hovertemplate: "%{y}: %{x:.2f} kr.<br>%{customdata}<extra></extra>" });
+      const top = rows[rows.length - 1], tot = rows.reduce((a, b) => a + b.v, 0);
+      $("t-ing").textContent = `${top.n} is ${Math.round(top.v / tot * 100)}% of the bill`;
+      $("c-ing").style.height = Math.max(300, rows.length * 26 + 90) + "px";
+      Plotly.react("c-ing", [mk(true), mk(false)], DS.layout({ barmode: "overlay", margin: { l: 150 }, xaxis: { title: { text: "kr. per portion" } }, yaxis: { automargin: true } }), DS.config);
+    }, "ing");
+  }
+
+  function drawKitchens() {
+    const by = {};
+    for (const r of R) (by[r.kitchen] ||= []).push(r);
+    const rows = Object.entries(by).map(([k, a]) => ({ k, kr: a.reduce((s, r) => s + r.kr, 0) / a.length, p: a.reduce((s, r) => s + r.p, 0) / a.length, kcal: a.reduce((s, r) => s + r.kcal, 0) / a.length, n: a.length }))
+      .sort((a, b) => a.kr - b.kr);
+    $("t-kit").textContent = `${rows[0].k} is the cheapest kitchen, ${rows[rows.length - 1].k} the dearest`;
+    DS.onRender(() => {
+      const c = DS.colors(), ck = R[cur] ? R[cur].kitchen : "";
+      Plotly.react("c-kit", [{ type: "bar", orientation: "h", x: rows.map((d) => d.kr), y: rows.map((d) => (FLAG[d.k] || "") + " " + d.k),
+        marker: { color: rows.map((d) => d.k === ck ? DS.series(0) : c.text2) }, customdata: rows.map((d) => [d.p, d.kcal, d.n]),
+        hovertemplate: "%{y}: %{x:.1f} kr. per serving<br>%{customdata[0]:.0f} g protein · %{customdata[1]:.0f} kcal · %{customdata[2]} dishes<extra></extra>" }],
+        DS.layout({ margin: { l: 10 }, xaxis: { title: { text: "Average kr. per serving" }, rangemode: "tozero" }, yaxis: { automargin: true }, showlegend: false }), DS.config);
+    }, "kit");
+    DS.table($("tb-kit"), ["Kitchen", "Dishes", "Avg kr.", "Avg protein g", "Avg kcal"], rows.map((d) => [d.k, d.n, d.kr.toFixed(1), d.p.toFixed(1), Math.round(d.kcal)]));
+  }
+
+  function drawNow() {
+    // only CPI items used by at least one ingredient; label with the ingredients that follow it
+    const used = {};
+    for (const [k, I] of Object.entries(D.ingredients)) (used[I.cpi] ||= []).push(I.en.split(" (")[0].split(",")[0]);
+    const rows = Object.entries(D.items).filter(([code]) => used[code]).map(([code, it]) => ({ code, ...it, ex: used[code].slice(0, 4).join(", ") + (used[code].length > 4 ? "…" : ""),
+      short: SHORT[code] || it.name.slice(0, 30) }))
+      .sort((a, b) => a.now_vs_usual - b.now_vs_usual);
+    const cheap = rows.filter((d) => d.now_vs_usual < -0.04);
+    $("t-now").textContent = cheap.length ? `${cheap.slice(0, 3).map((d) => d.short.split(",")[0]).join(", ").replace(/, ([^,]*)$/, " and $1")} cost less than usual this autumn` : "Few food prices are below their usual level right now";
+    DS.onRender(() => {
+      const c = DS.colors();
+      Plotly.react("c-now", [{ type: "bar", x: rows.map((d) => d.short), y: rows.map((d) => d.now_vs_usual * 100),
+        marker: { color: rows.map((d) => d.now_vs_usual < -0.015 ? c.div[2] : d.now_vs_usual > 0.015 ? c.div[0] : c.div[1]) },
+        customdata: rows.map((d) => [d.ex, d.yoy * 100, d.noise * 100]),
+        hovertemplate: "<b>%{x}</b><br>Last 2 months vs prior 12: %{y:+.1f}%<br>vs a year ago: %{customdata[1]:+.1f}%<br>Typical month-to-month swing: %{customdata[2]:.1f}%<br>Used for: %{customdata[0]}<extra></extra>" }],
+        DS.layout({ margin: { b: 140 }, xaxis: { tickangle: -40, automargin: true }, yaxis: { title: { text: "% vs usual (negative = cheaper)" }, ticksuffix: "%" }, showlegend: false }), DS.config);
+    }, "now");
+    DS.table($("tb-now"), ["CPI item", "Code", "Last 2 mo. vs prior 12", "vs year ago", "Monthly swing", "Ingredients"], rows.map((d) => [d.name, d.code, (d.now_vs_usual * 100).toFixed(1) + "%", (d.yoy * 100).toFixed(1) + "%", (d.noise * 100).toFixed(1) + "%", used[d.code].join(", ")]));
+    return rows;
+  }
+
+  function fullTable() {
+    DS.table($("tb-scatter"), ["Dish", "Kitchen", "Min", "kcal", "Protein g", "Fat g", "Carbs g", "kr. regular", "Diet"],
+      R.slice().sort((a, b) => a.kitchen.localeCompare(b.kitchen)).map((r) => [r.name, r.kitchen, r.minutes, r.kcal, r.p, r.f, r.c, r.kr.toFixed(1), r.diet]));
+  }
+
+  (async () => {
+    D = await DS.loadJSON("data/recipes.json");
+    R = D.recipes;
+    const kits = [...new Set(R.map((r) => r.kitchen))].sort();
+    $("kitchen").insertAdjacentHTML("beforeend", kits.map((k) => `<option value="${k}">${FLAG[k] || ""} ${k}</option>`).join(""));
+    const ym = (m) => new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleString("en-GB", { month: "long", year: "numeric" });
+    $("m-latest").textContent = ym(D.latest);
+    $("s-now").textContent = `Statistics Denmark consumer price index per food item: average of ${ym(D.last2[0]).split(" ")[0]} and ${ym(D.last2[1])} against the twelve months before (%). Below zero = cheaper than usual. Hover for the year-on-year change and typical monthly swing.`;
+    const by = (f) => R.slice().sort((a, b) => f(a) - f(b));
+    const cheap = by((r) => r.kr), ppk = by((r) => -r.p / r.kr);
+    const avgK = R.reduce((s, r) => s + r.kcal, 0) / R.length, avgKr = R.reduce((s, r) => s + r.kr, 0) / R.length;
+    $("lede").innerHTML = `128 dishes from 25 kitchens average <strong>${Math.round(avgK)} kcal and ${kr(avgKr)}</strong> a serving at ${ym(D.latest)} Danish prices. The cheapest, ${cheap[0].name.toLowerCase()} (${FLAG[cheap[0].kitchen]}), costs <strong>${kr1(cheap[0].kr)}</strong> for ${Math.round(cheap[0].p)} g protein; the dearest, ${cheap[cheap.length - 1].name.toLowerCase()}, costs ${kr1(cheap[cheap.length - 1].kr)} a serving`;
+    const nowRows = drawNow();
+    const b = D.items["01152"], ch = D.items["01145"];
+    const GR = { "beef": ["beef_mince", "beef_lean", "beef_stew"], "fish and shrimp": ["salmon", "cod", "white_fish", "shrimp", "tuna_can"], "chicken": ["chicken_breast", "chicken_thigh"], "pork": ["pork_mince", "pork_belly", "pork_shoulder", "pork_chop", "pork_tenderloin"], "lentils, beans and chickpeas": ["red_lentils", "green_lentils", "chickpeas", "black_beans", "kidney_beans", "white_beans", "chickpea_flour"] };
+    const gp = Object.entries(GR).map(([g, ks]) => { const a = R.filter((r) => r.ing.some(([k]) => ks.includes(k))); return { g, n: a.length, v: a.reduce((s, r) => s + r.p, 0) / a.reduce((s, r) => s + r.kr, 0) * 10 }; }).sort((a, b) => b.v - a.v);
+    $("ins1").innerHTML = `<strong>Beef and fish are the expensive way to hit a protein goal.</strong> Dishes built on ${gp.slice(0, 3).map((x) => `${x.g} (${x.v.toFixed(1)} g per 10 kr.)`).join(", ")} deliver about ${Math.round((gp[0].v / gp[gp.length - 1].v - 1) * 100)}% more protein per krone than ${gp.slice(3).map((x) => `${x.g} (${x.v.toFixed(1)} g)`).join(" or ")}. The single best value is ${ppk[0].name.toLowerCase()} at ${(ppk[0].p / ppk[0].kr * 10).toFixed(1)} g per 10 kr., thanks to cheap pasta and cheese.`;
+    $("ins2").innerHTML = `<strong>Dairy is the bargain of ${D.latest.slice(0, 4)}.</strong> Butter is ${Math.abs(b.yoy * 100).toFixed(0)}% and cheese ${Math.abs(ch.yoy * 100).toFixed(0)}% cheaper than a year ago in Statistics Denmark's index, and butter also has the biggest month-to-month swings of any food item (${(b.noise * 100).toFixed(0)}% typical move), the signature of heavy offer pricing. Buy it on offer and freeze it.`;
+    fullTable();
+    drawKitchens();
+    DS.bind("kcal", () => { rankAll(); show(cur); }, (v) => v + " kcal");
+    DS.bind("prot", () => { rankAll(); show(cur); }, (v) => v + " g");
+    DS.bind("budget", () => { rankAll(); show(cur); }, (v) => v >= 60 ? "no limit" : v + " kr.");
+    DS.bind("time", () => { rankAll(); show(cur); }, (v) => v >= 300 ? "no limit" : v + " min");
+    DS.bind("hunt", () => { rankAll(); show(cur); }, (v) => v == 0 ? "never" : v == 100 ? "always" : v + "%");
+    ["diet", "kitchen", "lean", "scale"].forEach((id) => $(id).addEventListener("change", () => { rankAll(); show(cur); }));
+    $("spin").addEventListener("click", () => spin(false));
+    $("wild").addEventListener("click", () => spin(true));
+    rankAll();
+    spin(false);
+    $("c-scatter").on("plotly_click", (ev) => { const p = ev.points[0]; if (p && p.customdata) show(p.customdata[0], true); });
+  })();
+  </script>
+</body>
+</html>
