@@ -28,7 +28,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="../../">Infinite Data Science</a>
-    <span class="crumb">/ Finance / Would a Copenhagen flat have beaten Danish stocks?</span>
+    <span class="crumb">/ Finance / Flat vs stocks</span>
     <span class="spacer"></span>
     <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/flat-vs-stocks">Code</a>
     <button id="theme-toggle" title="Toggle dark mode">◐</button>
@@ -37,7 +37,7 @@
     <section class="hero">
       <div class="kicker">Finance · <span class="badge real">Real data (Statistics Denmark)</span></div>
       <h1>Would a Copenhagen <em>flat</em> have beaten Danish stocks?</h1>
-      <p class="question">Everyone knows a Copenhagen flat rose about 15× since 1992. Here it is raced against the Danish stock market, after inflation, from any start date you pick.</p>
+      <p class="question">Everyone knows a Copenhagen flat rose about 13× since 1996, the first year the stock index covers. Here it is raced against the Danish stock market, after inflation, from any start date you pick.</p>
       <p class="lede">Barely, and only on price: a Copenhagen flat bought in Q1 1996 finished <strong id="lede-n">7 %</strong> ahead of the OMXC price index in real terms. Count what each asset pays you, 2 % dividends against 3 % rent saved, and the flat ends <strong id="lede-n2">19 %</strong> behind.</p>
     </section>
 
@@ -223,7 +223,7 @@
         { type: "bar", orientation: "h", y: rows.map(w => nm(w.a)), x: rows.map(w => w.v), marker: { color: rows.map(w => w.a === S.area ? c0 : col.text2), opacity: 1 }, hovertemplate: "%{y}: %{x:.2f}× real<extra></extra>", showlegend: false, cliponaxis: false }],
         DS.layout({ margin: { l: 130 }, xaxis: { title: "Real price multiple", rangemode: "tozero" }, yaxis: { automargin: true, tickfont: { size: 11 } },
           shapes: [{ type: "line", xref: "x", yref: "paper", x0: sreal, x1: sreal, y0: 0, y1: 1, line: { color: c1, width: 2, dash: "dash" } }, { type: "line", xref: "x", yref: "paper", x0: 1, x1: 1, y0: 0, y1: 1, line: { color: col.text2, width: 1 } }],
-          annotations: [{ xref: "x", yref: "paper", x: sreal, y: 0, yanchor: "bottom", xanchor: "left", xshift: 6, text: "OMXC " + mx(sreal), showarrow: false, font: { color: c1 } }] }), DS.config);
+          annotations: [{ xref: "x", yref: "paper", x: sreal, y: 0, yanchor: "bottom", xanchor: "left", xshift: 6, text: "OMXC " + mx(sreal), showarrow: false, font: { color: DS.isDark() ? c1 : "#9a4a00" } }] }), DS.config);
       DS.table($("table3"), ["Area", "Real price multiple"], rows.slice().reverse().map(w => [nm(w.a), nf(w.v, 2) + "×"]));
 
       // answer card

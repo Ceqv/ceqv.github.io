@@ -1,6 +1,6 @@
 {
   "slug": "kyudo-simulator",
-  "title": "When an archer misses, is it because they aim wrong or because they're inconsistent?",
+  "title": "When an archer misses, is it bad aim or an inconsistent release?",
   "category": "Free choice",
   "tagline": "A 2D Gaussian model of Japanese archery: analytic hit probability (Rice distribution), fatigue, hayake, and which fix matters more.",
   "tags": [

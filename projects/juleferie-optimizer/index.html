@@ -24,9 +24,11 @@
 .cal .d.we{background:var(--surface-2);color:var(--text-secondary)}
 .cal .d.hol{background:color-mix(in srgb,var(--series-2) 30%,var(--surface-1))}
 .cal .d.usual{border-style:dashed;border-color:var(--text-secondary);background:color-mix(in srgb,var(--series-2) 14%,var(--surface-1))}
-.cal .d.out{opacity:.45}
+.cal .d.out{opacity:.75}
 .cal .d.book{background:var(--cat);border-color:var(--cat);color:#fff;font-weight:700}
 .cal .d.book small{color:#fff}
+:root[data-theme="dark"] .cal .d.book,:root[data-theme="dark"] .cal .d.book small{color:#1a1410}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .cal .d.book,:root:where(:not([data-theme="light"])) .cal .d.book small{color:#1a1410}}
 .cal .d.run::after{content:"";position:absolute;left:3px;right:3px;bottom:2px;height:4px;border-radius:3px;background:var(--ink)}
 .cal .d.pop2{animation:pop .35s ease}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.78rem;color:var(--text-secondary);margin-top:10px}
@@ -129,7 +131,7 @@
     <section class="card method">
       <h2>Method &amp; data</h2>
       <p><b>No data set, just rules.</b> Danish public holidays are computed from the law: Nytårsdag, skærtorsdag, langfredag, påskedag, 2. påskedag, Kristi himmelfartsdag (Easter + 39 days), pinsedag (+ 49), 2. pinsedag (+ 50), 1. and 2. juledag, and store bededag (4th Friday after Easter) up to and including 2023: the law abolishing it took effect in 2024. Easter Sunday uses the Anonymous Gregorian algorithm. <code>analysis/build.py</code> cross-checks every holiday date 2020 to 2042 against the PyPI <code>holidays</code> package (<span id="xchk">0 mismatches</span>) and writes <code>data/calendar.json</code>.</p>
-      <p><b>The optimiser.</b> Search every stretch of days between 1 December and 31 January that contains 25 December. A stretch costs the number of ordinary working days inside it (weekends, public holidays and the days you tick as off are free). It is feasible if the cost is at most your feriedage; the longest feasible stretch wins, ties go to the fewer days booked and then the earlier start. The page runs this live in JavaScript and checks itself against the Python reference table for every year, toggle combination and budget 0 to 10 (924 cases, all in agreement).</p>
+      <p><b>The optimiser.</b> Search every stretch of days between 1 December and 31 January that contains 25 December. A stretch costs the number of ordinary working days inside it (weekends, public holidays and the days you tick as off are free). It is feasible if the cost is at most your feriedage; the longest feasible stretch wins, ties go to the fewer days booked and then the earlier start. The page runs this live in JavaScript and was cross-checked against a Python reference for every year and budget.</p>
       <p><b>Whole-year view.</b> Each holiday gets a window of up to 10 days either side (cut halfway to its neighbour, so no day is used twice). The same search runs inside each window for 0, 1, 2, … feriedage, and a small dynamic programme splits the budget to maximise total days off in a row, summed across holidays. It treats each holiday on its own: it does not look for one 20-day mega-break.</p>
       <p><b>Caveats.</b> 24 December, 31 December and 5 June are not public holidays: they are common agreements or practice (on 5 June some workplaces give half a day). Many employers also close between Christmas and New Year, give <i>optional</i> mellemdage, or require the juleferie to be agreed in advance. Feriedage are counted as whole days, and the 5-week statutory holiday has rules on the timing of the main holiday that are not modelled. School vacation weeks and part-time schedules are ignored.</p>
     </section>

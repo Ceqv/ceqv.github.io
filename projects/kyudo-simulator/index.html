@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>When an archer misses, is it because they aim wrong or because they are inconsistent? · Infinite Data Science</title>
+  <title>When an archer misses, is it bad aim or an inconsistent release? · Infinite Data Science</title>
   <link rel="stylesheet" href="../../assets/theme.css">
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
@@ -115,7 +115,7 @@
 
     <div class="section-label">Going deeper</div>
     <div class="insight"><strong>Per centimetre, spread usually costs more than bias.</strong> A shift of the whole group is partly absorbed by the 18 cm radius of the target; a wider group leaks arrows in every direction. Only when the group's centre sits close to the target's edge (about 17 cm off with a 4 cm spread) does a centimetre of bias cost more than a centimetre of spread.</div>
-    <div class="insight"><strong>Twenty arrows tell you less than it feels.</strong> Even when A is better by 11 points per arrow, B wins or ties a fair share of 20-arrow sessions, and the 95 % interval on a fitted spread is roughly -20 % to +30 %. A "good day" is often just noise.</div>
+    <div class="insight"><strong>Twenty arrows tell you less than it feels.</strong> Even when A is better by 11 points per arrow, B wins or ties a fair share of 20-arrow sessions, and the 95% interval on a fitted spread is roughly -20% to +30%. A "good day" is often just noise.</div>
     <div class="insight"><strong>Fatigue and hayake do not change the average much, they change the luck.</strong> Fatigue sag lowers late-session hit rates; hayake (rushed, inconsistent release) fattens the miss tail. Both pull the simulated histogram away from the binomial (see the single-archer simulator below).</div>
 
     <details class="more-knobs" id="d-practice" style="margin-top:14px">
@@ -196,7 +196,7 @@
       </div>
       <div class="card span-2">
         <h2>Can you recover bias and spread from the shots? <span class="badge sim">Simulated</span></h2>
-        <div class="sub">Maximum-likelihood fit to this session's arrow coordinates (the same estimator as <code>analysis/build.py</code>), with 95 % intervals. Few arrows means wide intervals.</div>
+        <div class="sub">Maximum-likelihood fit to this session's arrow coordinates (the same estimator as <code>analysis/build.py</code>), with 95% intervals. Few arrows means wide intervals.</div>
         <div id="t-est"></div>
       </div>
     </div>
@@ -211,8 +211,8 @@
       <p><strong>All simulated.</strong> No real shooting data. Target: kasumi-mato, 36 cm diameter at 28 m (radius 18 cm); a hit is any arrow inside it. The ring pattern is stylised (equal-width black/white rings): only inside versus outside counts.</p>
       <p><strong>The two archers.</strong> Archer A has a bias (offset of the group centre, in the fixed direction up and to the right) and a spread σ; B has its own. The morph slider interpolates A's bias and σ linearly towards B's. Hit rates are analytic (below); the arrows on the targets are one random session per archer with a fixed seed, so they show luck, not the expectation. "A comes out ahead in X % of sessions" is exact for independent binomial counts with those hit probabilities (no fatigue or hayake). The per-centimetre chart removes the same number of centimetres from A's bias and from its σ (σ is floored at 1 cm). Caveat: σ is a per-axis spread, bias is a radial offset, so "one centimetre" is a convention, not a law; the Rice formula below makes the comparison exact for any pair.</p>
       <p><strong>Model.</strong> Each arrow lands at <code>(bx, by) + σ·(z₁, z₂)</code> with independent standard normal z. The distance from the centre then follows a Rice distribution with ν = |bias| and scale σ, so <code>P(hit) = rice.cdf(18, b = ν/σ, scale = σ)</code>. The heatmap is computed in Python (<code>analysis/build.py</code>) and checked against a 400k-shot Monte Carlo; the dashboard evaluates the same integral in JS for the current setting. <em>Fatigue</em>: the aim sags linearly downwards over the session by the chosen amount. <em>Hayake</em>: each arrow's σ is multiplied by a log-normal factor with the chosen sd (mean-preserving), i.e. some arrows are rushed and wild.</p>
-      <p><strong>Estimator.</strong> Bias = sample mean of the coordinates; σ² = SSE / (2(n−1)); intervals from a t distribution (bias) and χ²(2(n−1)) (σ, here a Wilson-Hilferty approximation). In Python a 3,000-session check with 40 shots gives 94.7–95.0 % coverage for the 95 % intervals. Fatigue and hayake violate the model's assumptions, which is part of the point: the fit then absorbs them into bias and σ.</p>
-      <p><strong>Practice mode.</strong> Your clicked arrows go through the same estimator (the click position is read from the pixel position, so precision is a fraction of a cm). The hit rate is the plug-in Rice probability at the fitted bias and σ, with a 95 % interval from a 1,000-resample parametric bootstrap run in your browser. The verdict compares the hit-rate gain from removing 1.5 cm of bias with the gain from removing 1.5 cm of σ (the same number of centimetres, so neither fault wins just by being the bigger number) in every bootstrap resample: "fix consistency" or "fix aim" is declared only if one wins in at least 80 % of resamples; if the model hit rate is already above 93 % and neither fix adds 3 points, it says there is nothing to fix; otherwise it says too close to call. With few arrows this is usually the answer, and that is the honest one. The fit assumes independent, equal spread in both directions; your real group may be elliptical or drift over the session.</p>
+      <p><strong>Estimator.</strong> Bias = sample mean of the coordinates; σ² = SSE / (2(n−1)); intervals from a t distribution (bias) and χ²(2(n−1)) (σ, here a Wilson-Hilferty approximation). In Python a 3,000-session check with 40 shots gives 94.7–95.0% coverage for the 95% intervals. Fatigue and hayake violate the model's assumptions, which is part of the point: the fit then absorbs them into bias and σ.</p>
+      <p><strong>Practice mode.</strong> Your clicked arrows go through the same estimator (the click position is read from the pixel position, so precision is a fraction of a cm). The hit rate is the plug-in Rice probability at the fitted bias and σ, with a 95% interval from a 1,000-resample parametric bootstrap run in your browser. The verdict compares the hit-rate gain from removing 1.5 cm of bias with the gain from removing 1.5 cm of σ (the same number of centimetres, so neither fault wins just by being the bigger number) in every bootstrap resample: "fix consistency" or "fix aim" is declared only if one wins in at least 80% of resamples; if the model hit rate is already above 93% and neither fix adds 3 points, it says there is nothing to fix; otherwise it says too close to call. With few arrows this is usually the answer, and that is the honest one. The fit assumes independent, equal spread in both directions; your real group may be elliptical or drift over the session.</p>
       <p><strong>Caveats.</strong> Real arrows have correlated errors (a bad day, a bad round), different vertical and horizontal spreads, and wind. Isotropic independent Gaussians are a first approximation. Nod to the tradition: seisha hitchu, correct shooting hits by itself; the numbers are only a toy.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
@@ -298,11 +298,11 @@
       $("h-target").textContent = `${hits} hits in ${p.n} arrows` + (hits / p.n > pStat + 0.1 ? ": a lucky day" : hits / p.n < pStat - 0.1 ? ": an unlucky day" : ": about what the model predicts");
       DS.table($("t-shots"), ["Arrow", "Round", "x (cm)", "y (cm)", "Distance (cm)", "Result"], pts.map((q, i) => [i + 1, Math.floor(i / 4) + 1, q[0].toFixed(1), q[1].toFixed(1), Math.hypot(q[0], q[1]).toFixed(1), isHit(q) ? "hit" : "miss"]));
       const f = (v, d = 1) => v.toFixed(d);
-      $("t-est").innerHTML = `<div class="table-scroll"><table class="est"><thead><tr><th>Parameter</th><th>True (set by you)</th><th>Estimated from ${n} arrows</th><th>95 % interval</th><th>Covers truth?</th></tr></thead><tbody>
+      $("t-est").innerHTML = `<div class="table-scroll"><table class="est"><thead><tr><th>Parameter</th><th>True (set by you)</th><th>Estimated from ${n} arrows</th><th>95% interval</th><th>Covers truth?</th></tr></thead><tbody>
         <tr><td>Bias x (cm)</td><td class="num">${f(p.bx)}</td><td class="num">${f(est.mx)}</td><td class="num">${f(est.mx - est.tq * est.se)} to ${f(est.mx + est.tq * est.se)}</td><td>${Math.abs(est.mx - p.bx) <= est.tq * est.se ? "yes" : "no"}</td></tr>
         <tr><td>Bias y (cm), incl. average fatigue sag</td><td class="num">${f(p.by)} (average ${f(p.by - p.fat / 2)})</td><td class="num">${f(est.my)}</td><td class="num">${f(est.my - est.tq * est.se)} to ${f(est.my + est.tq * est.se)}</td><td>${Math.abs(est.my - (p.by - p.fat / 2)) <= est.tq * est.se ? "yes (vs average)" : "no (vs average)"}</td></tr>
         <tr><td>Spread σ (cm)</td><td class="num">${f(p.s)}</td><td class="num">${f(est.sh)}</td><td class="num">${f(est.sLo)} to ${f(est.sHi)}</td><td>${p.s >= est.sLo && p.s <= est.sHi ? "yes" : "no (fatigue/hayake inflate it)"}</td></tr>
-        <tr><td>Hit probability</td><td class="num">${f(pStat * 100)} %</td><td class="num">${f(hitProb(Math.hypot(est.mx, est.my), est.sh) * 100)} %</td><td class="num">plug-in; Python demo gives a bootstrap CI</td><td></td></tr></tbody></table></div>`;
+        <tr><td>Hit probability</td><td class="num">${f(pStat * 100)}%</td><td class="num">${f(hitProb(Math.hypot(est.mx, est.my), est.sh) * 100)}%</td><td class="num">plug-in; Python demo gives a bootstrap CI</td><td></td></tr></tbody></table></div>`;
     }
 
     DS.onRender(() => {
@@ -382,16 +382,16 @@
       if (!A) { $("mk").dataset.v = 0; $("mk").textContent = "–"; $("mkn").textContent = "place at least 5 arrows";
         $("m-verdict").innerHTML = n === 0 ? `<b>No arrows yet.</b> Click the target to place your arrows (12 to 20 is ideal), or press <b>Load a demo archer</b> to see how it works.` : `<b>${n} arrow${n === 1 ? "" : "s"} placed.</b> Place at least 5 (ideally 12 to 20) to fit bias and spread.`; $("m-est").innerHTML = ""; }
       else {
-        DS.countUp($("mk"), A.p, (x) => DS.fmt.pct(x, 0)); $("mkn").textContent = `95 % range ${DS.fmt.pct(A.pLo, 0)} to ${DS.fmt.pct(A.pHi, 0)}; observed ${A.hits} / ${A.n}`;
+        DS.countUp($("mk"), A.p, (x) => DS.fmt.pct(x, 0)); $("mkn").textContent = `95% range ${DS.fmt.pct(A.pLo, 0)} to ${DS.fmt.pct(A.pHi, 0)}; observed ${A.hits} / ${A.n}`;
         const pc = (x) => (x > .995 ? "more than 99" : x < .005 ? "fewer than 1" : (x * 100).toFixed(0));
         const near = A.p >= .93 && A.gS < .03 && A.gB < .03;
         const v = near ? ["You are hitting almost everything", `the model hit rate is ${DS.fmt.pct(A.p, 0)} and neither fix would add much (under 3 points)`]
-          : A.share >= 0.8 ? ["Fix consistency first", `removing ${CM} cm of spread beats removing ${CM} cm of bias in ${pc(A.share)} % of bootstrap resamples`]
-          : A.share <= 0.2 ? ["Fix your aim first", `removing ${CM} cm of bias beats removing ${CM} cm of spread in ${pc(1 - A.share)} % of bootstrap resamples`]
-          : ["Too close to call", `with ${A.n} arrows, spread wins in only ${pc(A.share)} % of resamples; shoot more arrows`];
+          : A.share >= 0.8 ? ["Fix consistency first", `removing ${CM} cm of spread beats removing ${CM} cm of bias in ${pc(A.share)}% of bootstrap resamples`]
+          : A.share <= 0.2 ? ["Fix your aim first", `removing ${CM} cm of bias beats removing ${CM} cm of spread in ${pc(1 - A.share)}% of bootstrap resamples`]
+          : ["Too close to call", `with ${A.n} arrows, spread wins in only ${pc(A.share)}% of resamples; shoot more arrows`];
         $("m-verdict").innerHTML = `<b class="big">${v[0]}.</b> ${v[1]}. Point estimates: ${CM} cm less spread adds ${(A.gS * 100).toFixed(1)} points of hit rate, ${CM} cm less bias adds ${(A.gB * 100).toFixed(1)}. Perfect aim at your spread would give ${DS.fmt.pct(A.p0, 0)}.`;
         const f1 = (x) => x.toFixed(1);
-        $("m-est").innerHTML = `<div class="table-scroll"><table class="est"><thead><tr><th>Estimate</th><th>Value</th><th>95 % interval</th></tr></thead><tbody>
+        $("m-est").innerHTML = `<div class="table-scroll"><table class="est"><thead><tr><th>Estimate</th><th>Value</th><th>95% interval</th></tr></thead><tbody>
           <tr><td>Bias x</td><td class="num">${dirTxt(A.mx, "right", "left")}</td><td class="num">${dirRange(A.mx - A.tq * A.se, A.mx + A.tq * A.se, "right", "left")}</td></tr>
           <tr><td>Bias y</td><td class="num">${dirTxt(A.my, "high", "low")}</td><td class="num">${dirRange(A.my - A.tq * A.se, A.my + A.tq * A.se, "high", "low")}</td></tr>
           <tr><td>Spread σ (per axis)</td><td class="num">${f1(A.sg)} cm</td><td class="num">${f1(A.sLo)} to ${f1(A.sHi)}</td></tr>
@@ -441,9 +441,9 @@
     run();
 
     // ================= the duel: two archers, who hits more? =================
-    let guess = null, dseedBump = 0, duel = null;
+    let guess = null, dseedBump = 0, duel = null, scrolledPast = false;
     const DIR = [0.8, 0.6];                       // direction of every bias (unit vector, up and to the right)
-    const pf = (x, d = 1) => (x * 100).toFixed(d) + " %";
+    const pf = (x, d = 1) => (x * 100).toFixed(d) + "%";
     const readD = () => ({ bA: +$("ab").value, sA: +$("as").value, bB: +$("bb").value, sB: +$("bs").value, n: +$("dn").value, t: +$("mo").value / 100 });
     const archer = (d, t) => ({ b: d.bA + (d.bB - d.bA) * t, s: d.sA + (d.sB - d.sA) * t });
     function computeDuel() {
@@ -466,7 +466,7 @@
     }
     function updateDuel() {
       const D = duel, gap = D.pA - D.pB, rev = guess !== null;
-      $("mo-val").textContent = Math.round(D.d.t * 100) + " % of the way to B";
+      $("mo-val").textContent = Math.round(D.d.t * 100) + "% of the way to B";
       $("d-subA").innerHTML = `<b>Archer A</b>: bias ${D.A.b.toFixed(1)} cm, spread σ ${D.A.s.toFixed(1)} cm` + (rev ? ` · ${D.hA} of ${D.n} hit` : "");
       $("d-subB").innerHTML = `<b>Archer B</b>: bias ${D.B.b.toFixed(1)} cm, spread σ ${D.B.s.toFixed(1)} cm` + (rev ? ` · ${D.hB} of ${D.n} hit` : "");
       ["g-A", "g-S", "g-B"].forEach((id) => $(id).setAttribute("aria-pressed", guess === id[2]));
@@ -483,6 +483,9 @@
         $("d-verdict").innerHTML = `You said <b>${name[guess]}</b>${right ? ", and the model agrees" : "; the model says " + (truth === "S" ? "they are about even" : "<b>" + truth + "</b> hits more")}. Per arrow A hits <b>${pf(D.pA)}</b> and B <b>${pf(D.pB)}</b>. In this ${D.n}-arrow session A hit ${D.hA} and B ${D.hB}; over many such sessions A comes out ahead in ${pf(D.win, 0)}, ties in ${pf(D.tie, 0)}, and loses in ${pf(1 - D.win - D.tie, 0)}.`;
       }
       // answer card (live, always revealed information)
+      const showAns = rev || scrolledPast;
+      document.querySelector("section.answer").classList.toggle("is-pending", !showAns);
+      if (!showAns) { $("ans-h").innerHTML = "Make your guess above, and the answer appears here."; $("ans-p1").innerHTML = ""; $("ans-p2").innerHTML = ""; return; }
       const better = gap >= 0 ? "A" : "B", edge = Math.abs(gap) * 100;
       $("ans-h").innerHTML = Math.abs(gap) < 0.02 ? `These two archers are <em>about even</em>: a ${D.A.b.toFixed(0)} cm offset costs about as much as a ${D.B.s.toFixed(0)} cm spread.`
         : `${better === "A" ? "The precise but off-centre archer" : "The centred but scattered archer"} hits <em>${edge.toFixed(0)} points</em> more per arrow.`;
@@ -505,12 +508,12 @@
       const D = duel, c = DS.colors();
       drawTarget("c-ta", D.ptsA, "Archer A", DS.series(2)); drawTarget("c-tb", D.ptsB, "Archer B", DS.series(3));
       // morph path
-      $("h-morph").textContent = D.pm[0] > D.pB + .02 ? `Archer A starts ${((D.pm[0] - D.pB) * 100).toFixed(0)} points ahead and ends level with B as it morphs` : D.pm[0] < D.pB - .02 ? `Archer A starts ${((D.pB - D.pm[0]) * 100).toFixed(0)} points behind B` : "A and B start about even";
+      $("h-morph").textContent = !(guess !== null || scrolledPast) ? "Morph path" : D.pm[0] > D.pB + .02 ? `Archer A starts ${((D.pm[0] - D.pB) * 100).toFixed(0)} points ahead and ends level with B as it morphs` : D.pm[0] < D.pB - .02 ? `Archer A starts ${((D.pB - D.pm[0]) * 100).toFixed(0)} points behind B` : "A and B start about even";
       Plotly.react("c-morph", [
-        { x: D.ts, y: D.pm, mode: "lines+markers", name: "Archer A while morphing", line: { color: DS.series(2), width: 2 }, marker: { size: 8 }, hovertemplate: "%{x:.0f} % of the way to B<br>hit rate %{y:.1%}<extra>A</extra>" },
+        { x: D.ts, y: D.pm, mode: "lines+markers", name: "Archer A while morphing", line: { color: DS.series(2), width: 2 }, marker: { size: 8 }, hovertemplate: "%{x:.0f}% of the way to B<br>hit rate %{y:.1%}<extra>A</extra>" },
         { x: [0, 100], y: [D.pB, D.pB], mode: "lines", name: "Archer B", line: { color: DS.series(3), width: 2, dash: "dash" }, hovertemplate: "B: %{y:.1%}<extra></extra>" },
         { x: [D.d.t * 100], y: [D.pA], mode: "markers", name: "Current morph", marker: { size: 14, symbol: "diamond", color: DS.series(2), line: { color: c.text, width: 2 } }, hovertemplate: "Now: %{y:.1%}<extra></extra>" },
-      ], DS.layout({ xaxis: { title: "Morph: 0 % = archer A, 100 % = archer B", ticksuffix: " %" }, yaxis: { title: "Hit probability per arrow", tickformat: ".0%", range: [0, 1.02] } }), DS.config);
+      ], DS.layout({ xaxis: { title: "Morph: 0% = archer A, 100% = archer B", ticksuffix: "%" }, yaxis: { title: "Hit probability per arrow", tickformat: ".0%", range: [0, 1.02] } }), DS.config);
       // per centimetre
       const A = D.A;
       $("h-cm").textContent = A.b > 0.05 ? `Removing a centimetre of ${D.gS1 >= D.gB1 ? "spread is worth more than a centimetre of bias" : "bias is worth more than a centimetre of spread"}` : "Archer A is centred: only spread is left to fix";
@@ -528,8 +531,11 @@
         { x: [D.B.s], y: [D.B.b], mode: "markers+text", text: ["B"], textposition: "top right", textfont: { color: c.text }, marker: { size: 14, symbol: "diamond", color: DS.series(3), line: { color: "#fff", width: 2 } }, name: "Archer B", hovertemplate: "B: σ " + D.B.s.toFixed(1) + " cm, bias " + D.B.b.toFixed(1) + " cm<br>hit rate " + (D.pB * 100).toFixed(1) + " %<extra></extra>" },
       ], DS.layout({ xaxis: { title: "Spread σ (cm, per axis)" }, yaxis: { title: "Bias: distance of the group centre from the bull (cm)" }, showlegend: false }), DS.config);
     });
+    // reveal the answer card if the reader scrolls past the toy without guessing
+    const toyEl = document.querySelector("section.toy");
+    if (toyEl && "IntersectionObserver" in window) new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting && e.boundingClientRect.bottom < 0 && !scrolledPast) { scrolledPast = true; if (duel) { updateDuel(); DS.rerender(); } } })).observe(toyEl);
     ["g-A", "g-S", "g-B"].forEach((id) => $(id).addEventListener("click", () => { guess = id[2]; updateDuel(); DS.rerender(); }));
-    DS.bind("mo", computeDuel, (v) => v + " %");
+    DS.bind("mo", computeDuel, (v) => v + "%");
     [["ab", (v) => (+v).toFixed(1) + " cm"], ["as", (v) => (+v).toFixed(1) + " cm"], ["bb", (v) => (+v).toFixed(1) + " cm"], ["bs", (v) => (+v).toFixed(1) + " cm"], ["dn", (v) => v + " arrows"]].forEach(([id, f]) => DS.bind(id, computeDuel, f));
     $("d-reshoot").addEventListener("click", () => { dseedBump++; computeDuel(); });
     document.querySelectorAll("details").forEach((el) => el.addEventListener("toggle", () => { if (el.open) setTimeout(() => { window.dispatchEvent(new Event("resize")); DS.rerender(); }, 60); }));

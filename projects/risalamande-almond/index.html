@@ -41,14 +41,14 @@
 <body>
   <header class="topbar">
     <a class="brand" href="../../">Infinite Data Science</a>
-    <span class="crumb">/ Danish Christmas / Can you cheat your way to the almond?</span>
+    <span class="crumb">/ Danish Christmas / Risalamande almond</span>
     <span class="spacer"></span>
     <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/risalamande-almond">Code</a>
     <button id="theme-toggle" title="Toggle dark mode">◐</button>
   </header>
   <main class="page">
     <section class="hero">
-      <div class="kicker">Danish Christmas · <span class="badge sim">Simulated</span></div>
+      <div class="kicker">Danish Christmas · <span class="badge sim">Simulated + real prices</span></div>
       <h1>Can you cheat your way to the <em>almond</em>?</h1>
       <p class="question">Every Christmas Eve someone ends up with the mandelgave, and someone always suspects the spoon. Here is what a big serving, seconds or a deep scoop is really worth.</p>
       <p class="lede">Doubling your first serving lifts your chance of the almond to <strong><span id="lede-bf">–</span></strong> at the default table (8 guests, seat 4, 3-spoon servings); copying the crowd buys you nothing extra.</p>
@@ -57,7 +57,7 @@
       <h2 id="at1">A full bowl and one hidden almond: press Play</h2>
       <div class="controls">
       <div class="control"><label for="strat">Your strategy</label>
-        <select id="strat"><option value="baseline">Follow the crowd</option><option value="big_first" selected>Big first serving (2x)</option><option value="seconds">Go for seconds</option><option value="dig_deep">Dig deep</option></select></div>
+        <select id="strat"><option value="baseline">Follow the crowd</option><option value="big_first" selected>Big first serving (2×)</option><option value="seconds">Go for seconds</option><option value="dig_deep">Dig deep</option></select></div>
       <div class="control"><label for="mine">Your serving (spoons)</label><input type="range" id="mine" min="1" max="10" value="3"><span class="val" id="mine-val"></span></div>
       <div class="control"><label for="pos">Your place in the queue</label><input type="range" id="pos" min="1" max="8" value="4"><span class="val" id="pos-val"></span></div>
       </div>
@@ -285,8 +285,8 @@
       DS.countUp($("kpi-fair"), fair, (v) => pctS(v));
       const edge = pw - fair, noise = Math.abs(edge) < 1.96 * se;
       DS.countUp($("kpi-edge"), edge * 100, (v) => (v >= 0 ? "+" : "") + v.toFixed(1) + " pp");
-      $("kpi-edge").style.color = noise ? "" : (edge > 0 ? DS.colors().good : DS.colors().critical);
-      $("kpi-edge-n").textContent = (pw / fair).toFixed(2) + "x your fair share" + (noise ? " (within noise)" : (edge > 0 ? " (ahead)" : " (behind)"));
+      $("kpi-edge").style.color = noise ? "" : (edge > 0 ? (DS.isDark() ? DS.colors().good : "#0a7a1c") : DS.colors().critical);
+      $("kpi-edge-n").textContent = (pw / fair).toFixed(2) + "× your fair share" + (noise ? " (within noise)" : (edge > 0 ? " (ahead)" : " (behind)"));
       if (found) DS.countUp($("kpi-serv"), sumC / found, (v) => v.toFixed(1)); else $("kpi-serv").textContent = "–";
       $("kpi-serv-n").textContent = "almond stays in the bowl in " + pctS(lost / N, 1) + " of games";
 

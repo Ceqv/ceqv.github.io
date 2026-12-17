@@ -174,7 +174,7 @@
       </div>
       <div class="card span-2">
         <h2 id="h-dist">Cost difference</h2>
-        <div class="sub">Total interest + bidrag over the loan life, adjustable minus fixed (DKK m, nominal). Left of zero: adjustable was cheaper. Vasicek Monte Carlo, 5,000 paths.</div>
+        <div class="sub">Total interest + bidrag over the loan life, adjustable minus fixed (DKK m, nominal). Left of zero: adjustable was cheaper. Vasicek Monte Carlo, 5.000 paths.</div>
         <div id="c-dist" class="chart"></div>
       </div>
     </div>
@@ -189,13 +189,12 @@
     <section class="card method">
       <h2>Method &amp; data</h2>
       <p><strong>Real-data section.</strong> Source: Statistics Denmark StatBank (api.statbank.dk), tables <a href="https://www.statbank.dk/DNRNURI">DNRNURI</a> (new domestic mortgage loans from mortgage banks, households, DKK; <em>annualised agreed rate incl. administration rate</em>, by original interest-rate fixation, monthly), <a href="https://www.statbank.dk/DNRENTM">DNRENTM</a> (CIBOR 3m/12m to Dec 2013, 30-year annuity mortgage-bond yield to Nov 2012) and <a href="https://www.statbank.dk/MPK3">MPK3</a> (unit mortgage-bond yield, Nationalbank certificate-of-deposit rate). <strong>Simplifications:</strong> (1) DNRNURI only splits rates by fixation period from Oct 2013. Before that, the F-kort-like rate is CIBOR 12m + the administration rate + a constant (-0,32 pp, the average gap to the observed series in Oct-Dec 2013) and the fixed rate is the 30-year annuity bond yield + the administration rate (bridged with the unit-bond yield for Dec 2012-Sep 2013); these months are shaded as proxies. (2) The fixed loan is the rate on new loans with more than 10 years' fixation, a mix dominated by 30-year loans. The F-kort-like loan is the rate on new loans fixed up to one year, a mix of F1 and variable loans. (3) The rate used is the monthly average on all new loans, not a quote for one borrower; the loan is repriced every 12 months to the then-current average rate on new loans. (4) Cost = interest + administration over the horizon; no fees, rentefradrag, kursgevinst or refinancing; the debt left at the horizon differs by a few percent and is shown in the hover. (5) Nominal DKK. Latest data: October 2026. <strong>Calibration</strong> uses CIBOR 3m (1988-2013) spliced to the Nationalbank certificate-of-deposit rate (2014-), monthly averages; the 2014-2021 negative-rate period violates the Vasicek assumption of a stable mean, which is why the 1988-2013 fit is shown separately. The simulator under "Going deeper" is unchanged and still uses assumptions unless you press a calibration button.</p>
-      <p class="parity" id="bt-parity"></p>
       <p><strong>Everything in the simulator is simulated or an assumption.</strong> No real quotes are used. The defaults (fixed 4 %, F-kort 2,5 %, bidrag 0,5 %) are round, plausible numbers; real rates and bidragssatser depend on the lender, loan-to-value and the day. Check your own tilbud.</p>
       <p><strong>Loans.</strong> Monthly annuity over 30 years. Ydelse = interest on the bond coupon + bidrag (admin margin charged on the debt) + afdrag. Fixed loan: constant coupon. F-kort/F3/F5: every 1/3/5 years the coupon is reset to the short rate then in force plus a term premium per extra fixing year and the debt is refinanced at par; the ydelse is recomputed. Optional afdragsfri: no afdrag for the first 120 months, then annuity over the remaining 240.</p>
-      <p><strong>Rates.</strong> Scenarios: flat; rising/falling at the chosen pace for 6 years then flat (floored at 0); stochastic = Vasicek <code>dr = κ(θ − r)dt + σ dW</code> with exact monthly discretisation, 5,000 paths, seeded <code>DS.rng</code>. The long (fixed) rate is assumed to move with the short rate: <code>L = fixed + pass-through × (r − r₀)</code>.</p>
+      <p><strong>Rates.</strong> Scenarios: flat; rising/falling at the chosen pace for 6 years then flat (floored at 0); stochastic = Vasicek <code>dr = κ(θ − r)dt + σ dW</code> with exact monthly discretisation, 5.000 paths, seeded <code>DS.rng</code>. The long (fixed) rate is assumed to move with the short rate: <code>L = fixed + pass-through × (r − r₀)</code>.</p>
       <p><strong>Buy-back.</strong> Market price of the fixed loan = present value of its remaining bond cash flows (interest + afdrag, no bidrag) at the current long rate, capped at par because the bonds are callable. Kursgevinst = debt − price.</p>
       <p><strong>Not modelled.</strong> Rentefradrag and other taxes, kurtage and stiftelsesprovision, refinancing-auction spreads, inflation, prepayment behaviour, rate caps (F-kort with loft), the real credit-bureau rules on afdragsfri. Nominal DKK, undiscounted costs. Educational, not advice.</p>
-      <p><strong>Code.</strong> <code>analysis/mortgage.py</code> is the tested Python reference (<code>pytest</code>); this page mirrors it in JS. <span class="parity" id="parity"></span></p>
+      <p><strong>Code.</strong> <code>analysis/mortgage.py</code> is the tested Python reference (<code>pytest</code>); this page mirrors it in JS. The JS port is checked against the reference on the default scenario and the backtest pairs.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
   </main>
@@ -381,7 +380,7 @@
       const kg = F.bal[120] - bondPrice(F, 120, L);
       const R = REF.scenarios.rising;
       const dev = Math.max(Math.abs(F.yd[0] - REF.fixed.ydelse_y1), Math.abs(F.cost - REF.fixed.total_cost), Math.abs(A.cost - R.total_cost), Math.abs(kg - R.kursgevinst_y10));
-      $("parity").textContent = `JS vs Python reference on the default scenario: max deviation ${dk(dev, 4)} kr. ${dev < 0.01 ? "(match)" : "(MISMATCH)"}. Python's own Monte Carlo (3,000 paths) gives P(F-kort cheaper) = ${P(REF.stochastic_python.p_adj_beats_fixed, 0)}.`;
+      console.log(`parity JS vs Python (default scenario): max deviation ${dk(dev, 4)} kr. ${dev < 0.01 ? "(match)" : "(MISMATCH)"}`);
     })();
 
     ["P", "rf", "r0", "bf", "ba", "shift", "sig", "th", "ka", "ts", "be"].forEach((id) => {
@@ -432,7 +431,7 @@
     (function () {
       let dev = 0;
       R.reference.forEach((r) => { const s = mons.indexOf(r.start), H = r.years * 12; dev = Math.max(dev, Math.abs(runs[s].dc[H] - r.cost_diff), Math.abs(runs[s].dd[H] - r.debt_diff)); });
-      $("bt-parity").textContent = `Parity check: JS backtest vs the Python reference (analysis/history.py, ${R.reference.length} start/horizon pairs): max deviation ${dk(dev, 4)} kr. per million ${dev < 0.01 ? "(match)" : "(MISMATCH)"}.`;
+      console.log(`parity check: JS backtest vs the Python reference (analysis/history.py, ${R.reference.length} start/horizon pairs): max deviation ${dk(dev, 4)} kr. per million ${dev < 0.01 ? "(match)" : "(MISMATCH)"}.`);
     })();
 
     const state = {};
@@ -460,7 +459,7 @@
       $("bt-verdict").innerHTML = `Over a <b>${Hy}-year</b> horizon on a ${DS.fmt.kr(P)} loan, F-kort was cheaper from <b>${P_(share, 0)}</b> of ${dk(S.length)} start months (median saving ${kr(median)}). ` +
         (lose ? `The worst start, ${lab(worst)}, ended ${kr(-sorted[0])} behind; a loan from December 2021 ${y21} after ${Hd < Hm ? Hd + " months, all the data there is" : Hy + " years"}.` : `No start month lost, and December 2021 ${y21} too.`);
       $("ans-h").innerHTML = share === 1 ? `Yes: over ${Hy} years F-kort <em>never lost</em> in the data, but only because the pain comes later.` : share >= .5 ? `Mostly yes: F-kort was cheaper in <em>${P_(share, 0)}</em> of start months, and lost badly for the 2021 loans.` : `Mostly no: over ${Hy} years the fixed loan was cheaper in <em>${P_(1 - share, 0)}</em> of start months.`;
-      $("ans-p1").innerHTML = `On a ${DS.fmt.kr(P)} loan with a ${Hy}-year horizon, the median F-kort borrower saved <strong>${kr(median)}</strong>; the best start saved ${kr(sorted[sorted.length - 1])} and the worst ${sorted[0] < 0 ? "lost " + kr(-sorted[0]) : "still saved " + kr(sorted[0])} A borrower who took the loan in December 2021 ${y21}. The longer the horizon, the more early savings F-kort banks before a shock hits, so long horizons favour it.`;
+      $("ans-p1").innerHTML = `On a ${DS.fmt.kr(P)} loan with a ${Hy}-year horizon, the median F-kort borrower saved <strong>${kr(median)}</strong>; the best start saved ${kr(sorted[sorted.length - 1])} and the worst ${sorted[0] < 0 ? "lost " + kr(-sorted[0]) : "still saved " + kr(sorted[0])} A borrower who took the loan in December 2021 ${y21.replace(/\.$/, "")}. The longer the horizon, the more early savings F-kort banks before a shock hits, so long horizons favour it.`;
       $("ans-p2").innerHTML = `<strong>What would change this answer:</strong> the history is one rate cycle (falling rates to 2021, then the 2022 jump), so a different cycle could flip it. Not counted here: kursgevinst on fixed loans (bought back below par in 2022-23), rentefradrag, fees, and the pre-October-2013 rates are spliced proxies.`;
       // tables
       const hs = [1, 3, 5, 10, 15, 20], rows = [];

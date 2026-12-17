@@ -33,8 +33,8 @@
     <section class="hero">
       <div class="kicker">Danish Christmas · <span class="badge real">Real data (DMI)</span></div>
       <h1>What are the odds of a <em>white Christmas</em> in Denmark this year?</h1>
-      <p class="question">It is 17 December and the forecast is still silent: this is what 55 years of DMI snow observations say about 24 December 2026.</p>
-      <p class="lede">About <strong id="lede-n">9 %</strong>: the official bar (snow at 90 % of stations) was last cleared in 2010, and the toy below gives the same number at its default settings.</p>
+      <p class="question">With Christmas a week or so away and the forecast still silent, this is what 55 years of DMI snow observations say about 24 December 2026.</p>
+      <p class="lede">About <strong id="lede-n">9 %</strong>: the official bar (snow at 90 % of stations) was last cleared in 2010.</p>
     </section>
 
     <section class="toy">
@@ -64,7 +64,7 @@
     <div class="grid cols-2">
       <div class="card">
         <h2 id="t6">The threshold decides everything</h2>
-        <div class="sub">Number of Christmas mornings (1971-2025) whose station coverage reaches each threshold. The marker is your current threshold.</div>
+        <div class="sub">Number of Christmas mornings (1971–2025) whose station coverage reaches each threshold. The marker is your current threshold.</div>
         <div id="thrc" class="chart" style="height:380px"></div>
         <div class="sub" id="thrc-note" style="margin-top:6px"></div>
       </div>
@@ -143,12 +143,12 @@
       </div>
       <div class="card">
         <h2 id="bt-ct">Calibration</h2>
-        <div class="sub">Forecast probability against how often the event happened, pooled over thresholds 10-100 % and all forecast years 1990-2025. Only 3 events reach 90 % and the 19 thresholds overlap, so this is a sanity check, not strong evidence. On the diagonal = well calibrated.</div>
+        <div class="sub">Forecast probability against how often the event happened, pooled over thresholds 10-100 % and all forecast years 1990–2025. Only 3 events reach 90 % and the 19 thresholds overlap, so this is a sanity check, not strong evidence. On the diagonal = well calibrated.</div>
         <div id="bt-cal" class="chart"></div>
       </div>
       <div class="card">
         <h2 id="bt-st">Score table</h2>
-        <div class="sub">Lower is better. Every row forecasts each year 1990-2025 from earlier years only. "Pooled" = all thresholds 10-100 %.</div>
+        <div class="sub">Lower is better. Every row forecasts each year 1990–2025 from earlier years only. "Pooled" = all thresholds 10-100 %.</div>
         <div id="bt-tab"></div>
       </div>
     </div>
@@ -167,7 +167,7 @@
       <p><b>Coverage definition:</b> Denmark-only stations (longitude 8–15.3, latitude 54.5–57.8; Greenland and the Faroes dropped), station-snow if depth ≥ 0.5 cm, coverage = snow stations / reporting stations. This is a share of <i>stations</i>, not of area, so densely instrumented regions weigh more than DMI's official area-based assessment. Negative codes (59 observations, e.g. −1) are not valid depths and were dropped.</p>
       <p><b>Curated comparison:</b> the official nationwide years 1915, 1923, 1938, 1956, 1969, 1981, 1995, 2009, 2010 are taken from <a href="https://lex.dk/hvid_jul">lex.dk</a> and <a href="https://www.vejrogradar.dk/vejrnyheder/hvad-er-en-hvid-jul-i-danmark-definitionen-af-en-hvid-jul--e6ad46bf-1c5f-43f2-8db7-12bf42cafbea">vejrogradar.dk</a>; the official definition is ≥ 90 % of the country covered by ≥ 0.5 cm snow on the afternoon of 24 Dec. Some other sources omit 1969.</p>
       <p><b>Model:</b> each Christmas in 1971–2025 is a Bernoulli(p) event "coverage ≥ threshold". Prior Beta(1 + s·p̂, 1 + s·(1−p̂)) with s the prior-strength slider (s = 0 is flat); posterior Beta per era; waiting time geometric; P(none in N years) = B(a, b+N)/B(a, b). The trend line in the bar chart is a binomial GLM (fractional logit, station counts as trials, robust SEs) of coverage on year; the temperature trend is ordinary least squares.</p>
-      <p><b>Walk-forward backtest:</b> for each year Y from 1990 to 2025 the Beta-Binomial posterior mean is computed from the observed years before Y only (window: all past, last 10, last 20, or since the era split; prior Beta(1 + s·p̂, 1 + s·(1 − p̂)) with p̂ the base rate of all earlier years, so nothing leaks from the future) and scored with the Brier score and log loss against the outcome. Baselines: the naive base rate (past frequency, clipped to 2-98 %), a frozen 1971-89 climatology and, at the 90 % threshold, the official-list rate (5 of 71 years in 1900-70). Only three years since 1990 reach 90 %, so the table also pools the forecasts over thresholds 10-100 % (not independent, but far more events) and the calibration chart uses that pool. Skill = 1 − Brier / Brier of the naive rate. Python reference: <code>analysis/backtest.py</code> (<code>data/backtest.json</code>); the page recomputes everything live. <span id="bt-parity"></span></p>
+      <p><b>Walk-forward backtest:</b> for each year Y from 1990 to 2025 the Beta-Binomial posterior mean is computed from the observed years before Y only (window: all past, last 10, last 20, or since the era split; prior Beta(1 + s·p̂, 1 + s·(1 − p̂)) with p̂ the base rate of all earlier years, so nothing leaks from the future) and scored with the Brier score and log loss against the outcome. Baselines: the naive base rate (past frequency, clipped to 2-98 %), a frozen 1971-89 climatology and, at the 90 % threshold, the official-list rate (5 of 71 years in 1900-70). Only three years since 1990 reach 90 %, so the table also pools the forecasts over thresholds 10-100 % (not independent, but far more events) and the calibration chart uses that pool. Skill = 1 − Brier / Brier of the naive rate. Python reference: <code>analysis/backtest.py</code> (<code>data/backtest.json</code>); the page recomputes everything live.</p>
       <p><b>Caveats:</b> the station network changed a lot: about 65–80 reporting stations in the 1970s–80s, only 10–30 from 1987 to 2003 (e.g. 11 in 2000, 20 in 1995), 45–80 since 2004, so coverage is noisier in the sparse years and the network's geography shifts. Morning rather than afternoon observations are used and fresh snow may melt by afternoon. Only 4 events at 90 %, so every estimate is wide. Years are assumed independent and p constant within an era. One day per year is a weak climate signal: the temperature trend (+1.1 °C per decade, p ≈ 0.09, 35 points) is suggestive, not conclusive.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
@@ -218,7 +218,7 @@
       document.getElementById("yr-big").textContent = yy;
       DS.countUp("hk", O.cov[yi] * 100, x => Math.round(x) + " %", S.playing ? 120 : 500);
       const white = O.cov[yi] >= S.thr - 1e-9;
-      document.getElementById("hkn").textContent = `${O.snow[yi]} of ${O.n[yi]} reporting stations`;
+      document.getElementById("hkn").textContent = `${O.snow[yi]} of ${O.n[yi]} reporting stations, 24 Dec ${O.years[yi]}`;
       verdict(yy, white, O.cov[yi], wset.has(yy));
       const sq = col.seq;
       const outl = { x: [], y: [] }; OUT.forEach(r => { r.forEach(q => { outl.x.push(q[0]); outl.y.push(q[1]); }); outl.x.push(null); outl.y.push(null); });
@@ -294,7 +294,7 @@
       Plotly.react("temp", [pts(false, "Below threshold", col.text2, .7), pts(true, "At/above threshold", c1, 1),
         { x: [x0, x1], y: [T.intercept + T.slope * x0, T.intercept + T.slope * x1], mode: "lines", line: { color: c3, width: 2 }, name: `Trend ${T.slope * 10 >= 0 ? "+" : ""}${(T.slope * 10).toFixed(1)} °C/decade`, hovertemplate: "%{x}: %{y:.1f} °C<extra>trend</extra>" }],
         DS.layout({ xaxis: { title: "Year" }, yaxis: { title: "National mean temperature, 24 Dec (°C)" } }), DS.config);
-      t5.textContent = `Christmas Eve warmed about ${(T.slope * 10).toFixed(1)} °C per decade since 1991 (p = ${T.p.toFixed(2)}, 35 days: a weak signal)`;
+      t5.textContent = `Christmas Eve warmed about ${(T.slope * 10).toFixed(1)} °C per decade since 1991 (p = ${T.p.toFixed(2)}, 35 Christmas Eves: a weak signal)`;
 
       // curated strip
       const decs = []; for (let d = 1900; d <= 2020; d += 10) decs.push(d);
@@ -335,7 +335,7 @@
       const nEv = R1.E.reduce((x, y) => x + y, 0), pct = (x) => (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(1) + " %";
       DS.countUp(bk1, a.brier, x => x.toFixed(4)); bk1n.textContent = `log loss ${a.ll.toFixed(3)}; ${WL[win]}, prior ${s} yrs`;
       DS.countUp(bk2, b.brier, x => x.toFixed(4)); bk2n.textContent = `log loss ${b.ll.toFixed(3)}; past frequency`;
-      DS.countUp(bk3, sk, pct); bk3n.textContent = `${nEv} events in ${R1.E.length} forecast years (1990-2025)`;
+      DS.countUp(bk3, sk, pct); bk3n.textContent = `${nEv} events in ${R1.E.length} forecast years (1990–2025)`;
       DS.countUp(bk4, skp, pct); bk4n.textContent = `Brier, ${THR.length} thresholds pooled, ${RP.E.length} forecasts`;
       const verdict = skp > 0.01 ? `the model beats the naive base rate by ${(skp * 100).toFixed(1)} % (Brier skill, all thresholds)` : skp < -0.01 ? `this model is ${(-skp * 100).toFixed(1)} % worse than simply quoting the past frequency` : `the model is no better than simply quoting the past frequency`;
       document.getElementById("bt-t").textContent = `Walk-forward from 1990: ${verdict}`;
@@ -372,7 +372,7 @@
     (function parity() {
       const m = BT.models.find((x) => x.window === "all" && x.s === 0), mine = (ev, i) => modelP(ev, i, "all", 0, BT.split);
       const a = score(runFc(mine, [0.9])), b = score(runFc(mine, THR)), dev = Math.max(Math.abs(a.brier - m["90"].brier), Math.abs(a.ll - m["90"].logloss), Math.abs(b.brier - m.pooled.brier), Math.abs(b.ll - m.pooled.logloss));
-      document.getElementById("bt-parity").textContent = `Parity check (JS vs Python, all-past flat-prior model): max deviation ${dev.toExponential(1)} ${dev < 1e-9 ? "(match)" : "(MISMATCH)"}.`;
+      console.log(`parity check (JS vs Python): max deviation ${dev.toExponential(1)} ${dev < 1e-9 ? "(match)" : "(MISMATCH)"}`);
     })();
     // Delight: typewriter verdict + snow burst when a white Christmas turns up; play sweeps 1971 to 2025
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;

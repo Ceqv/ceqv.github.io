@@ -34,7 +34,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="../../">Infinite Data Science</a>
-    <span class="crumb">/ Finance / How long to hold stocks?</span>
+    <span class="crumb">/ Finance / Time in the market</span>
     <span class="spacer"></span>
     <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/time-in-the-market">Code</a>
     <button id="theme-toggle" title="Toggle dark mode">◐</button>
@@ -112,7 +112,7 @@
       <h2 id="a-h">Roughly <em>–</em> before a loss becomes unlikely</h2>
       <p id="a-p1"></p>
       <p id="a-p2"></p>
-      <p><strong>What would change this answer:</strong> a different country or century (this is the US, one of the best-performing markets, so survivorship flatters it), and a short sample: windows overlap, so 155 years hold only about 15 independent decades.</p>
+      <p><strong>What would change this answer:</strong> a different country or century (this is the US, one of the best-performing markets, so survivorship flatters it), and a short sample: windows overlap, so the 156 years of data hold only about 15 independent decades.</p>
     </section>
 
     <div class="section-label">Going deeper</div>
@@ -129,9 +129,9 @@
           <details class="table-view"><summary>Show data table</summary><div id="table-miss"></div></details>
         </div>
         <div class="toy-side">
-          <div class="kpi hero-kpi"><div class="label">Miss N best</div><div class="value" id="mk-best">–</div><div class="note" id="mn-best"></div></div>
+          <div class="kpi hero-kpi"><div class="label">Miss the best months</div><div class="value" id="mk-best">–</div><div class="note" id="mn-best"></div></div>
           <div class="kpi"><div class="label">Buy and hold</div><div class="value" id="mk-bh">–</div><div class="note">CAGR</div></div>
-          <div class="kpi"><div class="label">Miss N worst</div><div class="value" id="mk-worst">–</div><div class="note" id="mn-worst"></div></div>
+          <div class="kpi"><div class="label">Miss the worst months</div><div class="value" id="mk-worst">–</div><div class="note" id="mn-worst"></div></div>
           <div class="kpi"><div class="label">Miss both</div><div class="value" id="mk-both">–</div><div class="note" id="mn-both"></div></div>
         </div>
       </div>
@@ -156,8 +156,13 @@
       <h2>Method &amp; data</h2>
       <p><strong>Data:</strong> Robert Shiller's monthly S&amp;P 500 data (price, dividend, CPI, since 1871) via the <a href="https://github.com/datasets/s-and-p-500">datasets/s-and-p-500</a> repository. Real data, downloaded by <code>analysis/build.py</code>.</p>
       <p><strong>Total return:</strong> monthly return = (price<sub>t</sub> + dividend<sub>t</sub>/12) / price<sub>t-1</sub>, chained into an index (dividends reinvested, no taxes or fees). The real index divides by CPI. The most recent months lack a dividend estimate; the latest known dividend is carried forward.</p>
-      <p><strong>N-year windows:</strong> for every start month s in the selected range with s + 12N inside it, the annualized return is (I<sub>s+12N</sub> / I<sub>s</sub>)<sup>1/N</sup> - 1. Windows overlap heavily, so they are not independent: 150 years contain only about 15 non-overlapping decades. Drawdown = index / running peak - 1 within the selected window.</p>
-      <p><strong>Miss the best/worst months:</strong> within the selected window and terms, rank the monthly returns; "missing" a month means that month earns 0% (cash at zero return in the chosen terms, which flatters the missed-months lines slightly in nominal terms and ignores real cash returns). Lines compound the remaining months; "CAGR lost" = buy-and-hold CAGR minus the CAGR with the N best months removed. Months are ranked with hindsight, which is exactly why this is an upper bound on the damage of mistiming: nobody knows th  <script>
+      <p><strong>N-year windows:</strong> for every start month s in the selected range with s + 12N inside it, the annualized return is (I<sub>s+12N</sub> / I<sub>s</sub>)<sup>1/N</sup> - 1. Windows overlap heavily, so they are not independent: the 156 years of data contain only about 15 non-overlapping decades. Drawdown = index / running peak - 1 within the selected window.</p>
+      <p><strong>Miss the best/worst months:</strong> within the selected window and terms, rank the monthly returns; "missing" a month means that month earns 0% (cash at zero return in the chosen terms, which flatters the missed-months lines slightly in nominal terms and ignores real cash returns). Lines compound the remaining months; "CAGR lost" = buy-and-hold CAGR minus the CAGR with the N best months removed. Months are ranked with hindsight, which is exactly why this is an upper bound on the damage of mistiming: nobody knows in advance which months they will be.</p>
+      <p><strong>Caveats:</strong> US only, no taxes or fees. The final real multiple here ($42,176 for $1 in 1871) differs by about $6 from the all-stocks line on the stocks-vs-bonds page ($42,182) only because that page chains rounded monthly returns while this one uses a rounded index.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
+  </main>
+  <script>
   (async function () {
     const [S, R] = await Promise.all([DS.loadJSON("data/series.json"), DS.loadJSON("data/reference.json")]);
     const n = S.tr.length, y0 = +S.start.slice(0, 4);
@@ -280,7 +285,7 @@
       const med = vals.length ? quant(vals, 0.5) : null;
       const ann = [];
       const shp = [{ type: "line", xref: "x", yref: "paper", x0: cagr * 100, x1: cagr * 100, y0: 0, y1: 1, line: { color: DS.series(1), width: 2, dash: "dash" } }];
-      ann.push({ x: cagr * 100, y: 1, yref: "paper", text: `selected period: ${pc(cagr)}`, showarrow: false, xanchor: "left", yanchor: "bottom", font: { color: DS.series(1), size: 11 } });
+      ann.push({ x: cagr * 100, y: 1, yref: "paper", text: `selected period: ${pc(cagr)}`, showarrow: false, xanchor: "left", yanchor: "bottom", font: { color: DS.isDark() ? DS.series(1) : "#9a4a00", size: 11 } });
       $("t3").textContent = vals.length ? `Typical ${N}-year return ${pc(med / 100)} a year; ${pc(neg.length / vals.length, 0)} of windows lose` : `No full ${N}-year window in this range`;
       $("s3").textContent = `Annualized ${mode} return of every ${N}-year window starting in ${state().sy}-${state().ey}. Dashed line: return over the whole selected period.`;
       Plotly.react("c-hist", [

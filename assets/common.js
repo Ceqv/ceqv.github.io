@@ -196,7 +196,7 @@
       const p = list[i];
       document.body.dataset.cat = CAT_KEY[p.category] || "";
       const crumb = document.querySelector(".topbar .crumb");
-      if (crumb) crumb.textContent = "/ " + p.category + " / " + p.title;
+      if (crumb) { const parts = crumb.textContent.split(" / ").map((x) => x.trim()).filter((x) => x && x !== "/"); const short = parts.length ? parts[parts.length - 1].replace(/^\/\s*/, "") : ""; crumb.textContent = "/ " + p.category + " / " + (short && short.length <= 40 ? short : p.title); }
       const prev = list[(i - 1 + list.length) % list.length], next = list[(i + 1) % list.length];
       const main = document.querySelector("main.page"), foot = main && main.querySelector("footer.foot");
       if (main && !main.querySelector(".pager")) {

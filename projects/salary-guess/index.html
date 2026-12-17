@@ -82,7 +82,7 @@
       </div>
       <div class="card span-2">
         <h2 id="t-box">Pay is compressed</h2>
-        <div class="sub">Each dot is one 4-digit occupation (DISCO-08, at least 1,000 full-time employees), grouped by its 1-digit major group; hourly earnings in kr. Box = middle half of occupations in the group (unweighted).</div>
+        <div class="sub">Each dot is one 4-digit occupation (DISCO-08, at least 1.000 full-time employees), grouped by its 1-digit major group; hourly earnings in kr. Box = middle half of occupations in the group (unweighted).</div>
         <div id="box" class="chart" style="height:440px"></div>
         <details class="table-view"><summary>Show data table</summary><div id="table-box"></div></details>
       </div>
@@ -98,7 +98,7 @@
     <div class="section-label">Going deeper</div>
     <div class="card">
       <h2>Side quest: look up any job</h2>
-      <div class="sub">Type to search all 230 occupations with at least 1,000 full-time employees; pick one from the list.</div>
+      <div class="sub">Type to search all 230 occupations with at least 1.000 full-time employees; pick one from the list.</div>
       <div class="lookup"><input id="q" list="jobs" placeholder="e.g. Cooks, Software developers, Nursing professionals" autocomplete="off"><div id="qres" class="verdict" style="flex:1;min-width:260px"></div></div>
       <datalist id="jobs"></datalist>
     </div>
@@ -128,7 +128,7 @@
       <h2>Method &amp; data</h2>
       <p><b>Source:</b> <a href="https://www.statbank.dk/LONS20">Statistics Denmark, table LONS20</a> (earnings by occupation, DISCO-08, 2025): all sectors, all forms of pay (hourly and salaried), employee group total, measures "earnings in DKK per hour worked" (<code>FORINKL</code>) and "number of full-time employees in the earnings statistics" (<code>ANTAL</code>), for both sexes, men and women. Fetched from the StatBank API (<a href="https://api.statbank.dk/v1/documentation">documentation</a>); <code>analysis/build.py</code> regenerates <code>data/salary.json</code>.</p>
       <p><b>What "hourly earnings" means:</b> Statistics Denmark's "earnings per hour worked" is the total pay including pension contributions paid by the employer, fringe benefits and irregular payments (bonuses, holiday supplements), divided by hours worked. It is higher than the base hourly rate on your payslip. It covers full-time employees only, public and private.</p>
-      <p><b>Game rules:</b> each round draws five occupations from the 139 with at least 3,000 full-time employees, at least two from office, managerial and professional work (DISCO groups 1-4) and two from service and manual work (groups 5-9). Score = mean absolute percentage miss, |guess / actual - 1|. The "blind guesser" is the single best constant wage (the one that minimises the average miss over those 139 jobs). The over- or under-estimation diagnosis compares your average signed error on the two kinds of work and needs at least one guess of each; with five guesses it is a hint, not a statistic. The slider spans 160 to 1,000 kr./h on a log scale (the lowest-paid occupation earns 192).</p>
+      <p><b>Game rules:</b> each round draws five occupations from the 139 with at least 3.000 full-time employees, at least two from office, managerial and professional work (DISCO groups 1-4) and two from service and manual work (groups 5-9). Score = mean absolute percentage miss, |guess / actual - 1|. The "blind guesser" is the single best constant wage (the one that minimises the average miss over those 139 jobs). The over- or under-estimation diagnosis compares your average signed error on the two kinds of work and needs at least one guess of each; with five guesses it is a hint, not a statistic. The slider spans 160 to 1.000 kr./h on a log scale (the lowest-paid occupation earns 192).</p>
       <p><b>Populations:</b> the occupation tables cover 230 occupations with at least 1.000 full-time employees; the guessing game draws only from the 139 with at least 3.000, and the gender chart uses the occupations with enough women and men (300 of each by default, adjustable), so the three counts differ by design. <b>Gender comparison:</b> women's earnings divided by men's within each 4-digit occupation with at least the chosen number of full-time employees of each sex (default 300). Raw differences, not adjusted for age, experience, seniority, hours or region, so they are not a measure of discrimination. Missing cells ("..") are suppressed by Statistics Denmark for confidentiality and dropped.</p>
       <p><b>Caveats:</b> a 4-digit occupation is broad ("Generalist medical practitioners" includes GPs of very different experience), averages hide a lot of spread, and the statistic is an average of hourly earnings, not a salary offer. There is no data here on how other people guess, so there is no "average player" comparison.</p>
     </section>

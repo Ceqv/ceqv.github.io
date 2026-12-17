@@ -30,7 +30,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="../../">Infinite Data Science</a>
-    <span class="crumb">/ Finance / Does an expensive market predict poor returns?</span>
+    <span class="crumb">/ Finance / CAPE valuation</span>
     <span class="spacer"></span>
     <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/cape-valuation">Code</a>
     <button id="theme-toggle" title="Toggle dark mode">◐</button>
@@ -87,7 +87,7 @@
 
     <section class="answer" style="margin-top:22px">
       <div class="q">So, does an expensive market mean poor returns?</div>
-      <h2 id="a-h">Yes, roughly: expect <em>–</em> a year</h2>
+      <h2 id="a-h">Expect less: about <em>–</em> a year real</h2>
       <p id="a-p1"></p>
       <p id="a-p2"></p>
       <p><strong>What would change this answer:</strong> a structural shift in what a "fair" CAPE is (accounting rules, buybacks, lower interest rates), or a longer sample. Today's CAPE sits outside most of the data, so the line is an extrapolation.</p>
@@ -263,7 +263,7 @@
       ost = { h, from, t, pr, be, re, ok, em, eb, cumv, r2 };
       DS.countUp($("o-r2"), r2, (v) => (v >= 0 ? "+" : "-") + Math.abs(v).toFixed(2));
       $("o-r2n").textContent = r2 > 0 ? `beats the mean, n = ${DS.fmt.num(n)} months` : `worse than the mean, n = ${DS.fmt.num(n)} months`;
-      DS.countUp($("o-is"), is, (v) => v.toFixed(2)); $("o-isn").textContent = `${h}-year, full sample, in-sample`;
+      DS.countUp($("o-is"), is, (v) => v.toFixed(2)); $("o-isn").textContent = "what the fit claims, for comparison";
       DS.countUp($("o-rm"), rm * 100, (v) => v.toFixed(1) + " pp"); $("o-rmn").textContent = `model wins ${Math.round(wins / n * 100)}% of months`;
       DS.countUp($("o-rb"), rb * 100, (v) => v.toFixed(1) + " pp"); $("o-rbn").textContent = "expanding-mean forecast";
       $("t-oos").textContent = r2 > 0.1 ? `Out of sample at ${h} years, valuation still beats the historical mean (R²OS ${r2.toFixed(2)})`
@@ -279,7 +279,7 @@
     function writeAnswer() {
       if (!st || !st.fit) { $("a-h").innerHTML = "Not enough data for this sample"; $("a-p1").textContent = ""; $("a-p2").textContent = ""; return; }
       const { h, fit, from, pct } = st;
-      $("a-h").innerHTML = `${fit.yhat < 0.03 ? "Yes, roughly" : "Somewhat"}: expect about <em>${pc(fit.yhat)} a year</em> real`;
+      $("a-h").innerHTML = `${fit.yhat < 0.03 ? "Expect less" : "Somewhat less"}: about <em>${pc(fit.yhat)} a year</em> real, though the model barely beats the average`;
       $("a-p1").innerHTML = `At a CAPE of ${cur.toFixed(1)} (${Math.round(pct * 100)}th percentile since ${from}), the fitted line implies ${pc(fit.yhat)} a year after inflation over the next ${h} year${h > 1 ? "s" : ""}, with a naive 95% range of ${pc(fit.lo)} to ${pc(fit.hi)}. CAPE explains ${Math.round(fit.r2 * 100)}% of past ${h}-year returns.`;
       $("a-p2").innerHTML = ost && ost.h === h ? `Refitting with only the data available at the time, the model's out-of-sample R² against a plain historical mean is ${ost.r2 >= 0 ? "+" : "-"}${Math.abs(ost.r2).toFixed(2)} at ${h} years (evaluating from ${ost.from}): ${ost.r2 > 0.1 ? "a real, if modest, edge." : ost.r2 > 0 ? "barely better than guessing the average." : "no better than guessing the average."}` : "";
     }

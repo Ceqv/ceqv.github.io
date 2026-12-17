@@ -112,7 +112,7 @@
     </div>
 
     <section class="answer">
-      <div class="q">So, how many hearts can you weave, and which fall apart?</div>
+      <div class="q">So, how many hearts can you weave, and which ones truly interlock?</div>
       <h2 id="ans-h"></h2>
       <p id="ans-p1"></p>
       <p id="ans-p2"></p>
@@ -120,10 +120,9 @@
     </section>
 
     <div class="section-label">Going deeper</div>
-    <div class="grid cols-4">
+    <div class="grid cols-3">
       <div class="kpi"><div class="label">All patterns</div><div class="value" id="k1">–</div><div class="note" id="k1n"></div></div>
       <div class="kpi"><div class="label">Every strip switches</div><div class="value" id="k2">–</div><div class="note" id="k2n"></div></div>
-      <div class="kpi"><div class="label">Holds together</div><div class="value" id="k3">–</div><div class="note" id="k3n"></div></div>
       <div class="kpi"><div class="label">Designs that hold, turned over = same</div><div class="value" id="k4">–</div><div class="note" id="k4n"></div></div>
     </div>
 
@@ -257,7 +256,6 @@
       $("hero-note").textContent = `of ${f(R.total)} patterns (${pc(R.holds / R.total)})`;
       DS.countUp("k1", R.total, x => f(Math.round(x))); $("k1n").textContent = `2^${n * n}: every crossing is a coin flip`;
       DS.countUp("k2", R.switch, x => f(Math.round(x))); $("k2n").textContent = `${pc(R.switch / R.total)}: no strip always on top or always underneath`;
-      DS.countUp("k3", R.holds, x => f(Math.round(x))); $("k3n").textContent = `${pc(R.holds / R.total)}; ${f(R.switch - R.holds)} more fail as a liftable block`;
       DS.countUp("k4", R.designs_holds, x => f(Math.round(x))); $("k4n").textContent = `${f(R.holds)} weaves, a heart and its turned-over twin counted once`;
       $("ans-h").innerHTML = `<em>${f(R.holds)}</em> of the ${f(R.total)} ${WORD[n]}-strip hearts hold together`;
       const lost = R.total - R.switch;
@@ -279,10 +277,10 @@
     function charts() {
       const col = DS.colors(), c0 = DS.series(0), c1 = DS.series(1), c2 = DS.series(2), c3 = DS.series(3);
       const N = C.map(r => r.n), lab = N.map(x => `${x} × ${x}`);
-      const tv = [2, 1e3, 1e6, 1e9, 1e11], tt = ["2", "1,000", "1 million", "1 billion", "100 billion"];
+      const tv = [2, 1e3, 1e6, 1e9, 1e11], tt = ["2", "1.000", "1 million", "1 billion", "100 billion"];
       const logY = (title) => ({ title, type: "log", tickvals: tv, ticktext: tt, range: [Math.log10(1), 11.3] });
       const r6 = row(6), r4 = row(4);
-      $("t1").textContent = `${f(r4.total)} four-strip weaves, ${f(r6.total)} six-strip ones, and most of them hold`;
+      $("t1").textContent = `${f(r4.total)} four-strip weaves, ${f(r6.total)} six-strip ones, and from 5×5 on, most of them hold`;
       Plotly.react("c1", [
         { type: "bar", x: lab, y: C.map(r => r.total), text: C.map(r => f(r.total)), name: "All patterns", marker: { color: c0 }, hovertemplate: "%{x}: %{text} patterns<extra>all</extra>" },
         { type: "bar", x: lab, y: C.map(r => r.holds), text: C.map(r => f(r.holds)), name: "Holds together", marker: { color: c2 }, hovertemplate: "%{x}: %{text} hold<extra>holds</extra>" }],

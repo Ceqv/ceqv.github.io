@@ -210,6 +210,7 @@ footer.foot { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--b
 .answer .q { font-family: var(--mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--emph-muted); margin-bottom: 6px; }
 .answer h2 { font-family: var(--display); font-size: clamp(1.4rem, 2.6vw, 1.9rem); color: var(--emph-fg); margin: 0 0 8px; }
 .answer h2 em { color: var(--cat); }
+body[data-cat="free"] .answer h2 em, body[data-cat="free"] .answer em { color: #a593ff; }
 .answer p { color: color-mix(in srgb, var(--emph-fg) 82%, transparent); margin: 0 0 6px; max-width: 820px; }
 .answer p strong { color: var(--emph-fg); }
 .question { font-family: var(--display); font-style: italic; font-size: 1.02rem; line-height: 1.45; letter-spacing: 0; color: var(--text-secondary); margin: 0 0 6px; max-width: 62ch; text-wrap: pretty; }

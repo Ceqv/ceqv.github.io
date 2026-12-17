@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>How Billboard's rules hid Christmas songs, then unleashed them · Infinite Data Science</title>
+  <title>How Billboard's rules hid Christmas songs from the charts, then unleashed them · Infinite Data Science</title>
   <link rel="stylesheet" href="../../assets/theme.css">
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
@@ -19,7 +19,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="../../">Infinite Data Science</a>
-    <span class="crumb">/ Free choice / Christmas on the Hot 100</span>
+    <span class="crumb">/ Danish Christmas / Christmas on the Hot 100</span>
     <span class="spacer"></span>
     <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/christmas-hot100">Code</a>
     <button id="theme-toggle" title="Toggle dark mode">◐</button>
@@ -28,7 +28,7 @@
     <section class="hero">
       <div class="kicker">Danish Christmas · <span class="badge real">Real data (US Billboard, to 2021)</span></div>
       <h1>How Billboard's rules hid <em>Christmas songs</em> from the charts, then unleashed them</h1>
-      <p class="question">Not a Danish chart: this is the US Billboard Hot 100, 1958 to May 2021 (the file ends there). Why did Christmas songs vanish from it for decades, and why is every December now full of them?</p>
+      <p class="question">A US chart, included for the Christmas collection: the Billboard Hot 100, 1958 to May 2021 (the file ends there). Why did Christmas songs vanish from it for decades, and why is every December now full of them?</p>
       <p class="lede">Mostly a story about rules, not taste: Billboard moved Christmas records off its main charts from November 1963, and until December 1998 a song with no commercial single could not enter the Hot 100 at all. Holiday songs then held <strong id="lede-n">0,4</strong> slots in a typical December week from 1963 to 2011, against 24 of the 100 in Christmas week 2020, after streams were counted (2012) and weighted more heavily (2018).</p>
     </section>
 
@@ -73,7 +73,7 @@
     </div>
 
     <section class="answer">
-      <div class="q">So, when did Christmas songs take over the charts?</div>
+      <div class="q">So, how did the rules hide them, and what unleashed them?</div>
       <h2 id="ans-h">The rules changed in steps; the charts followed in 2018</h2>
       <p id="ans-p1"></p>
       <p id="ans-p2"></p>
@@ -96,7 +96,7 @@
     <section class="card" style="margin-top:22px">
       <div class="insight"><b>The long silence is mostly a rule artefact.</b> Holiday songs held 5-8 of the 100 slots in December 1958-62. Billboard then stopped charting Christmas records on its main charts from the issue of 30 November 1963 and gave them a separate Christmas section; holiday hits started reappearing on the weekly popular charts in 1973. Until 5 December 1998, songs with no commercial single were ineligible for the Hot 100. The 1963-2011 "baseline" is therefore about eligibility more than about what people wanted to hear.</div>
       <div class="insight"><b>Streams changed the rules twice.</b> Billboard began counting streams in 2012 and removed its bar on songs returning to the chart after falling off it; in 2018 it weighted streams more heavily than radio and sales. December averages stayed near 1-2 songs until the 2017-18 season, which fits the 2018 change, though this chart alone cannot separate rule changes from listening habits.</div>
-      <div class="insight"><b>Old songs, new streams.</b> Mariah Carey's 1994 song was blocked until the 1998 rule change and only charted from 1999-2000; it is now back every season. Not every strong December is old music, though: a quarter of the 2020 entries were under two years old.</div>
+      <div class="insight"><b>Old songs, new streams.</b> Mariah Carey's 1994 song was blocked until the 1998 rule change and only charted from 1999-2000; it is now back every season. In December 2020, about a quarter of the entries were recordings under two years old, and at least a quarter first charted ten or more years earlier.</div>
     </section>
 
     <div class="section-label">How it works</div>
@@ -159,7 +159,7 @@
       Plotly.react("age", cls.map((c, j) => ({ type: "bar", x: years, y: ser[j].map(v => +v.toFixed(2)), name: c[2], marker: { color: DS.series(j) }, hovertemplate: "%{x}: %{y:.1f} songs<extra>" + c[2] + "</extra>" })),
         DS.layout({ separators: ",.", barmode: "stack", xaxis: { title: "Season", dtick: 5 }, yaxis: { title: "Holiday songs per December chart" } }), DS.config);
       const i20 = years.indexOf(2020), tot20 = ser.reduce((t, x) => t + x[i20], 0);
-      $("t2").textContent = `Only ${Math.round(100 * ser[0][i20] / tot20)} % of December 2020's holiday songs were under two years old`;
+      $("t2").textContent = `${Math.round(100 * ser[0][i20] / tot20)} % of December 2020's holiday songs were under two years old`;
       DS.table($("table2"), ["Season", ...cls.map(c => c[2]), "Total"], years.map((y, i) => [y, ...ser.map(s => f1(s[i])), f1(ser.reduce((t, s) => t + s[i], 0))]));
     }
     // per-song stats
@@ -183,7 +183,7 @@
       const last = D.seasons[2020].filter(w => w.d.slice(5, 7) === "12").flatMap(w => w.e.map(x => [songs[x[0]].fy, +w.d.slice(0, 4)]));
       const old = last.filter(x => x[1] - x[0] >= 10).length / last.length;
       $("ans-p1").innerHTML = `<strong>Compare like with like, within each rule era.</strong> December averaged ${f1(e)} holiday songs per weekly chart in 1958-62, then ${f1(a1)} from 1963 to 1998, when Christmas records sat on a separate chart and songs without a commercial single were ineligible. After that rule fell it was ${f1(a)} in 1999-2011, ${f1(b)} in 2012-2017 (streams counted), then ${f1(avgOver(2018, 2018))} in 2018, ${f1(avgOver(2019, 2019))} in 2019 and ${f1(avgOver(2020, 2020))} in 2020. In Christmas week 2020 it was ${cnt(2020, 7)} of 100.`;
-      $("ans-p2").innerHTML = `<strong>What would change this.</strong> The rule history explains when Christmas songs could chart, but this data alone cannot separate rule changes from changes in listening: the 2018 jump coincides both with the heavier stream weighting and with the growth of streaming. About a quarter (${Math.round(old * 100)} %) of the December 2020 holiday entries were recordings that first reached the Hot 100 at least ten years earlier, so old songs explain part of the jump, not most of it. The holiday list is a heuristic, so exact counts could be a little higher. The data end in May 2021; later seasons are not shown.`;
+      $("ans-p2").innerHTML = `<strong>What would change this:</strong> The rule history explains when Christmas songs could chart, but this data alone cannot separate rule changes from changes in listening: the 2018 jump coincides both with the heavier stream weighting and with the growth of streaming. At least a quarter (${Math.round(old * 100)} %) of the December 2020 holiday entries were recordings that first reached the Hot 100 ten or more years earlier (a lower bound, since debut year is a floor on age), and roughly a quarter were under two years old. The holiday list is a heuristic, so exact counts could be a little higher. The data end in May 2021; later seasons are not shown.`;
       $("lede-n").textContent = f1(a0);
       const ord = songs.map((_, i) => i).sort((p, q) => total[q] - total[p]).slice(0, 10);
       DS.table($("top"), ["Recording", "Artist", "Seasons charted", "Total weeks", "First on Hot 100"], ord.map(i => [songs[i].t, songs[i].a, Object.keys(weeksBy[i]).length, total[i], songs[i].fy]));

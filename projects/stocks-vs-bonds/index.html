@@ -32,7 +32,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="../../">Infinite Data Science</a>
-    <span class="crumb">/ Finance / Best mix of stocks and bonds?</span>
+    <span class="crumb">/ Finance / Stocks vs bonds</span>
     <span class="spacer"></span>
     <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/stocks-vs-bonds">Code</a>
     <button id="theme-toggle" title="Toggle dark mode">◐</button>
@@ -59,7 +59,7 @@
           <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
         </div>
         <div class="toy-side">
-          <div class="kpi hero-kpi"><div class="label">Return per unit of risk</div><div class="value" id="k-sh">–</div><div class="note" id="n-sh"></div></div>
+          <div class="kpi hero-kpi"><div class="label" id="l-sh">Return per unit of risk</div><div class="value" id="k-sh">–</div><div class="note" id="n-sh"></div></div>
           <div class="kpi"><div class="label">Real CAGR</div><div class="value" id="k-cagr">–</div><div class="note" id="n-cagr"></div></div>
           <div class="kpi"><div class="label">Volatility</div><div class="value" id="k-vol">–</div><div class="note">annualized, monthly data</div></div>
           <div class="kpi"><div class="label">Max drawdown</div><div class="value" id="k-dd">–</div><div class="note">real, peak to trough</div></div>
@@ -133,6 +133,7 @@
       <p><strong>Bonds (modelled, not an index):</strong> the data has yields, not bond prices. Monthly nominal return ≈ y<sub>t-1</sub>/12 − D·(y<sub>t</sub> − y<sub>t-1</sub>), i.e. a month of coupon income plus the price effect of the yield change, with constant modified duration D = 7.5 (a 10-year par bond is about 8.5 at 3% yields and 6.5 at 10%). It ignores convexity, credit risk and trading costs, and treats the "long rate" as the yield of a constant-maturity 10-year bond. Before the 1950s the series is a splice of historical long-rate data, so treat early bond results as approximate.</p>
       <p><strong>Real terms:</strong> (1 + r) / (1 + CPI inflation) − 1, monthly. <strong>Portfolios:</strong> recomputed live in your browser from the monthly stock and bond arrays; monthly rebalancing holds weights fixed, yearly resets them each January, never starts at your weights and lets them drift. <strong>Metrics:</strong> volatility is the standard deviation of monthly real returns × √12. The return/risk ratio is the real CAGR divided by volatility (a Sharpe ratio with inflation, not a cash rate, as the benchmark). Because no risk-free return is subtracted, it favours low-volatility, bond-heavy mixes, so the 40% optimum is partly an artefact: with a cash rate subtracted the optimum would move towards more stocks. Worst 10y is the lowest rolling 10-year annualized real return, shown as n/a when the period is shorter than 10 years.</p>
       <p><strong>Danish leg (Going deeper):</strong> <a href="https://api.statbank.dk">Statistics Denmark StatBank API</a>. Bond yield: table MPK3, "10-years central government bond (redemption yield)", monthly 1987M01-2026M11 (Denmark's older DNRENTM bond series ends in 2012). Return = y<sub>t-1</sub>/12 - D&middot;(y<sub>t</sub> - y<sub>t-1</sub>), the same constant-duration model as for US bonds (D = 7.5; a real 10-year Danish bond would have D of roughly 6 to 9 over this period, convexity and credit risk ignored). Inflation: monthly consumer price index, PRIS113 (1980M01-2025M12) spliced with PRIS01 for 2026M01 onwards (rescaled at the join). The stock leg is not shown in these two charts (bond leg only, no currency effects), so nothing here is what a Danish investor actually earned in DKK. Only months where all series exist are used (1987-02 onwards), and the US arrays are cut to the same months in the comparison cards. Whether MPK3 is a monthly average or an end-of-month observation is not stated in the table metadata; the series is treated as comparable to the Shiller monthly average.</p>
+      <p><strong>Cross-check:</strong> all stocks ends at $42,182 for $1 in 1871, while the time-in-the-market page shows $42,176 for the same series; the $6 gap is rounding (this page chains rounded monthly returns, that one uses a rounded index).</p>
       <p><strong>Caveats:</strong> US only, no taxes or fees, and bond yields started from very different levels (1940s, 1981, today), so the past does not repeat. Not investment advice.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
@@ -189,6 +190,7 @@
       sim = { w, mode, s, e, mine, st, bd, mixes };
       DS.countUp($("k-cagr"), mine.cagr, pc); $("n-cagr").textContent = `stocks ${pc(st.cagr)}, bonds ${pc(bd.cagr)}`;
       DS.countUp($("k-vol"), mine.vol, pc); DS.countUp($("k-dd"), mine.maxdd, (v) => pc(v, 0));
+      $("l-sh").textContent = `Return per unit of risk, your ${Math.round(w * 100)}% mix`;
       DS.countUp($("k-sh"), mine.sharpe, (v) => v.toFixed(2));
       if (mine.worst10 === null) $("k-w10").textContent = "n/a"; else DS.countUp($("k-w10"), mine.worst10, pc); $("n-w10").textContent = mine.worst10 === null ? "period under 10 years" : "annualized real";
       const best = mixes.reduce((a, b) => (b.sharpe > a.sharpe ? b : a)), flat = mixes.reduce((a, b) => (b.maxdd > a.maxdd ? b : a));
@@ -232,7 +234,7 @@
       Plotly.react("c-roll", [{ x: rx, y: mine.roll.map((v) => v * 100), type: "scatter", mode: "lines", name: `${pcw}% stocks`, line: { width: 2, color: DS.series(2) }, hovertemplate: "10 years to %{x:.1f}: %{y:.1f}% a year<extra></extra>" }],
         DS.layout({ showlegend: false, yaxis: { title: "Annualized real return", ticksuffix: "%", zeroline: true, zerolinewidth: 1.5 },
           shapes: [{ type: "line", xref: "paper", yref: "y", x0: 0, x1: 1, y0: 0, y1: 0, line: { color: c.text2, width: 1, dash: "dot" } }],
-          annotations: rollEmpty ? [{ xref: "paper", yref: "paper", x: 0.5, y: 0.5, showarrow: false, text: "Window shorter than 10 years:<br>widen the date range to see rolling returns.", font: { size: 14, color: c.text2 } }] : [] }), DS.config);
+          annotations: rollEmpty ? [{ xref: "paper", yref: "paper", x: 0.5, y: 0.5, showarrow: false, text: "Needs at least 10 years:<br>widen the date range to see rolling returns.", font: { size: 14, color: c.text2 } }] : [] }), DS.config);
 
       // drawdowns
       const ddx = x.slice(1), dl = (y, name, color, op = 1) => ({ opacity: op, x: ddx, y: y.map((v) => v * 100), customdata: lab.slice(1), type: "scatter", mode: "lines", name, line: { width: 2, color }, hovertemplate: "%{customdata}<br>" + name + ": %{y:.0f}%<extra></extra>" });

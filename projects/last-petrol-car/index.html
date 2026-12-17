@@ -140,7 +140,7 @@
     </div>
 
     <section class="card" style="margin-top:22px">
-      <div class="insight"><b>The date depends on the last petrol sale, not on the average.</b> While even 2 in 100 new cars are not electric, a small petrol fleet keeps being refilled: the model settles at a few tens of thousands of everyday petrol cars (27.000 to 47.000 between 2050 and 2100) rather than zero. Set the long-run electric share to 100 % (or stop sales in the extra knobs) and the fleet drains instead.</div>
+      <div class="insight"><b>The date depends on the last petrol sale, not on the average.</b> While even 2 in 100 new cars are not electric, a small petrol fleet keeps being refilled: the model settles at tens of thousands of everyday petrol cars rather than zero. Set the long-run electric share to 100 % (or stop sales in the extra knobs) and the fleet drains instead.</div>
       <div class="insight"><b>The last petrol cars are old-timers.</b> Cars older than 25 years have scrapped far less in the data (about 3 % a year, against about 30 % for 24-year-olds), probably because many are kept as classics. So a few tens of thousands of petrol cars will stay on the road long after the everyday fleet has gone.</div>
       <div class="insight"><b>Scrappage is already faster than its 2011–2025 average.</b> Matching the 11 months of 2026 data needs hazards about 22 % above the long-run average; the "100 %" on the slider means this observed 2026 pace.</div>
     </section>
@@ -293,8 +293,9 @@
         text: rows.map(r => r.y === null ? "after 2100" : r.y), textposition: "outside", cliponaxis: false, hovertemplate: "%{y}: %{text}<extra></extra>" }],
         DS.layout({ margin: { l: 190, r: 70, t: 10, b: 44 }, xaxis: { title: "Year below 100.000 everyday petrol cars", range: [2026, 2112], dtick: 10 }, yaxis: { automargin: true }, bargap: .25, showlegend: false }), DS.config);
       const byName = Object.fromEntries(rows.map(r => [r.n, r.y]));
-      const best = rows.filter(r => r.n !== "Your settings").sort((a, b) => Math.abs(v(b.y) - v(base)) - Math.abs(v(a.y) - v(base)))[0];
-      document.getElementById("lev-note").textContent = `Bars that reach the right edge never get there before 2100. Biggest mover in this list: ${best ? best.n + " (" + (best.y === null ? "after 2100" : best.y) + ")" : "none"}.`;
+      const others = rows.filter(r => r.n !== "Your settings"), lab = (r) => r.n + " (" + (r.y === null ? "after 2100" : r.y) + ")";
+      const late = others.slice().sort((a, b) => v(b.y) - v(a.y))[0], early = others.slice().sort((a, b) => v(a.y) - v(b.y))[0];
+      document.getElementById("lev-note").textContent = `Bars that reach the right edge never get there before 2100. Biggest delay in this list: ${late && v(late.y) > v(base) ? lab(late) : "none"}. Biggest improvement: ${early && v(early.y) < v(base) ? lab(early) : "none"}.`;
       const f = (n) => yr(byName[n]);
       LEV_TXT = `<strong>What would change this answer:</strong> the last petrol <em>sale</em>, not the average. Pushing the electric share to 100 % gives ${f("Electric share 100 %")}, stopping new petrol and diesel sales in 2030 gives ${f("No new petrol/diesel from 2030")}, scrappage 30 % faster gives ${f("Scrappage 30 % faster")} and 30 % slower ${f("Scrappage 30 % slower")}. Old-timers (25+ years) are not counted and will probably stay as classics.`;
     }

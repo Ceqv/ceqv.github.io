@@ -40,7 +40,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="../../">Infinite Data Science</a>
-    <span class="crumb">/ Danish Christmas / Why does someone go home empty-handed?</span>
+    <span class="crumb">/ Danish Christmas / Pakkeleg simulator</span>
     <span class="spacer"></span>
     <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/pakkeleg-simulator">Code</a>
     <button id="theme-toggle" title="Toggle dark mode">◐</button>
@@ -287,7 +287,7 @@
       $("ans-p1").innerHTML = "Fair dice only decide who takes gifts during phase 1. Phase 2 is plunder: a thief picks a victim, and a player holding one gift is one theft from zero. With these settings " + DS.fmt.pct(ANS.z0, 0) + " leave empty-handed with no stealing, " + DS.fmt.pct(ANS.pz, 0) + " after " + P.minutes + " minutes and " + DS.fmt.pct(ANS.z20, 0) + " after 20. Seat barely matters: the largest seat gap from a fair share is " + ANS.dev.toFixed(2) + " gifts.";
       if (T) {
         const gi = T.gini_all, pz = T.p_zero_all;
-        $("ans-p2").innerHTML = "<strong>What would change this answer:</strong> who the thieves target. In the tournament table (" + TR.src.toLowerCase() + ", " + T.config.n + " players, " + T.config.minutes + " min) all-richest thieves leave " + DS.fmt.pct(pz[0], 0) + " empty-handed (Gini " + gi[0].toFixed(2) + "), all-poorest thieves " + DS.fmt.pct(pz[2], 0) + " (Gini " + gi[2].toFixed(2) + ").";
+        $("ans-p2").innerHTML = "<strong>What would change this answer:</strong> who the thieves target. In the strategy table below (" + T.config.n + " players, " + T.config.minutes + " min) all-richest thieves leave " + DS.fmt.pct(pz[0], 0) + " empty-handed (Gini " + gi[0].toFixed(2) + "), all-poorest thieves " + DS.fmt.pct(pz[2], 0) + " (Gini " + gi[2].toFixed(2) + ").";
       } else $("ans-p2").innerHTML = "<strong>What would change this answer:</strong> who the thieves target; see the tournament below.";
     }
 
@@ -413,7 +413,7 @@
     $("tmetric").addEventListener("input", tourney);
     document.querySelectorAll("details.deeper").forEach((d) => d.addEventListener("toggle", () => { if (d.open) d.querySelectorAll(".js-plotly-plot").forEach((q) => Plotly.Plots.resize(q)); }));
     $("trun").addEventListener("click", () => { $("tstatus").textContent = "running..."; setTimeout(() => { TR.d = tournamentJS(params(), 1500); TR.src = "Browser run"; tourney(); }, 30); });
-    DS.loadJSON("data/tournament.json").then((t) => { TR.d = t; TR.src = "Python reference"; tourney(); }).catch((e) => console.error(e));
+    DS.loadJSON("data/tournament.json").then((t) => { TR.d = t; TR.src = "Precomputed"; tourney(); }).catch((e) => console.error(e));
     update();
     DS.loadJSON("data/results.json").then((d) => {
       const f = (v) => { const x = d.variants[v]; return v + ": phase 1 " + x.p1_mean_rolls.toFixed(1) + " rolls (Markov " + x.markov_p1_rolls.toFixed(1) + "), Gini " + x.gini.toFixed(2) + ", P(zero) " + DS.fmt.pct(x.p_zero_player, 0); };

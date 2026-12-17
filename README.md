@@ -7,7 +7,7 @@ Interactive data science projects by Cédric, live at **https://ceqv.github.io**
 | 1 | [Can you cheat your way to the almond?](projects/risalamande-almond/) | Danish Christmas | mixed |
 | 2 | [If every roll is fair, why does someone go home empty-handed?](projects/pakkeleg-simulator/) | Danish Christmas | simulated |
 | 3 | [What are the odds of a white Christmas in Denmark this year?](projects/white-christmas-odds/) | Danish Christmas | real |
-| 4 | [What should you put on your plate to get the most julefrokost for your calories?](projects/julefrokost-optimizer/) | Danish Christmas | mixed |
+| 4 | [What should you put on your plate to get the most julefrokost for your calories?](projects/julefrokost-optimizer/) | Danish Christmas | curated |
 | 5 | [Which julekalender should you watch next?](projects/julekalender-history/) | Danish Christmas | curated |
 | 6 | [Has Black Friday stolen Christmas?](projects/black-friday-vs-christmas/) | Danish Christmas | real |
 | 7 | [Is Christmas Eve the worst day to be born in Denmark?](projects/christmas-birthdays/) | Danish Christmas | real |
@@ -24,16 +24,16 @@ Interactive data science projects by Cédric, live at **https://ceqv.github.io**
 | 18 | [Would an F-kort have beaten a fixed-rate loan, and when did it not?](projects/danish-mortgage/) | Finance | mixed |
 | 19 | [Would a Copenhagen flat have beaten Danish stocks?](projects/flat-vs-stocks/) | Finance | real |
 | 20 | [Does the Danish stock market leave a present under the tree?](projects/julerally/) | Finance | real |
-| 21 | [How much of your Christmas bonus do you keep, and does your kommune matter?](projects/julebonus-tax/) | Finance | computed |
+| 21 | [How much of your Christmas bonus do you keep, and does your kommune matter?](projects/julebonus-tax/) | Finance | real |
 | 22 | [Can you guess what Danes earn?](projects/salary-guess/) | Finance | real |
 | 23 | [What makes a Halloween candy win, and can you design a better one?](projects/candy-power-ranking/) | Free choice | real |
 | 24 | [Can a model tell a song's genre from 11 audio numbers?](projects/spotify-genre/) | Free choice | real |
 | 25 | [Tell me two games you love: what should you play next?](projects/boardgame-recommender/) | Free choice | real |
 | 26 | [When did warming take off, and when do we cross 1.5 °C?](projects/global-temperature/) | Free choice | real |
-| 27 | [When an archer misses, is it because they aim wrong or because they're inconsistent?](projects/kyudo-simulator/) | Free choice | simulated |
+| 27 | [When an archer misses, is it bad aim or an inconsistent release?](projects/kyudo-simulator/) | Free choice | simulated |
 | 28 | [When will the last petrol car leave Danish roads?](projects/last-petrol-car/) | Free choice | mixed |
 | 29 | [How many Danes married on 26-06-26?](projects/wedding-dates/) | Free choice | real |
-| 30 | [How small a swing would have flipped the 2026 Folketing election?](projects/coalition-builder/) | Free choice | real |
+| 30 | [How many voters would have to switch to give a group of parties a majority?](projects/coalition-builder/) | Free choice | real |
 
 ## How it works
 Each project in `projects/<slug>/` has a Python analysis (`analysis/build.py`) that downloads public data

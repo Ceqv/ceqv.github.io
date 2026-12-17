@@ -15,6 +15,8 @@
 .strip{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin:4px 0 12px}
 .strip button{justify-content:center;padding:10px 0;font-family:var(--mono);font-size:.82rem;border-radius:12px}
 .strip button[aria-pressed="true"]{background:var(--cat);border-color:var(--cat);color:#fff;font-weight:600}
+:root[data-theme="dark"] .strip button[aria-pressed="true"]{color:#0f1a14}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .strip button[aria-pressed="true"]{color:#0f1a14}}
 .strip button.spin{outline:2px solid var(--cat)}
 .presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 .presets .lbl{font-family:var(--mono);font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--text-secondary)}
@@ -115,7 +117,7 @@
     <section class="card" style="margin-top:22px">
       <div class="insight"><b>Reliable is not the same as large.</b> December closed up in 22 of 30 years, but January (21), April (21) and a handful of others are within a coin-toss of that hit rate, and the 95 % confidence intervals of all twelve monthly means overlap.</div>
       <div class="insight"><b>Picking the winner afterwards is cheating.</b> A month chosen after looking at the data always looks good. The second number answers that: it asks how often the <i>best</i> months out of twelve reach your hit rate in shuffled data. For December alone that is about 85 %, so a best month at 22 of 30 is what chance produces most of the time.</div>
-      <div class="insight"><b>Thirty more Decembers would settle it.</b> With a standard deviation of about 3.8 % per month, a true December premium of 1 percentage point would still be buried in noise after three decades. This is what a small seasonal edge looks like: real or not, you cannot tell.</div>
+      <div class="insight"><b>Thirty more Decembers would settle it.</b> With a standard deviation of about 3,8 % per month, a true December premium of 1 percentage point would still be buried in noise after three decades. This is what a small seasonal edge looks like: real or not, you cannot tell.</div>
     </section>
 
     <div class="section-label">How it works</div>
@@ -190,8 +192,8 @@
       const desc = setDesc(), pTxt = A.p === null ? "n/a" : pc(A.p, 0), pbTxt = A.p === null ? "n/a" : pc(A.pBest, 0);
       DS.countUp("hero-p", A.p === null ? 0 : A.p, x => A.p === null ? "n/a" : pc(x, 0));
       DS.countUp("hero-p2", A.p === null ? 0 : A.pBest, x => A.p === null ? "n/a" : pc(x, 0));
-      el("hero-note").textContent = A.p === null ? "Pick between 1 and 11 months to compare with random ones." : `Your months rose in ${A.myUps} of ${A.nCells} month-years (${pc(A.hit, 0)}); ${A.geqN} of ${nf(A.NS)} random draws did at least as well`;
-      el("hero-note2").textContent = A.p === null ? "" : `${A.geqBestN} of ${nf(A.NS)} shuffles gave their best ${A.k} month${A.k > 1 ? "s" : ""} a hit rate this high`;
+      el("hero-note").textContent = A.p === null ? "Pick between 1 and 11 months to compare with random ones." : `Your months rose in ${nf(A.myUps)} of ${nf(A.nCells)} month-years (${pc(A.hit, 0)}); ${nf(A.geqN)} of ${nf(A.NS)} random draws did at least as well`;
+      el("hero-note2").textContent = A.p === null ? "" : `${nf(A.geqBestN)} of ${nf(A.NS)} shuffles gave their best ${A.k > 1 ? A.k + " months" : "month"} a hit rate this high`;
       let v;
       if (A.p === null) v = A.k === 0 ? "All cash: nothing happens, nothing to test." : "Owning every month is just buy-and-hold: no choice, no luck to test.";
       else v = `${desc}: ${kr(A.ws)} after ${A.ny} years against ${kr(A.wb)} for buy-and-hold. ` + (A.p < .05 && A.pBest < .2 ? "Hard to put down to luck." : A.p < .2 ? "Suggestive, but picking the best months afterwards would look just as good." : "Plenty of random choices do just as well.");

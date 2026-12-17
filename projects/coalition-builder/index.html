@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>How small a swing would have flipped the 2026 Folketing election? · Infinite Data Science</title>
+  <title>How many voters would have to switch to give a group of parties a majority? · Infinite Data Science</title>
   <link rel="stylesheet" href="../../assets/theme.css">
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
@@ -44,7 +44,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="../../">Infinite Data Science</a>
-    <span class="crumb">/ Free choice / How small a swing would have flipped the 2026 Folketing election?</span>
+    <span class="crumb">/ Free choice / Coalition builder</span>
     <span class="spacer"></span>
     <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/coalition-builder">Code</a>
     <button id="theme-toggle" title="Toggle dark mode">◐</button>
@@ -52,7 +52,7 @@
   <main class="page">
     <section class="hero">
       <div class="kicker">Free choice · <span class="badge real">Real data (StatBank)</span></div>
-      <h1>How small a <em>swing</em> would have flipped the 2026 Folketing election?</h1>
+      <h1>How many <em>voters</em> would have to switch to give a group of parties a majority?</h1>
       <p class="question" id="question">A majority needs <span class="maj">88</span> of 175 mainland seats. You choose the groups; both are treated identically.</p>
       <p class="lede" id="lede">With the starting groups below (an alphabetical split by party letter, chosen only because it carries no political meaning), Group 1 holds <strong id="lede-a">115</strong> and Group 2 holds <strong id="lede-b">60</strong> of the 175 mainland seats. The group that is behind would need about <strong id="lede-n">0</strong> voters to switch to it, by the cheapest route tested.</p>
     </section>
@@ -125,7 +125,7 @@
     </div>
 
     <section class="answer">
-      <div class="q">So, how small a swing would have flipped it? Both groups, same rules.</div>
+      <div class="q">So, how many voters would have to switch? Both groups, same rules.</div>
       <h2 id="ans-h"></h2>
       <p id="ans-p1"></p>
       <p id="ans-p2"></p>
@@ -164,7 +164,8 @@
     const SEP = ",.";
     const short = (nm) => nm.replace(/^The /, "");
     const KEYS = P.map(p => p.k), VOTES = Object.fromEntries(P.map(p => [p.k, p.votes]));
-    const NAME = Object.fromEntries(P.map(p => [p.k, short(p.name)]));
+    const DISPLAY = (nm) => short(nm).replace(/Peoples/g, "People\u2019s").replace(/Moderats/g, "Moderates").replace(/Denmarks/g, "Denmark\u2019s");
+    const NAME = Object.fromEntries(P.map(p => [p.k, DISPLAY(p.name)]));
     const PARTIES = KEYS.filter(k => k !== "Ind");
 
     // ---------- seat model ----------
@@ -303,11 +304,11 @@
       // KPIs
       const t = S.target, cur = groupSeats(s, t), oth = groupSeats(s, t === 1 ? 2 : 1);
       $("cur-seats").textContent = `${cur} seats`;
-      $("cur-note").textContent = `Group ${t}${cur >= MAJ() ? " has" : " is short of"} the ${MAJ()} line${cur >= MAJ() ? "" : " by " + (MAJ() - cur)} · Group ${t === 1 ? 2 : 1}: ${oth}`;
+      $("cur-note").textContent = `Group ${t}${cur >= MAJ() ? " is over" : " is short of"} the ${MAJ()} line${cur >= MAJ() ? "" : " by " + (MAJ() - cur)} · Group ${t === 1 ? 2 : 1}: ${oth}`;
             const vt = `Switching ${n0(moved)} voters (${p1(moved / V * 100)} of valid votes, about ${n0(moved / NKOM)} per kommune) from ${sourceLabel()} to ${destLabel()} gives Group 1 ${groupSeats(s, 1)} seats and Group 2 ${groupSeats(s, 2)}.`;
       let tail = "";
       const MS = MSALL && MSALL[t];
-      if (MS && MS.n !== null) tail = MS.n === 0 ? ` Group ${t} already has ${MAJ()} with no swing.` : ` Group ${t} first reaches ${MAJ()} at ${n0(MS.n)} voters on that route.`;
+      if (MS && MS.n !== null) tail = MS.n === 0 ? ` Group ${t} already has a majority (${groupSeats(s0, t)} \u2265 ${MAJ()}), so no swing is needed.` : ` Group ${t} first reaches ${MAJ()} at ${n0(MS.n)} voters on that route.`;
       else if (MS) tail = MS.why === "empty" ? ` Assign at least one party to Group ${t} first.` : ` No swing from this source gets Group ${t} to ${MAJ()}.`;
       $("verdict").textContent = vt + tail;
     }
@@ -338,6 +339,8 @@
       note.textContent = sum;
       $("question").querySelector(".maj").textContent = MAJ();
       if (!renderHero.done) { renderHero.done = true;   // lede states the default grouping only
+        const behind = [1, 2].filter(t => MSALL[t].n !== null && MSALL[t].n > 0).sort((x, y) => MSALL[x].n - MSALL[y].n)[0];
+        if (behind && behind !== S.target) { S.target = behind; $("target").value = String(behind); }
         $("lede-a").textContent = `${groupSeats(s0, 1)}`; $("lede-b").textContent = `${groupSeats(s0, 2)}`;
         const cand = [1, 2].filter(t => MSALL[t].n !== null && MSALL[t].n > 0).sort((x, y) => MSALL[x].n - MSALL[y].n);
         if (cand.length) $("lede-n").textContent = n0(approx(MSALL[cand[0]].n)); }

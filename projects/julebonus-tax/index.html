@@ -232,7 +232,7 @@
       DS.table($("table4"), ["Year", nm + " (%)", "National average (%)"], Y.map((y, j) => [y, mineT[j].toFixed(2), natT[j].toFixed(2)]));
       // answer
       $("ans-h").innerHTML = `You keep about <em>${num(C.keep)} kr.</em> of ${num(S.bon)} kr. (${pc(share * 100, 0)})`;
-      $("ans-p1").innerHTML = `With a ${num(S.sal)} kr. salary in ${nm}, the bonus is taxed at ${pc(C.taxB / S.bon * 100)}, AM-bidrag included, and your next krone is taxed at ${pc(mA, 0)}. The tax bracket is the big lever: the ${pc(spread, 1)} point gap between the cheapest (${K[C.cheap].name}) and dearest (${K[C.dear].name}) kommune moves this bonus by only <strong>${num(C.keepCheap - C.keepDear)} kr.</strong>, and moving to ${K[C.cheap].name} would leave you <strong>${num(C.yearSave)} kr.</strong> better off per year on salary and bonus.`;
+      $("ans-p1").innerHTML = `With a ${num(S.sal)} kr. salary in ${nm}, the bonus is taxed at ${pc(C.taxB / S.bon * 100)}, AM-bidrag included, and your next krone is taxed at ${pc(mA, 1)}. The tax bracket is the big lever: the ${pc(spread, 1)} point gap between the cheapest (${K[C.cheap].name}) and dearest (${K[C.dear].name}) kommune moves this bonus by only <strong>${num(C.keepCheap - C.keepDear)} kr.</strong>, and moving to ${K[C.cheap].name} would leave you <strong>${num(C.yearSave)} kr.</strong> better off per year on salary and bonus.`;
       $("ans-p2").innerHTML = `What would change this: other deductions (pension, commuting), a different tax year, or a change in the national rules above. Not tax advice.`;
       const chk = document.getElementById("t1");
     }

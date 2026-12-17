@@ -65,7 +65,7 @@
         <div class="toy-side">
           <div class="kpi hero-kpi"><div class="label">Success probability</div><div class="value" id="k1">–</div><div class="note" id="k1n">paths that never run out</div></div>
           <button class="primary roll" id="roll" type="button"><span class="die" id="die">🎲</span> Roll one life</button>
-          <div id="verdict" aria-live="polite">Wealth fans out: bands are the 5-95 % and 25-75 % ranges across 8,000 paths. Roll to follow one of them.</div>
+          <div id="verdict" aria-live="polite">Wealth fans out: bands are the 5-95 % and 25-75 % ranges across 8.000 paths. Roll to follow one of them.</div>
         </div>
       </div>
       <p class="live-verdict" id="live-verdict" aria-live="polite"></p>
@@ -97,7 +97,7 @@
       </div>
       <div class="card">
         <h2>Ruin comes late: mostly in the last third</h2>
-        <div class="sub">Year in which failing paths run out of money (count of paths, out of 8,000).</div>
+        <div class="sub">Year in which failing paths run out of money (count of paths, out of 8.000).</div>
         <div id="c-ruin" class="chart"></div>
       </div>
       <div class="card">
@@ -144,9 +144,9 @@
     <section class="card method" style="margin-top:20px">
       <h2>Method &amp; data</h2>
       <p><strong>Real data (Python, <code>analysis/build.py</code>).</strong> Robert Shiller's monthly S&amp;P 500 data (price, dividends, CPI, 10-year yield) via <a href="https://github.com/datasets/s-and-p-500">datasets/s-and-p-500</a>. Annual real stock return = price change plus dividends, deflated by CPI (Jan to Jan, 1871–2025). The bond series is a proxy, not an index: a par 10-year bond bought at the January yield and sold a year later as a 9-year bond at the new yield. The historical success curve rolls a 30-year retirement from every start year (126 windows), 60/40 rebalanced annually, constant real withdrawals taken at the start of each year.</p>
-      <p><strong>Simulated (in your browser).</strong> 8,000 paths with a fixed seed (<code>DS.rng</code>). <em>Bootstrap:</em> circular blocks of 5 consecutive historical years, stock and bond returns drawn jointly. <em>Normal:</em> independent annual draws from a correlated normal using the historical mean, sd and correlation of the two series. Each year: withdraw spending, then apply portfolio return minus fees; ruin = wealth reaches zero. The 95 % safe rate is found by bisection on spending using the same paths.</p>
+      <p><strong>Simulated (in your browser).</strong> 8.000 paths with a fixed seed (<code>DS.rng</code>). <em>Bootstrap:</em> circular blocks of 5 consecutive historical years, stock and bond returns drawn jointly. <em>Normal:</em> independent annual draws from a correlated normal using the historical mean, sd and correlation of the two series. Each year: withdraw spending, then apply portfolio return minus fees; ruin = wealth reaches zero. The 95 % safe rate is found by bisection on spending using the same paths.</p>
       <p><strong>Danish-investor mode.</strong> <span class="badge real">Real data (Statistics Denmark)</span> The same US stock and bond-proxy returns are converted to what a Danish investor holding unhedged USD assets would have earned: monthly-average USD/DKK for each January from StatBank <a href="https://www.statbank.dk/DNVALM">DNVALM</a> (DKK per 100 USD, 1977-2025) and the Danish consumer price index from <a href="https://www.statbank.dk/PRIS8">PRIS8</a> (annual averages; January-to-January inflation is approximated as the geometric half-year interpolation of annual averages). Result: 48 annual returns for 1977-2024 (only 19 overlapping 30-year windows, so the historical curve is a rough guide). The normal method uses the mean and sd of these returns and a constant inflation rate equal to the historical mean.</p>
-      <p><strong>Tax toggle (all rates are assumptions, 2025 rules as I understand them; verify at skat.dk, they change every year).</strong> <em>Aktieindkomst on realised gains:</em> each year you sell enough to fund your after-tax spending; the gain share of the sale is taxed at the lower rate up to the threshold and at the upper rate above it (defaults 27 % / 42 %, DKK 79,400 for a single person, treated as indexed to inflation). Cost basis is tracked in nominal terms (so inflation creates taxable gains) and the starting portfolio has the unrealised gain you set. <em>Lagerbeskatning:</em> each year the nominal gain on the portfolio is taxed at a flat rate (default 17 %, the aktiesparekonto rate; use 27 or 42 % for ordinary lagerbeskatning), whether or not you sell; losses are carried forward against later gains. Spending is always the after-tax amount. Simplified: the same regime is applied to the whole stock and bond portfolio, no dividend or interest taxation, no ASK deposit cap, no pension wrappers, no wealth or other taxes, no ABIS-style fund classification.</p>
+      <p><strong>Tax toggle (all rates are assumptions, 2025 rules as I understand them; verify at skat.dk, they change every year).</strong> <em>Aktieindkomst on realised gains:</em> each year you sell enough to fund your after-tax spending; the gain share of the sale is taxed at the lower rate up to the threshold and at the upper rate above it (defaults 27 % / 42 %, 79.400 kr. for a single person, treated as indexed to inflation). Cost basis is tracked in nominal terms (so inflation creates taxable gains) and the starting portfolio has the unrealised gain you set. <em>Lagerbeskatning:</em> each year the nominal gain on the portfolio is taxed at a flat rate (default 17 %, the aktiesparekonto rate; use 27 or 42 % for ordinary lagerbeskatning), whether or not you sell; losses are carried forward against later gains. Spending is always the after-tax amount. Simplified: the same regime is applied to the whole stock and bond portfolio, no dividend or interest taxation, no ASK deposit cap, no pension wrappers, no wealth or other taxes, no ABIS-style fund classification.</p>
       <p><strong>Caveats.</strong> In US-dollar mode (the original), US returns are applied to a DKK portfolio, so there is no currency effect, and spending is flat in real terms; no pensions or other income. Past returns, particularly the US ones, may flatter the future. Overlapping historical windows are far from independent. This is an educational tool, not advice.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
@@ -259,7 +259,7 @@
       DS.countUp($("k3"), pct(endSorted, .1), DS.fmt.kr);
       const swr = safeRate(ret, years, share, fee, mode);
       DS.countUp($("k4"), swr, (x) => P(x, 2));
-      $("k4n").textContent = `= ${DS.fmt.kr(swr * W0)} per year after tax (you: ${P(spend / W0, 2)})`;
+      $("k4n").textContent = `= ${DS.fmt.kr(swr * W0)} per year${mode === "none" ? " (no tax)" : " after tax"} (you: ${P(spend / W0, 2)})`;
       const ts = Array.from(taxes).sort((a, b) => a - b);
       if (mode === "none") { $("k5").dataset.v = 0; $("k5").textContent = "–"; } else DS.countUp($("k5"), pct(ts, .5), DS.fmt.kr);
       $("k5n").textContent = mode === "none" ? "no tax selected" : `median path, today's money; ${P(pct(ts, .5) / (spend * years), 1)} of total spending`;

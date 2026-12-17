@@ -60,8 +60,7 @@
     </section>
 
     <div class="section-label">Why this answer</div>
-    <div class="grid cols-4">
-      <div class="kpi"><div class="label">Latest full year</div><div class="value" id="k1">–</div><div class="note" id="k1n"></div></div>
+    <div class="grid cols-3">
       <div class="kpi"><div class="label">Warming rate since 1970</div><div class="value" id="k2">–</div><div class="note" id="k2n"></div></div>
       <div class="kpi"><div class="label">Warmest year</div><div class="value" id="k3">–</div><div class="note" id="k3n"></div></div>
       <div class="kpi"><div class="label">1.5 °C crossing (selected model)</div><div class="value" id="k4">–</div><div class="note" id="k4n"></div></div>
@@ -70,7 +69,7 @@
     <div class="grid cols-2" style="margin-top:18px">
       <div class="card span-2">
         <h2 id="t2">Trend and forecast</h2>
-        <div class="sub" id="s2">Annual global mean anomaly, °C. Bands: 80 % and 95 % prediction intervals of the chosen model.</div>
+        <div class="sub" id="s2">Annual global mean anomaly, °C. Bands: 80% and 95% prediction intervals of the chosen model.</div>
         <div class="controls" style="margin:6px 0 10px">
           <div class="control"><label for="model">Forecast model</label><select id="model"><option value="linear">Linear trend (1880–)</option><option value="piecewise" selected>Piecewise (post-1970 trend)</option><option value="arima">ARIMA (drift)</option></select></div>
           <div class="control"><label for="hor">Forecast to <span class="val" id="hor-val"></span></label><input type="range" id="hor" min="2030" max="2100" step="5" value="2060"></div>
@@ -181,14 +180,13 @@
 
     function kpis(c) {
       const n = c.adj.length, last = c.adj[n - 1], st = c.d.stats;
-      DS.countUp(k1, last, x => f2(x) + " °C"); k1n.textContent = `${c.d.last_year} annual mean vs ${c.label}` + (c.d.partial_year ? `; ${c.d.partial_year} is partial and excluded` : "");
-      DS.countUp(k2, st.rate_1970, x => "+" + x.toFixed(2) + " °C/decade"); k2n.textContent = `95 % CI ${st.rate_1970_lo.toFixed(2)}–${st.rate_1970_hi.toFixed(2)} (1970–${c.d.last_year}, HAC)`;
+      DS.countUp(k2, st.rate_1970, x => "+" + x.toFixed(2) + " °C/decade"); k2n.textContent = `95% CI ${st.rate_1970_lo.toFixed(2)}–${st.rate_1970_hi.toFixed(2)} (1970–${c.d.last_year}, HAC)`;
       const mi = c.adj.indexOf(Math.max(...c.adj)); k3.textContent = c.yrs[mi]; k3n.textContent = f2(c.adj[mi]) + " °C vs " + c.label;
       const obs = c.yrs.find((y, i) => c.adj[i] >= 1.5);
       k4.textContent = c.cross ? c.cross : "after 2100";
       k4n.textContent = `${MN[S.model]} model, vs ${c.label}. Observed single year ≥ 1.5 °C: ${obs || "none yet"}.`;
       document.getElementById("hk2").textContent = st.best_break;
-      document.getElementById("hk2n").textContent = `best-fit hinge in the trend; since 1970 ${st.rate_1970.toFixed(2)} °C/decade, before ${st.rate_pw_pre.toFixed(2)}`;
+      document.getElementById("hk2n").textContent = `best-fit hinge in the trend; since 1970 ${st.rate_1970.toFixed(2)} °C/decade (straight line); ${st.rate_pw_pre.toFixed(2)} before ${st.best_break} and ${st.rate_pw_post.toFixed(2)} after (piecewise)`;
       document.getElementById("base-note").textContent = c.baseNote;
     }
 
@@ -214,7 +212,7 @@
       const rank = c.adj.filter(a => a > c.adj[i]).length + 1;
       document.getElementById("hkn").textContent = `Warmest-year rank ${rank} of ${c.adj.length}` + (c.adj[i] >= 1.5 ? " · past 1.5 °C" : "");
       const bk = d.stats.best_break;
-      document.getElementById("verdict").textContent = yr < bk ? `${yr}: before the break, a year on a nearly flat trend (${d.stats.rate_pw_pre.toFixed(2)} °C/decade).` : `${yr}: after the break, on a trend of about ${d.stats.rate_1970.toFixed(2)} °C/decade.`;
+      document.getElementById("verdict").textContent = yr < bk ? `${yr}: before the break, a year on a nearly flat trend (${d.stats.rate_pw_pre.toFixed(2)} °C/decade).` : `${yr}: after the break, on a trend of about ${d.stats.rate_pw_post.toFixed(2)} °C/decade.`;
     }
 
     function renderAll() {
@@ -228,7 +226,7 @@
       const fyAll = [c.yrs[c.yrs.length - 1], ...c.fy];
       const join = (arr) => [c.adj[c.adj.length - 1], ...arr];
       if (c.nF > 0) {
-        tr.push({ x: [...fyAll, ...fyAll.slice().reverse()], y: [...join(c.fc.hi95), ...join(c.fc.lo95).reverse()], fill: "toself", fillcolor: rgba(s3, .12), line: { width: 0 }, name: "95 % band", hoverinfo: "skip" });
+        tr.push({ x: [...fyAll, ...fyAll.slice().reverse()], y: [...join(c.fc.hi95), ...join(c.fc.lo95).reverse()], fill: "toself", fillcolor: rgba(s3, .12), line: { width: 0 }, name: "95% band", hoverinfo: "skip" });
         tr.push({ x: [...fyAll, ...fyAll.slice().reverse()], y: [...join(c.fc.hi80), ...join(c.fc.lo80).reverse()], fill: "toself", fillcolor: rgba(s3, .25), line: { width: 0 }, name: "80 % band", hoverinfo: "skip" });
         tr.push({ x: fyAll, y: join(c.fc.mean), mode: "lines", line: { color: s3, width: 2, dash: "dash" }, name: "Forecast mean", hovertemplate: "%{x}: %{y:+.2f} °C<extra>forecast</extra>" });
       }
@@ -244,9 +242,9 @@
       const n = c.adj.length, lastA = c.adj[n - 1], rk = c.adj.filter(a => a > lastA).length + 1, st = d.stats, cr = c.crosses, ob = c.yrs.find((y, i) => c.adj[i] >= 1.5);
       const cy = (v) => v ? "~" + v : "not before 2100";
       document.getElementById("ans-h").innerHTML = `Around <em>${st.best_break}</em>, and 1.5 °C ${c.cross ? "arrives " + cy(c.cross) : "does not arrive by 2100"} on the ${MN[S.model].toLowerCase()} model`;
-      document.getElementById("ans-p1").innerHTML = `The best-fit break in the annual record is <strong>${st.best_break}</strong>: about ${st.rate_pw_pre.toFixed(2)} °C per decade before 1970 and <strong>${st.rate_1970.toFixed(2)}</strong> since (95 % CI ${st.rate_1970_lo.toFixed(2)}–${st.rate_1970_hi.toFixed(2)}). ${d.last_year} was the ${rk}${rk === 1 ? "st" : rk === 2 ? "nd" : rk === 3 ? "rd" : "th"}-warmest year on record at ${f2(lastA)} °C vs ${c.label}${ob ? `, and a single year first passed 1.5 °C in ${ob}` : ""}. The 1.5 °C <em>long-term</em> crossing depends on the model: piecewise ${cy(cr.piecewise)}, ARIMA ${cy(cr.arima)}, one straight line through the whole record ${cy(cr.linear)}.`;
+      document.getElementById("ans-p1").innerHTML = `The best-fit break in the annual record is <strong>${st.best_break}</strong>: about ${st.rate_pw_pre.toFixed(2)} °C per decade before ${st.best_break} and <strong>${st.rate_pw_post.toFixed(2)}</strong> after (piecewise); a straight line since 1970 gives ${st.rate_1970.toFixed(2)} (95% CI ${st.rate_1970_lo.toFixed(2)}–${st.rate_1970_hi.toFixed(2)}). ${d.last_year} was the ${rk}${rk === 1 ? "st" : rk === 2 ? "nd" : rk === 3 ? "rd" : "th"}-warmest year on record at ${f2(lastA)} °C vs ${c.label}${ob ? `, and a single year first passed 1.5 °C in ${ob}` : ""}. The 1.5 °C <em>long-term</em> crossing depends on the model: piecewise ${cy(cr.piecewise)}, ARIMA ${cy(cr.arima)}, one straight line through the whole record ${cy(cr.linear)}.`;
       document.getElementById("ans-p2").innerHTML = `<strong>What would change this answer:</strong> the baseline (these numbers are vs ${c.label}), a model that includes emissions, volcanoes or El Niño rather than extrapolating the past, and the break itself: it comes from a grid search on one series, so ±5 years is realistic. ARIMA's drift is roughly the average slope since 1880, which is why it lags the post-1970 trend.`;
-      document.getElementById("ins-break").textContent = `A single straight line gives about ${st.rate_linear_all.toFixed(2)} °C/decade over the full record; a hinge at 1970 gives ${st.rate_pw_pre.toFixed(2)} before and ${st.rate_pw_post.toFixed(2)} after, and a grid search for the best break lands in ${st.best_break}.`;
+      document.getElementById("ins-break").textContent = `A single straight line gives about ${st.rate_linear_all.toFixed(2)} °C/decade over the full record; a hinge at ${st.best_break} gives ${st.rate_pw_pre.toFixed(2)} before and ${st.rate_pw_post.toFixed(2)} after, and a grid search for the best break lands in ${st.best_break}.`;
       document.getElementById("lede-break").textContent = st.best_break;
       const rows = c.yrs.map((y, i) => [y, c.adj[i].toFixed(2), c.sm[i].toFixed(2), ""]).concat(c.fy.map((y, i) => [y, "", "", c.fc.mean[i].toFixed(2)]));
       DS.table(table1, ["Year", "Annual (°C)", "Smoothed (°C)", "Forecast mean (°C)"], rows.reverse());

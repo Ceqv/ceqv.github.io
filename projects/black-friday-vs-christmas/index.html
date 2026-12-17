@@ -93,7 +93,7 @@
       <div class="kpi"><div class="label">Shop types where November leads in 2025</div><div class="value" id="k4">–</div><div class="note" id="k4n"></div></div>
     </div>
     <section class="card" style="margin-top:18px">
-      <div class="insight"><b>November rose, December fell.</b> Because each month is measured against that year's own average, the twelve indices always add up to the same total: if November gains, something else loses. For shops overall December's lead shrank by about 17 points while November gained about 9, so most of the move is a shift from December, not extra spending.</div>
+      <div class="insight"><b>November rose, December fell.</b> Because each month is measured against that year's own average, the twelve indices always add up to the same total: if November gains, something else loses. For shops overall December's lead shrank by about 17 points: November gained about 8 points and December lost about 9, roughly half each.</div>
       <div class="insight"><b>Electronics and furniture flipped first.</b> Electronics has had a bigger November than December since 2022 and household equipment since 2020. Books, toys and clothes still have the bigger December, though the lead is far smaller than in 2015.</div>
       <div class="insight"><b>Volume tells the same story as value.</b> Switch the measure to volume under More knobs: the pattern barely changes, so general price rises do not explain it.</div>
     </section>
@@ -162,13 +162,13 @@
       $("t1").textContent = `${L.charAt(0).toUpperCase() + L.slice(1)}: ${S.yr} November was ${f2(n)}, December ${f2(d)}`;
       const wm = { text: String(S.yr), xref: "paper", yref: "paper", x: .99, y: .04, xanchor: "right", yanchor: "bottom", showarrow: false, font: { family: DS.css("--display"), size: 54, color: c.border } };
       Plotly.react("tug", [{ type: "bar", orientation: "h", y: [""], x: [g], width: [.5], marker: { color: col },
-        text: [(g > 0 ? "December +" : g < 0 ? "November +" : "") + Math.abs(Math.round(g)) + " pts"], textposition: "outside", cliponaxis: false, textfont: { size: 14, color: col },
+        text: [(g > 0 ? "December +" : g < 0 ? "November +" : "") + Math.abs(Math.round(g)) + " pts"], textposition: "outside", cliponaxis: false, textfont: { size: 14, color: DS.isDark() || g <= 0 ? col : "#a8420d" },
         hovertemplate: "December minus November, " + S.yr + ": %{x:+.1f} points<extra></extra>" }],
         DS.layout({ transition: { duration: dur, easing: "cubic-in-out" }, showlegend: false, margin: { l: 8, r: 8, t: 8, b: 30 }, separators: ",.",
           xaxis: { range: [-m, m], zeroline: true, zerolinewidth: 2, zerolinecolor: c.text, showgrid: false, showline: false, ticksuffix: " pts", tickfont: { size: 10 }, title: { text: "" } }, yaxis: { visible: false },
           annotations: [wm,
             { text: "\u2190 November wins", xref: "paper", yref: "paper", x: 0, y: 1, xanchor: "left", yanchor: "top", showarrow: false, font: { size: 12, color: c0 } },
-            { text: "December wins \u2192", xref: "paper", yref: "paper", x: 1, y: 1, xanchor: "right", yanchor: "top", showarrow: false, font: { size: 12, color: c1 } }],
+            { text: "December wins \u2192", xref: "paper", yref: "paper", x: 1, y: 1, xanchor: "right", yanchor: "top", showarrow: false, font: { size: 12, color: DS.isDark() ? c1 : "#a8420d" } }],
           shapes: [{ type: "rect", xref: "x", yref: "paper", x0: -m, x1: 0, y0: 0, y1: 1, fillcolor: c0, opacity: .06, line: { width: 0 }, layer: "below" }, { type: "rect", xref: "x", yref: "paper", x0: 0, x1: m, y0: 0, y1: 1, fillcolor: c1, opacity: .06, line: { width: 0 }, layer: "below" }] }), DS.config);
       Plotly.react("spark", [
         { x: Y, y: gs, mode: "lines", line: { color: c.text2, width: 2, shape: "spline" }, hoverinfo: "skip" },

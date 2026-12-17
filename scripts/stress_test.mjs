@@ -176,7 +176,7 @@ async function testHome(res) {
   }
   for (let k = 0; k < info.chips.length; k++) {
     current.action = "chip " + info.chips[k];
-    const n = await cdp.eval(`(() => { document.querySelectorAll('.chip')[${k}].click(); return document.querySelectorAll('ol.list li').length; })()`);
+    const n = await cdp.eval(`(() => { const c = document.querySelectorAll('.chip')[${k}]; if (c) c.click(); return document.querySelectorAll('ol.list li').length; })()`);
     res.notes.push(`chip ${info.chips[k]}: ${n}`);
   }
   // hover preview: does the thumbnail load?

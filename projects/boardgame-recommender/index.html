@@ -12,6 +12,7 @@
     :root[data-theme="dark"] body[data-cat] { --cat-soft: #2a2622; }
     @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body[data-cat] { --cat-soft: #2a2622; } }
     .combo { position: relative; }
+    #k-bmn strong { color: var(--text-primary); }
     .combo input[type=text] { width: 100%; }
     .combo .hint { font-size: .76rem; color: var(--text-secondary); min-height: 1.1em; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .combo .hint b { color: var(--text-primary); font-weight: 600; }
@@ -310,8 +311,8 @@
       return { top, bySim, pure: bySim.slice(0, n), nHidden };
     }
     const emptyEl = (id) => { const el = $(id); let e = el.nextElementSibling; if (!e || !e.classList.contains("chart-empty")) { e = document.createElement("p"); e.className = "muted chart-empty"; el.after(e); } return [el, e]; };
-    const msg = (id, text) => { const [el, e] = emptyEl(id); el.style.display = "none"; e.style.display = ""; e.textContent = text; };
-    const clr = (id) => { const [el, e] = emptyEl(id); if (el.style.display === "none") { el.style.display = ""; e.style.display = "none"; if (el.data) Plotly.Plots.resize(el); } };
+    const msg = (id, text) => { const [el, e] = emptyEl(id); el.style.cssText += ";height:0;min-height:0;overflow:hidden;visibility:hidden;margin:0"; el.dataset.hid = "1"; e.style.display = ""; e.textContent = text; };
+    const clr = (id) => { const [el, e] = emptyEl(id); if (el.dataset.hid) { delete el.dataset.hid; ["height", "min-height", "overflow", "visibility", "margin"].forEach((k) => el.style.removeProperty(k)); e.style.display = "none"; if (el.data && el.offsetParent) Plotly.Plots.resize(el); } };
     const players = (g) => g.minp === g.maxp ? g.minp : g.minp + "–" + g.maxp;
     function cardHTML(x, i, picks, cnt, cls) {
       const np = picks.length;
@@ -335,7 +336,7 @@
       const w = +$("qw").value / 100, box = $("blend-recs");
       if (picks.length < 2) {
         B = { picks, res: null };
-        $("lede").innerHTML = `Pick two games you love and I will search <strong>${DS.fmt.num(ng)}</strong> BoardGameGeek titles for the closest, well-rated match.`;
+        $("lede").innerHTML = `Pick two games you love and I will search <strong>${DS.fmt.num(ng)}</strong> BoardGameGeek titles for the best blend of similarity and rating.`;
         $("verdict").textContent = "Pick at least two different games above to get a blend.";
         box.innerHTML = `<p class="muted" style="grid-column:1/-1">Type a title (any case, with or without the year) and choose it from the list.</p>`;
         $("t-blend").textContent = "Games like these"; $("ins4").innerHTML = ""; $("k-bm").textContent = "–"; $("k-bm").dataset.v = 0; $("k-bmn").textContent = "pick two games";
@@ -350,7 +351,7 @@
         msg("c-blend", "No games to chart."); msg("c-qs", "No games to chart."); $("k-bm").textContent = "–"; $("k-bmn").textContent = "no match"; answer(); return;
       }
       const t0 = top[0];
-      $("lede").innerHTML = `For <strong>${esc(names.join(" + "))}</strong> the closest well-rated game among ${DS.fmt.num(ng)} is <strong>${esc(t0.g.name)}</strong>, a <strong>${(t0.s * 100).toFixed(0)}%</strong> match.`;
+      $("lede").innerHTML = `For <strong>${esc(names.join(" + "))}</strong> the best blend of similarity and rating among ${DS.fmt.num(ng)} games is <strong>${esc(t0.g.name)}</strong> (<strong>${(t0.s * 100).toFixed(0)}%</strong> similar, ★ ${t0.g.avg.toFixed(2)}).`;
       DS.countUp("k-bm", t0.s * 100, (v) => v.toFixed(0) + "%");
       $("k-bmn").innerHTML = `<strong>${esc(t0.g.name)}</strong><br>${t0.g.year} · ★ ${t0.g.avg.toFixed(2)}`;
       // verdict: what the quality weight did
@@ -376,7 +377,7 @@
       if (!res || !res.top.length) { $("ans-h").innerHTML = "Pick <em>two games</em> above."; $("ans-p1").textContent = "The answer appears here once two favourites are chosen."; $("ans-p2").textContent = ""; return; }
       const t = res.top, names = picks.map((g) => g.name), w = +$("qw").value;
       $("ans-h").innerHTML = `Try <em>${esc(t[0].g.name)}</em>${t[1] ? `, then ${esc(t[1].g.name)}` : ""}.`;
-      $("ans-p1").innerHTML = `For ${esc(names.join(" + "))}, ${esc(t[0].g.name)} is a <strong>${(t[0].s * 100).toFixed(0)}%</strong> match${t[1] ? `, followed by ${t.slice(1, 3).map((x) => `${esc(x.g.name)} (${(x.s * 100).toFixed(0)}%)`).join(" and ")}` : ""}. With the quality weight at ${w}%, all eight suggestions have a Bayesian rating of at least ${Math.min(...t.map((x) => x.g.bay)).toFixed(1)}, so you are not being sent to a bargain-bin clone.`;
+      $("ans-p1").innerHTML = `For ${esc(names.join(" + "))}, ${esc(t[0].g.name)} ranks first as the best blend of similarity and rating (<strong>${(t[0].s * 100).toFixed(0)}%</strong> similar)${t[1] ? `; next come ${t.slice(1, 3).map((x) => `${esc(x.g.name)} (${(x.s * 100).toFixed(0)}%)`).join(" and ")}` : ""}. With the quality weight at ${w}%, all eight suggestions have a Bayesian rating of at least ${Math.min(...t.map((x) => x.g.bay)).toFixed(1)}, so you are not being sent to a bargain-bin clone.`;
       $("ans-p2").innerHTML = `<strong>What would change this answer:</strong> setting the quality weight to 0% (pure look-alikes), a third favourite, or the filters under "More knobs". The compressed taste vectors keep only ${(D.vec_overlap * 100).toFixed(0)}% of the exact neighbours, so treat ranks 5 to 8 as a shortlist rather than a verdict.`;
     }
     function drawBlend() {
@@ -478,7 +479,7 @@
     $("ins2").innerHTML = `<b>Complexity pays.</b> ${esc(top[1].name)} and ${esc(top[2].name.toLowerCase())} are next; heavier, longer, mechanically richer games earn better ratings.`;
     $("ins3").innerHTML = `<b>Neighbours are close.</b> The average top-10 similarity is ${(D.mean_sim * 100).toFixed(0)}%, and many top neighbours are expansions and reprints of the same game.`;
     refresh();
-    document.querySelectorAll("details.deeper").forEach((d) => d.addEventListener("toggle", () => { if (d.open) d.querySelectorAll(".js-plotly-plot").forEach((g) => Plotly.Plots.resize(g)); }));
+    document.querySelectorAll("details.deeper").forEach((d) => d.addEventListener("toggle", () => { if (d.open) d.querySelectorAll(".js-plotly-plot").forEach((g) => { if (g.offsetParent) Plotly.Plots.resize(g); }); }));
   }).catch((e) => { $("lede").textContent = "Failed to load data: " + e.message; console.error(e); });
   </script>
 </body>
