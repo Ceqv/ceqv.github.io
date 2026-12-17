@@ -58,13 +58,13 @@
         <div id="c-hist" class="chart"></div>
       </div>
       <div class="card">
-        <h2>Ruin, when it comes, comes late <span class="tag sim">Simulated</span></h2>
-        <div class="sub">Year in which failing paths run out of money (count of paths).</div>
+        <h2>Ruin comes late: mostly in the last third <span class="tag sim">Simulated</span></h2>
+        <div class="sub">Year in which failing paths run out of money (count of paths, out of 8,000).</div>
         <div id="c-ruin" class="chart"></div>
       </div>
       <div class="card span-2">
         <h2>The 4 % rule holds up historically; success falls off fast above 5 % <span class="tag real">Real history</span> <span class="tag sim">Simulated</span></h2>
-        <div class="sub">Share of retirements that never ran out of money by initial withdrawal rate (% of starting portfolio, held constant in real terms). Historical = every US start year 1871–1995, 30 years, 60/40 (computed in Python). Simulated = your current settings.</div>
+        <div class="sub">Share of retirements that never ran out of money by initial withdrawal rate (% of starting portfolio, held constant in real terms). Historical = every US start year 1871–1995, 30 years, 60/40 (computed in Python). Simulated = your current settings (years, stock share, fees and method from the controls), so the two lines only match when you use 30 years and 60/40.</div>
         <div id="c-swr" class="chart"></div>
         <details class="table-view"><summary>Show data table</summary><div id="t-swr"></div></details>
       </div>
@@ -177,7 +177,7 @@
       const rates = S.curve.map((d) => d.rate);
       const simCurve = rates.map((r) => successRate(ret, years, 1, r, share, fee));
 
-      draw({ xs, bands, endSorted, ruinYear, years, W0, spend, rates, simCurve, success, method });
+      draw({ share, fee, xs, bands, endSorted, ruinYear, years, W0, spend, rates, simCurve, success, method });
     }
 
     let last = null;
@@ -216,7 +216,7 @@
         const cy = new Array(d.years).fill(0); d.ruinYear.forEach((y) => cy[y - 1]++);
         Plotly.react("c-ruin", [{ x: cy.map((_, i) => i + 1), y: cy, type: "bar", marker: { color: c.critical }, name: "Paths running out",
           hovertemplate: "Year %{x}<br>%{y} paths ran out<extra></extra>" }],
-          DS.layout({ xaxis: { title: "Year of ruin" }, yaxis: { title: "Failing paths" }, showlegend: false }), DS.config);
+          DS.layout({ xaxis: { title: "Year of ruin", range: [0.5, d.years + 0.5] }, yaxis: { title: "Failing paths" }, showlegend: false }), DS.config);
       } else {
         Plotly.react("c-ruin", [{ x: [0], y: [0], mode: "markers", marker: { opacity: 0 }, hoverinfo: "skip" }], DS.layout({
           xaxis: { visible: false }, yaxis: { visible: false }, showlegend: false,
@@ -229,7 +229,7 @@
       Plotly.react("c-swr", [
         { x: hx, y: S.curve.map((x) => x.success), mode: "lines+markers", name: "Real history: 60/40, 30 y, 126 start years", line: { color: DS.series(0), width: 2 }, marker: { size: 8 },
           hovertemplate: "Withdrawal %{x:.2f}%<br>Historical success %{y:.0%}<extra></extra>" },
-        { x: d.rates.map((r) => r * 100), y: d.simCurve, mode: "lines+markers", name: "Simulated: your settings", line: { color: DS.series(1), width: 2, dash: "dash" }, marker: { size: 8, symbol: "diamond" },
+        { x: d.rates.map((r) => r * 100), y: d.simCurve, mode: "lines+markers", name: `Simulated: ${d.years} y, ${Math.round(d.share*100)}/${100-Math.round(d.share*100)}, ${d.method === "boot" ? "bootstrap" : "normal"}, ${(d.fee*100).toFixed(2)} % fees`, line: { color: DS.series(1), width: 2, dash: "dash" }, marker: { size: 8, symbol: "diamond" },
           hovertemplate: "Withdrawal %{x:.2f}%<br>Simulated success %{y:.0%}<extra></extra>" },
       ], DS.layout({ xaxis: { title: "Initial withdrawal rate (% of starting portfolio)", ticksuffix: "%", range: [1.9, 7.1] }, yaxis: { title: "Share of retirements that survive", tickformat: ".0%", range: [0, 1.04] },
         shapes: [

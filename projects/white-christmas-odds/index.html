@@ -45,11 +45,17 @@
         <div id="bars" class="chart" style="height:380px"></div>
         <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
       </div>
-      <div class="card span-2">
+      <div class="card">
         <h2 id="t2">Station map</h2>
         <div class="sub">Each dot is a DMI station reporting on 24 Dec of the chosen year: blue = snow depth (cm, see colour bar), grey = no snow.</div>
         <div class="controls" style="margin:8px 0"><div class="control"><label for="myear">Year <span class="val" id="myear-val"></span></label><input type="range" id="myear" min="1971" max="2025" value="2010"></div></div>
         <div id="map" class="chart" style="height:460px"></div>
+      </div>
+      <div class="card">
+        <h2 id="t6">The threshold decides everything</h2>
+        <div class="sub">Number of Christmas mornings (1971-2025) whose station coverage reaches each threshold. The marker is your current threshold slider.</div>
+        <div id="thrc" class="chart" style="height:460px"></div>
+        <div class="sub" id="thrc-note" style="margin-top:6px"></div>
       </div>
       <div class="card">
         <h2 id="t3">Posterior of the annual probability</h2>
@@ -57,8 +63,8 @@
         <div id="post" class="chart"></div><div class="sub" id="post-note" style="margin-top:6px"></div>
       </div>
       <div class="card">
-        <h2>Odds of at least one white Christmas in the next N years</h2>
-        <div class="sub">Posterior predictive, assuming independent years. N on the x-axis, probability on y.</div>
+        <h2 id="t4">Odds of at least one white Christmas in the next N years</h2>
+        <div class="sub">Posterior predictive, assuming independent years. N (years ahead) on the x-axis, probability on y; dotted line = 50 %.</div>
         <div id="nyr" class="chart"></div>
       </div>
       <div class="card span-2">
@@ -67,7 +73,7 @@
         <div id="temp" class="chart"></div>
       </div>
       <div class="card span-2">
-        <h2>Comparison layer: the curated official list, 1900–2025</h2>
+        <h2>Nine official white Christmases in 110 years, none since 2010</h2>
         <div class="sub">One cell per Christmas, rows are decades. Blue = official nationwide white Christmas. DMI station data only reach back to 1971, so earlier cells cannot be re-checked.</div>
         <div id="strip" class="chart" style="height:380px"></div>
       </div>
@@ -164,6 +170,18 @@
       const line = (m, nm, c) => ({ x: N, y: N.map(n => pAt(m, n)), mode: "lines", line: { color: c, width: 2 }, name: nm, hovertemplate: "N = %{x}: %{y:.0%}<extra>" + nm + "</extra>" });
       Plotly.react("nyr", [line(M.E, "Early era", c1), line(M.L, "Recent era", c2), line(M.A, "Whole record", c3)],
         DS.layout({ xaxis: { title: "Years ahead (N)" }, yaxis: { title: "P(at least one)", tickformat: ".0%", range: [0, 1] } }), DS.config);
+
+      const n50 = N.find(n => pAt(sel, n) >= .5);
+      t4.textContent = n50 ? `With the ${S.est === "late" ? "recent" : "whole-record"} rate, even odds of a white Christmas take about ${n50} years` : "At this threshold even 50 years ahead is below even odds";
+      Plotly.relayout("nyr", { shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: .5, y1: .5, line: { color: col.text2, width: 1, dash: "dot" } }] });
+
+      // threshold sensitivity
+      const th = Array.from({ length: 20 }, (_, i) => (i + 1) * 5), cntAt = (t) => O.cov.filter(c => c >= t / 100 - 1e-9).length, curT = Math.round(S.thr * 100);
+      Plotly.react("thrc", [
+        { x: th, y: th.map(cntAt), mode: "lines+markers", line: { color: c1, width: 2 }, marker: { size: 8, color: c1 }, showlegend: false, hovertemplate: "coverage \u2265 %{x} %: %{y} of " + O.years.length + " years<extra></extra>" },
+        { x: [curT], y: [cntAt(curT)], mode: "markers", marker: { size: 14, color: c2, line: { color: col.surface, width: 2 } }, showlegend: false, hovertemplate: "your threshold: %{y} years<extra></extra>" }],
+        DS.layout({ xaxis: { title: "Coverage threshold (% of stations with snow)", dtick: 10 }, yaxis: { title: "Years reaching it", rangemode: "tozero" } }), DS.config);
+      document.getElementById("thrc-note").textContent = `At 90 % only ${cntAt(90)} years qualify; at 75 % ${cntAt(75)}; at 50 % ${cntAt(50)}. "Snow somewhere" is common, "snow everywhere" is rare.`;
 
       // temperature
       const hit = T.years.map(y => { const i = O.years.indexOf(y); return i >= 0 && ev(i); });

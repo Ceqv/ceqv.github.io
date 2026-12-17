@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../../assets/theme.css">
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
-  <style>.chart.stripes{height:150px}.chart.stl{height:520px}.controls .control select{width:100%}</style>
+  <style>.chart.stripes{height:150px}.chart.stl{height:600px}.controls .control select{width:100%}</style>
 </head>
 <body>
   <header class="topbar">
@@ -36,7 +36,7 @@
 
     <div class="grid cols-4">
       <div class="kpi"><div class="label">Latest full year</div><div class="value" id="k1">–</div><div class="note" id="k1n"></div></div>
-      <div class="kpi"><div class="label">Warming since 1970</div><div class="value" id="k2">–</div><div class="note" id="k2n"></div></div>
+      <div class="kpi"><div class="label">Warming rate since 1970</div><div class="value" id="k2">–</div><div class="note" id="k2n"></div></div>
       <div class="kpi"><div class="label">Warmest year</div><div class="value" id="k3">–</div><div class="note" id="k3n"></div></div>
       <div class="kpi"><div class="label">1.5 °C crossing (model mean)</div><div class="value" id="k4">–</div><div class="note" id="k4n"></div></div>
     </div>
@@ -65,7 +65,7 @@
       </div>
       <div class="card">
         <h2 id="t5">Years warmer than X</h2>
-        <div class="sub" id="s5">Number of years per decade above the threshold.</div>
+        <div class="sub" id="s5">Share of each decade's years above the threshold.</div>
         <div id="cnt" class="chart"></div>
       </div>
     </div>
@@ -110,16 +110,17 @@
       let cross = null; for (let i = 0; i < fullMean.length; i++) if (fullMean[i] >= 1.5) { cross = d.forecast_years[i]; break; }
       return { d, yrs, adj, sm, off, label, M, nF, fy: d.forecast_years.slice(0, Math.max(nF, 0)), fc: { mean: fc(M.mean), lo80: fc(M.lo80), hi80: fc(M.hi80), lo95: fc(M.lo95), hi95: fc(M.hi95) }, cross };
     }
+    const MN = { linear: "Linear", piecewise: "Piecewise", arima: "ARIMA" };
     const f2 = (x) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(2);
 
     function kpis(c) {
       const n = c.adj.length, last = c.adj[n - 1], st = c.d.stats;
       k1.textContent = f2(last) + " °C"; k1n.textContent = `${c.d.last_year} annual mean vs ${c.label}` + (c.d.partial_year ? `; ${c.d.partial_year} is partial and excluded` : "");
-      k2.textContent = "+" + st.rate_1970.toFixed(2) + " °C"; k2n.textContent = `per decade, 95 % CI ${st.rate_1970_lo.toFixed(2)}–${st.rate_1970_hi.toFixed(2)} (1970–${c.d.last_year}, HAC)`;
+      k2.textContent = "+" + st.rate_1970.toFixed(2) + " °C/decade"; k2n.textContent = `95 % CI ${st.rate_1970_lo.toFixed(2)}–${st.rate_1970_hi.toFixed(2)} (1970–${c.d.last_year}, HAC)`;
       const mi = c.adj.indexOf(Math.max(...c.adj)); k3.textContent = c.yrs[mi]; k3n.textContent = f2(c.adj[mi]) + " °C vs " + c.label;
       const obs = c.yrs.find((y, i) => c.adj[i] >= 1.5);
       k4.textContent = c.cross ? c.cross : "after 2100";
-      k4n.textContent = `${S.model} model. Observed single year ≥1.5 °C: ${obs || "none yet"}. Baseline: ${c.label}.`;
+      k4n.textContent = `${MN[S.model]} model. Observed single year ≥1.5 °C: ${obs || "none yet"}. Baseline: ${c.label}.`;
     }
 
     function renderAll() {
@@ -151,7 +152,7 @@
       Plotly.react("main", tr, DS.layout({ yaxis: { title: "Anomaly (°C)" }, xaxis: { range: [c.yrs[0] - 1, xmax] },
         shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: 1.5, y1: 1.5, line: { color: DS.colors().critical, width: 1.5, dash: "dot" } }],
         annotations: [{ xref: "paper", x: 0.01, y: 1.5, yanchor: "bottom", showarrow: false, text: "1.5 °C", font: { color: DS.colors().critical, size: 11 } }] }), DS.config);
-      t2.textContent = c.cross ? `The ${S.model} model crosses 1.5 °C (${c.label} baseline) around ${c.cross}` : `The ${S.model} model does not reach 1.5 °C (${c.label} baseline) before 2100`;
+      t2.textContent = c.cross ? `The ${MN[S.model]} model crosses 1.5 °C (${c.label} baseline) around ${c.cross}` : `The ${MN[S.model]} model does not reach 1.5 °C (${c.label} baseline) before 2100`;
       const rows = c.yrs.map((y, i) => [y, c.adj[i].toFixed(2), c.sm[i].toFixed(2), ""]).concat(c.fy.map((y, i) => [y, "", "", c.fc.mean[i].toFixed(2)]));
       DS.table(table1, ["Year", "Annual (°C)", "Smoothed (°C)", "Forecast mean (°C)"], rows.reverse());
 
@@ -164,7 +165,7 @@
         { x, y: mo.seasonal, mode: "lines", line: { color: s2, width: 1.5 }, name: "Seasonal", xaxis: "x", yaxis: "y2", hovertemplate: "%{x}: %{y:+.2f}<extra>seasonal</extra>" },
         { x, y: mo.resid, mode: "lines", line: { color: s3, width: 1 }, name: "Remainder", xaxis: "x", yaxis: "y3", hovertemplate: "%{x}: %{y:+.2f}<extra>remainder</extra>" }];
       Plotly.react("stl", stlTraces, DS.layout({ margin: { l: 60, r: 20, t: 16, b: 40 },
-        yaxis: { domain: [0.5, 1], title: "Trend / obs (°C)" }, yaxis2: { domain: [0.27, 0.45], title: "Seasonal", gridcolor: col.grid, zerolinecolor: col.border }, yaxis3: { domain: [0, 0.22], title: "Remainder", gridcolor: col.grid, zerolinecolor: col.border },
+        yaxis: { domain: [0.5, 1], title: "Trend / obs (°C)" }, yaxis2: { domain: [0.27, 0.45], title: "Seasonal", nticks: 3, gridcolor: col.grid, zerolinecolor: col.border }, yaxis3: { domain: [0, 0.2], title: "Remainder", nticks: 3, gridcolor: col.grid, zerolinecolor: col.border },
         xaxis: { anchor: "y3" } }), DS.config);
 
       // box by decade
@@ -177,10 +178,10 @@
       const thr = +S.thr, cnt = {}, tot = {};
       c.yrs.forEach((y, i) => { const k = Math.floor(y / 10) * 10; tot[k] = (tot[k] || 0) + 1; cnt[k] = (cnt[k] || 0) + (c.adj[i] > thr ? 1 : 0); });
       const dk = Object.keys(cnt).map(Number).sort((a, b) => a - b), all = c.adj.filter(a => a > thr).length;
-      s5.textContent = `Years per decade with annual anomaly above ${thr.toFixed(1)} °C vs ${c.label}. ${all} of ${c.adj.length} years in total.`;
+      s5.textContent = `Share of each decade's years with annual anomaly above ${thr.toFixed(1)} °C vs ${c.label} (labels: years/total; the latest decade is incomplete).`;
       t5.textContent = `${all} of ${c.adj.length} years were warmer than ${thr.toFixed(1)} °C`;
-      Plotly.react("cnt", [{ type: "bar", x: dk.map(k => k + "s"), y: dk.map(k => cnt[k]), marker: { color: s2 }, customdata: dk.map(k => tot[k]), hovertemplate: "%{x}: %{y} of %{customdata} years<extra></extra>" }],
-        DS.layout({ yaxis: { title: "Years above X", rangemode: "tozero", dtick: 2 }, showlegend: false, xaxis: { type: "category", tickangle: -45 } }), DS.config);
+      Plotly.react("cnt", [{ type: "bar", x: dk.map(k => k + "s"), y: dk.map(k => cnt[k] / tot[k]), marker: { color: s2 }, customdata: dk.map(k => [cnt[k], tot[k]]), text: dk.map(k => cnt[k] ? `${cnt[k]}/${tot[k]}` : ""), textposition: "outside", cliponaxis: false, hovertemplate: "%{x}: %{customdata[0]} of %{customdata[1]} years (%{y:.0%})<extra></extra>" }],
+        DS.layout({ yaxis: { title: "Share of years above X", tickformat: ".0%", range: [0, 1.12] }, showlegend: false, xaxis: { type: "category", tickangle: -45 } }), DS.config);
     }
     DS.onRender(renderAll);
     const wire = (id, key, fmt) => { const el = document.getElementById(id); const h = () => { S[key] = el.type === "range" ? +el.value : el.value; const o = document.getElementById(id + "-val"); if (o && fmt) o.textContent = fmt(el.value); renderAll(); }; el.addEventListener("input", h); const o = document.getElementById(id + "-val"); if (o && fmt) o.textContent = fmt(el.value); };

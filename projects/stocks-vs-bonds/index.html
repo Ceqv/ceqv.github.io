@@ -41,7 +41,7 @@
       <div class="kpi"><div class="label">Real CAGR</div><div class="value" id="k-cagr">–</div><div class="note" id="n-cagr"></div></div>
       <div class="kpi"><div class="label">Volatility</div><div class="value" id="k-vol">–</div><div class="note">annualized, monthly data</div></div>
       <div class="kpi"><div class="label">Max drawdown</div><div class="value" id="k-dd">–</div><div class="note">real, peak to trough</div></div>
-      <div class="kpi"><div class="label">Sharpe vs CPI</div><div class="value" id="k-sh">–</div><div class="note">real return / volatility</div></div>
+      <div class="kpi"><div class="label">Sharpe (real)</div><div class="value" id="k-sh">–</div><div class="note">real return / volatility, i.e. excess over CPI</div></div>
       <div class="kpi"><div class="label">Worst 10 years</div><div class="value" id="k-w10">–</div><div class="note" id="n-w10">annualized real</div></div>
     </div>
 
@@ -54,7 +54,7 @@
       </div>
       <div class="card">
         <h2 id="t2">Risk and return across stock weights</h2>
-        <div class="sub">Each dot is a mix from 0% to 100% stocks (labels: % stocks), selected period and rebalancing rule. x: volatility, y: real CAGR.</div>
+        <div class="sub">Each dot is a mix from 0% to 100% stocks (labels: % stocks), selected period and rebalancing rule (try "Never": the curve shifts right as the mix drifts to stocks). x: volatility, y: real CAGR.</div>
         <div id="c-risk" class="chart"></div>
       </div>
       <div class="card">
@@ -70,9 +70,9 @@
     </div>
 
     <div class="card" style="margin-top:16px">
-      <div class="insight"><strong>Insight 1.</strong> The curve of risk against return bends: the first 20 to 40% in stocks <em>reduces</em> risk versus all-bonds and raises return. Past ~50% you pay a lot of volatility for each extra bit of return.</div>
+      <div class="insight"><strong>Insight 1.</strong> The risk-return curve bends back at the bottom: the first 10 to 20% in stocks <em>lowers</em> volatility versus all-bonds (5.8% vs 6.0%) and raises return. Sharpe peaks at 40% stocks and worst drawdown bottoms at 40 to 50%; beyond that each extra point of return costs a lot of volatility.</div>
       <div class="insight"><strong>Insight 2.</strong> In real terms the worst 10-year stretches were negative for every mix (about -4% to -7% a year), which hit bonds in the 1940s to 1981 and stocks in the 1930s and 1970s. Diversification helped but did not eliminate it.</div>
-      <div class="insight"><strong>Insight 3.</strong> Rebalancing barely changes outcomes over 150 years: compare monthly, yearly and never in the controls. The choice of stock weight matters far more.</div>
+      <div class="insight"><strong>Insight 3.</strong> Monthly and yearly rebalancing give nearly the same result (60% stocks: 5.4% vs 5.6% real CAGR), but never rebalancing is a different portfolio: stocks grow faster, the mix drifts towards all-stocks, and a 60/40 start ends with 6.7% CAGR at 12.7% volatility instead of 9.1%. Switch the rebalancing control and watch the risk-return dot move right.</div>
     </div>
 
     <section class="card method" style="margin-top:16px">
@@ -80,7 +80,7 @@
       <p><strong>Data:</strong> Robert Shiller's monthly S&amp;P 500 price, dividend, CPI and 10-year long interest rate, from <a href="https://github.com/datasets/s-and-p-500">datasets/s-and-p-500</a>. Real data, 1871 to present.</p>
       <p><strong>Stocks:</strong> monthly return = (price + dividend/12) / previous price - 1 (dividends reinvested). The latest months lack a dividend and carry the last one forward.</p>
       <p><strong>Bonds (modelled, not an index):</strong> the data has yields, not bond prices. Monthly nominal return ≈ y<sub>t-1</sub>/12 − D·(y<sub>t</sub> − y<sub>t-1</sub>), i.e. a month of coupon income plus the price effect of the yield change, with constant modified duration D = 7.5 (a 10-year par bond is about 8.5 at 3% yields and 6.5 at 10%). It ignores convexity, credit risk and trading costs, and treats the "long rate" as the yield of a constant-maturity 10-year bond. Before the 1950s the series is a splice of historical long-rate data, so treat early bond results as approximate.</p>
-      <p><strong>Real terms:</strong> (1 + r) / (1 + CPI inflation) − 1, monthly. <strong>Portfolios:</strong> recomputed live in your browser from the monthly stock and bond arrays; monthly rebalancing holds weights fixed, yearly resets them each January, never starts at your weights and lets them drift. <strong>Metrics:</strong> volatility is the standard deviation of monthly real returns × √12. Sharpe vs CPI is the real return divided by volatility (excess return over inflation). Worst 10y is the lowest rolling 10-year annualized real return, shown as n/a when the period is shorter than 10 years.</p>
+      <p><strong>Real terms:</strong> (1 + r) / (1 + CPI inflation) − 1, monthly. <strong>Portfolios:</strong> recomputed live in your browser from the monthly stock and bond arrays; monthly rebalancing holds weights fixed, yearly resets them each January, never starts at your weights and lets them drift. <strong>Metrics:</strong> volatility is the standard deviation of monthly real returns × √12. Sharpe (real) is the real return divided by volatility (excess return over inflation). Worst 10y is the lowest rolling 10-year annualized real return, shown as n/a when the period is shorter than 10 years.</p>
       <p><strong>Caveats:</strong> US only, no taxes or fees, and bond yields started from very different levels (1940s, 1981, today), so the past does not repeat. Not investment advice.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a> · 15 projects by Cédric.</footer>
@@ -146,9 +146,9 @@
       const c = DS.colors(), { w, s, e, mine, st, bd, mixes } = sim, pcw = Math.round(w * 100);
       const x = []; for (let i = s - 1; i <= e; i++) x.push(yearAt(i + 1));   // start-of-period point included
       const lab = []; for (let i = 0; i <= e - s + 1; i++) lab.push(label(s + i - 1));
-      const line = (y, name, color, extra = {}) => ({ x, y, customdata: lab, type: "scatter", mode: "lines", name, line: { width: 2, color, ...(extra.line || {}) }, hovertemplate: "%{customdata}<br>" + name + ": %{y:.2f}<extra></extra>" });
-      Plotly.react("c-growth", [line(st.idx, "100% stocks", DS.series(0)), line(bd.idx, "100% bonds", DS.series(1)), line(mine.idx, `${pcw}% stocks`, DS.series(2), { line: { dash: "solid" } })],
-        DS.layout({ yaxis: { type: "log", title: "Real value of 1 (log)", tickformat: "~g" } }), DS.config);
+      const line = (y, name, color, extra = {}) => ({ x, y, customdata: lab, type: "scatter", mode: "lines", name, opacity: extra.op || 1, line: { width: 2, color, ...(extra.line || {}) }, hovertemplate: "%{customdata}<br>" + name + ": %{y:.2f}<extra></extra>" });
+      Plotly.react("c-growth", [line(st.idx, "100% stocks", DS.series(0), { op: 0.55 }), line(bd.idx, "100% bonds", DS.series(1), { op: 0.55 }), line(mine.idx, `${pcw}% stocks`, DS.series(2), { line: { dash: "solid" } })],
+        DS.layout({ yaxis: { type: "log", title: "Real value of 1 (log)", tickformat: ",~g" } }), DS.config);
 
       // risk-return
       const mark = mixes.find((m) => m.k === pcw);
@@ -166,8 +166,8 @@
           shapes: [{ type: "line", xref: "paper", yref: "y", x0: 0, x1: 1, y0: 0, y1: 0, line: { color: c.text2, width: 1, dash: "dot" } }] }), DS.config);
 
       // drawdowns
-      const ddx = x.slice(1), dl = (y, name, color) => ({ x: ddx, y: y.map((v) => v * 100), customdata: lab.slice(1), type: "scatter", mode: "lines", name, line: { width: 2, color }, hovertemplate: "%{customdata}<br>" + name + ": %{y:.0f}%<extra></extra>" });
-      Plotly.react("c-dd", [dl(st.dd, "100% stocks", DS.series(0)), dl(bd.dd, "100% bonds", DS.series(1)), dl(mine.dd, `${pcw}% stocks`, DS.series(2))],
+      const ddx = x.slice(1), dl = (y, name, color, op = 1) => ({ opacity: op, x: ddx, y: y.map((v) => v * 100), customdata: lab.slice(1), type: "scatter", mode: "lines", name, line: { width: 2, color }, hovertemplate: "%{customdata}<br>" + name + ": %{y:.0f}%<extra></extra>" });
+      Plotly.react("c-dd", [dl(st.dd, "100% stocks", DS.series(0), 0.5), dl(bd.dd, "100% bonds", DS.series(1), 0.5), dl(mine.dd, `${pcw}% stocks`, DS.series(2))],
         DS.layout({ yaxis: { title: "Below previous peak (real)", ticksuffix: "%" } }), DS.config);
     }
     DS.onRender(draw);

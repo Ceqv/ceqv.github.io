@@ -40,7 +40,7 @@
     <div class="grid cols-4" style="margin-top:16px">
       <div class="kpi"><div class="label">Current CAPE</div><div class="value" id="k-cape">–</div><div class="note" id="n-cape"></div></div>
       <div class="kpi"><div class="label">Historical percentile</div><div class="value" id="k-pct">–</div><div class="note" id="n-pct"></div></div>
-      <div class="kpi"><div class="label">Implied real return, next <span id="hh">10</span>y</div><div class="value" id="k-imp">–</div><div class="note" id="n-imp"></div></div>
+      <div class="kpi"><div class="label">Model-implied real return, next <span id="hh">10</span>y</div><div class="value" id="k-imp">–</div><div class="note" id="n-imp"></div></div>
       <div class="kpi"><div class="label">R² of the fit</div><div class="value" id="k-r2">–</div><div class="note" id="n-r2"></div></div>
     </div>
 
@@ -111,13 +111,13 @@
       const smp = sample(h, from), fit = ols(smp.c.map(Math.log), smp.y);
       const allC = R.cape.filter((_, i) => R.t[i] >= from);
       const pct = allC.filter((v) => v < cur).length / allC.length;
-      const fit10 = ols(...(() => { const s10 = sample(10, from); return [s10.c.map(Math.log), s10.y]; })());
+      const fit10 = fit;
       const r2s = H.map((k) => { const s = sample(k, from); const f = ols(s.c.map(Math.log), s.y); return f ? f.r2 : null; });
       st = { h, from, smp, fit, allC, pct, fit10, r2s };
-      $("hh").textContent = "10";
+      $("hh").textContent = h;
       $("k-cape").textContent = cur.toFixed(1); $("n-cape").textContent = "as of " + curT;
       $("k-pct").textContent = Math.round(pct * 100) + "th"; $("n-pct").textContent = `of all months since ${from}`;
-      if (fit10) { $("k-imp").textContent = pc(fit10.yhat); $("n-imp").textContent = `95% interval ${pc(fit10.lo)} to ${pc(fit10.hi)} a year`; }
+      if (fit10) { $("k-imp").textContent = pc(fit10.yhat); $("n-imp").textContent = `95% interval ${pc(fit10.lo)} to ${pc(fit10.hi)} a year (today's CAPE)`; }
       else { $("k-imp").textContent = "n/a"; $("n-imp").textContent = ""; }
       $("k-r2").textContent = fit ? fit.r2.toFixed(2) : "n/a"; $("n-r2").textContent = fit ? `${h}-year horizon, n = ${DS.fmt.num(fit.n)} overlapping months` : "";
       $("t1").textContent = h >= 10 ? `At ${h} years, valuation explains ${fit ? Math.round(fit.r2 * 100) : "?"}% of what the market returns` : `At just ${h} year${h > 1 ? "s" : ""}, valuation explains only ${fit ? Math.round(fit.r2 * 100) : "?"}% of what the market returns`;
@@ -140,6 +140,10 @@
       if (fit) {
         const xs = [], ys = [];
         for (let v = Math.log(Math.max(4, Math.min(...smp.c))); v <= Math.log(45); v += 0.02) { xs.push(Math.exp(v)); ys.push((fit.a + fit.b * v) * 100); }
+        const mx = smp.c.reduce((a, v) => a + Math.log(v), 0) / smp.c.length, sxx = smp.c.reduce((a, v) => a + (Math.log(v) - mx) ** 2, 0);
+        const half = xs.map((xv) => 1.96 * fit.s * Math.sqrt(1 + 1 / fit.n + (Math.log(xv) - mx) ** 2 / sxx) * 100);
+        traces.unshift({ x: xs, y: ys.map((v, i) => v - half[i]), type: "scatter", mode: "lines", line: { width: 0 }, hoverinfo: "skip", showlegend: false },
+          { x: xs, y: ys.map((v, i) => v + half[i]), type: "scatter", mode: "lines", line: { width: 0 }, fill: "tonexty", fillcolor: c.text2 + "22", name: "95% prediction band", hoverinfo: "skip" });
         traces.push({ x: xs, y: ys, type: "scatter", mode: "lines", name: "OLS fit", line: { width: 2, color: c.text }, hovertemplate: "CAPE %{x:.1f}: fit %{y:.1f}%<extra>OLS fit</extra>" });
         traces.push({ x: [cur], y: [fit.yhat * 100], type: "scatter", mode: "markers", name: "Today's CAPE", marker: { size: 14, symbol: "diamond", color: c.surface, line: { width: 2.5, color: c.text } },
           hovertemplate: "Today: CAPE " + cur.toFixed(1) + "<br>Model: %{y:.1f}% a year<extra>Implied</extra>" });
@@ -159,7 +163,7 @@
         { x: x2, y: [q90, q90], type: "scatter", mode: "lines", line: { width: 0 }, fill: "tonexty", fillcolor: c.text2 + "33", name: `10th to 90th pct (${q10.toFixed(0)} to ${q90.toFixed(0)})`, hoverinfo: "skip" },
         { x: x2, y: [q50, q50], type: "scatter", mode: "lines", line: { width: 2, dash: "dash", color: c.text2 }, name: `Median ${q50.toFixed(1)}`, hovertemplate: "Median %{y:.1f}<extra></extra>" },
         { x: tt, y: cc, type: "scatter", mode: "lines", line: { width: 2, color: DS.series(0) }, name: "CAPE", hovertemplate: "%{x:.1f}: CAPE %{y:.1f}<extra></extra>" }],
-        DS.layout({ yaxis: { title: "CAPE" }, xaxis: { title: "" } }), DS.config);
+        DS.layout({ yaxis: { title: "CAPE" }, xaxis: { title: "" }, annotations: [{ x: tt[tt.length - 1], y: cur, text: "Today " + cur.toFixed(1), showarrow: true, arrowhead: 0, ax: -45, ay: -22, font: { size: 11, color: c.text } }] }), DS.config);
 
       // R2 vs horizon
       Plotly.react("c-r2", [{ x: H.map((k) => k + (k === 1 ? " year" : " years")), y: r2s, type: "bar", marker: { color: H.map((k) => (k === h ? DS.series(1) : DS.series(0))) },

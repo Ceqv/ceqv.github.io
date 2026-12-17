@@ -74,7 +74,7 @@
     <div class="card" style="margin-top:16px">
       <div class="insight"><strong>Insight 1.</strong> The probability of loss collapses with horizon: in the full sample, real losses hit about 30% of 1-year windows, 19% of 5-year windows, 11% of 10-year windows and 0.1% of 20-year windows.</div>
       <div class="insight"><strong>Insight 2.</strong> The pain is real, but it is temporary: the 1929 crash cost 77% in real terms and took 7 years to recover; the 1973 bear market needed 12 years to recover, the 2000 bust about 12.8 years.</div>
-      <div class="insight"><strong>Insight 3.</strong> Switch to nominal: inflation hides many real losses, so nominal loss probabilities look lower. Use the toggle and watch the lines in the last chart.</div>
+      <div class="insight"><strong>Insight 3.</strong> Switch to nominal: inflation hides many real losses, so nominal loss probabilities look lower. The last chart always shows real and nominal side by side (the orange dot follows your holding period and toggle); the toggle also changes the KPIs, histogram and growth chart.</div>
     </div>
 
     <div class="card" style="margin-top:16px">
@@ -212,7 +212,7 @@
     $("hold").addEventListener("input", () => { $("hold-val").textContent = $("hold").value + " y"; update(); });
     const setMode = (m) => { mode = m; $("m-real").setAttribute("aria-pressed", m === "real"); $("m-nom").setAttribute("aria-pressed", m === "nominal"); update(); };
     $("m-real").onclick = () => setMode("real"); $("m-nom").onclick = () => setMode("nominal");
-    $("start").value = 1900; fixRange("start"); $("hold-val").textContent = "10 y";
+    $("start").value = 1871; fixRange("start"); $("hold-val").textContent = "10 y";
     update();
 
     // static drawdown table

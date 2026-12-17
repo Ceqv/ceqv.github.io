@@ -27,7 +27,7 @@
     <section class="hero">
       <div class="kicker">Danish Christmas · <span class="badge sim">Simulated</span> game model · <span class="badge real">Real data</span> price section below</div>
       <h1>Can you out-spoon the family for the <em>mandelgave</em>?</h1>
-      <p class="lede"><em>Mandelgave</em> (almond present) is the prize for finding the one whole almond hidden in the risalamande. With 8 guests the fair share is 12.5%, but doubling your first serving lifts you to about 18% in our simulation, while a smug "dig deep" strategy only works if the almond actually sinks. Tweak the bowl, the queue and your scooping, then check how long a finder can keep a straight face.</p>
+      <p class="lede"><em>Mandelgave</em> (almond present) is the prize for finding the one whole almond hidden in the risalamande. With 8 guests the fair share is 12.5%, but doubling your first serving lifts you to about <span id="lede-bf">18%</span> in our simulation (default bowl), while a smug "dig deep" strategy only works if the almond actually sinks. Tweak the bowl, the queue and your scooping, then check how long a finder can keep a straight face.</p>
     </section>
 
     <div class="controls">
@@ -123,7 +123,7 @@
         </div>
         <div class="card">
           <h2 id="c3t">Ingredient price change</h2>
-          <div class="sub">Change in each ingredient's CPI item from the start December to Nov 2026, and its share of the bowl's cost today.</div>
+          <div class="sub">Change in each ingredient's CPI item from the start December to Nov 2026, biggest riser on top. Hover for its share of today's bowl.</div>
           <div id="cc3" class="chart"></div>
           <details class="table-view"><summary>Show data table</summary><div id="ctable3"></div></details>
         </div>
@@ -207,16 +207,17 @@
       $("kpi-fair").textContent = DS.fmt.pct(fair);
       const edge = pw - fair;
       $("kpi-edge").textContent = (edge >= 0 ? "+" : "") + (edge * 100).toFixed(1) + " pp";
-      $("kpi-edge").style.color = Math.abs(edge) < 2 * se * 1.96 ? "" : (edge > 0 ? DS.colors().good : DS.colors().critical);
+      $("kpi-edge").style.color = Math.abs(edge) < 1.96 * se ? "" : (edge > 0 ? DS.colors().good : DS.colors().critical);
       $("kpi-edge-n").textContent = (pw / fair).toFixed(2) + "x your fair share" + (Math.abs(edge) < 1.96 * se ? " (within noise)" : (edge > 0 ? " (ahead)" : " (behind)"));
       $("kpi-serv").textContent = found ? (sumC / found).toFixed(1) : "–";
       $("kpi-serv-n").textContent = "almond stays in the bowl in " + DS.fmt.pct(lost / N, 1) + " of games";
 
       const seats = [...Array(n).keys()];
-      const bySeat = seats.map((s) => winProb(P, s, P.strat, P.mine, 5000, 100 + s));
+      // the bar that matches the current settings reuses the KPI run (same seed, same games), so chart and KPI always agree
+      const bySeat = seats.map((s) => s === P.pos ? pw : winProb(P, s, P.strat, P.mine, 8000, 100 + s));
       const sizes = [...Array(10).keys()].map((i) => i + 1);
-      const bySize = sizes.map((s) => winProb(P, P.pos, P.strat, s, 5000, 200 + s));
-      const byStrat = STRATS.map((st, i) => winProb(P, P.pos, st, P.mine, 8000, 300));
+      const bySize = sizes.map((s) => s === P.mine ? pw : winProb(P, P.pos, P.strat, s, 8000, 200 + s));
+      const byStrat = STRATS.map((st) => st === P.strat ? pw : winProb(P, P.pos, st, P.mine, 20000, 42));
       const maxC = Math.max(...Object.keys(byServing).map(Number), 1);
       const cs = [...Array(maxC).keys()].map((i) => i + 1);
       const you = cs.map((c) => (byServingYou[c] || 0) / N), other = cs.map((c) => ((byServing[c] || 0) - (byServingYou[c] || 0)) / N);
@@ -238,7 +239,7 @@
         Plotly.react("chart3", [
           { x: cs, y: you, type: "bar", name: "You", marker: { color: DS.series(0) }, hovertemplate: "Serving %{x}: you %{y:.2%}<extra></extra>" },
           { x: cs, y: other, type: "bar", name: "Someone else", marker: { color: c.text2 }, hovertemplate: "Serving %{x}: others %{y:.2%}<extra></extra>" }],
-          DS.layout({ barmode: "stack", xaxis: { title: "Serving number (1 = first spoon handed out)" }, yaxis: { title: "Share of games", tickformat: ".0%" } }), DS.config);
+          DS.layout({ barmode: "stack", xaxis: { title: "Serving number (1 = first spoon handed out)", dtick: 1 }, yaxis: { title: "Share of games", tickformat: ".0%" } }), DS.config);
         Plotly.react("chart4", [{ x: STRATS.map((s) => NAMES[s]), y: byStrat, type: "bar", marker: { color: STRATS.map((s, i) => DS.series(i)) }, hovertemplate: "%{x}: %{y:.1%}<extra></extra>", name: "Win chance" }],
           DS.layout({ yaxis: { title: "Win probability", tickformat: ".0%", rangemode: "tozero" }, showlegend: false,
             shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: fair, y1: fair, line: { dash: "dash", color: c.text2, width: 2 } }] }), DS.config);
@@ -254,14 +255,14 @@
       const n = +$("guests").value, d = +$("tell").value / 100, T = +$("dessert").value;
       const surv = (nn, t) => Math.pow(1 - d, (nn - 1) * t);
       const ts = [...Array(61).keys()].map((i) => i * 0.5);
-      const sizes = [4, 8, 16];
+      const sizes = [4, 8, 16].filter((x) => x !== n);
       DS.onRender(() => {
         const c = DS.colors();
-        const tr = sizes.map((nn, i) => ({ x: ts, y: ts.map((t) => surv(nn, t)), mode: "lines", name: nn + " guests", line: { width: 2, color: DS.series(i + 2) }, hovertemplate: nn + " guests, %{x} min: %{y:.0%} undetected<extra></extra>" }));
+        const tr = sizes.map((nn, i) => ({ x: ts, y: ts.map((t) => surv(nn, t)), mode: "lines", name: nn + " guests", line: { width: 2, color: DS.series([4, 8, 16].indexOf(nn) + 2) }, hovertemplate: nn + " guests, %{x} min: %{y:.0%} undetected<extra></extra>" }));
         tr.push({ x: ts, y: ts.map((t) => surv(n, t)), mode: "lines", name: "Your table (" + n + ")", line: { width: 3, color: DS.series(0) }, hovertemplate: "Your table, %{x} min: %{y:.0%}<extra></extra>" });
         Plotly.react("chart5", tr, DS.layout({ xaxis: { title: "Minutes hiding the almond in your cheek" }, yaxis: { title: "P(not caught)", tickformat: ".0%", range: [0, 1.02] },
           shapes: [{ type: "line", yref: "paper", y0: 0, y1: 1, x0: T, x1: T, line: { dash: "dash", color: c.text2, width: 2 } }],
-          annotations: [{ x: T, y: 1, yref: "paper", text: "others finish", showarrow: false, xanchor: "left", font: { color: c.text2 } }] }), DS.config);
+          annotations: [{ x: T, y: 0.97, yref: "paper", text: "others finish", showarrow: false, xanchor: "left", yanchor: "top", xshift: 4, font: { color: c.text2 } }] }), DS.config);
       });
       const s = surv(n, T), half = Math.log(0.5) / ((n - 1) * Math.log(1 - d));
       $("hider-out").innerHTML = "At a table of " + n + ", the finder gets through " + T + " minutes undetected with probability <strong>" + DS.fmt.pct(s) + "</strong>. Median time before being caught: <strong>" + half.toFixed(1) + " min</strong>. " + (s < 0.1 ? "Better swallow it and confess: <em>hyggeligt</em> but doomed." : s > 0.5 ? "Nicely played, poker face." : "A coin-flip with a spoon.");
@@ -272,6 +273,8 @@
     $("strat").addEventListener("input", update);
     DS.bind("tell", hider, (v) => v + "%"); DS.bind("dessert", hider, (v) => v + " min");
     update();
+    { const P0 = { guests: 8, bowl: 32, mine: 3, pos: 3, strat: "big_first", rounds: 1, sink: 0, lazy: 0.5, others: 3 };
+      $("lede-bf").textContent = DS.fmt.pct(winProb(P0, 3, "big_first", 3, 20000, 42), 0); }
     Promise.all([DS.loadJSON("data/validation.json"), DS.loadJSON("data/strategy_tables.json")]).then(([v, t]) => {
       const rows = v.map((x) => [x.case, x.exact.map((y) => (y * 100).toFixed(1)).join(" / "), x.mc.map((y) => (y * 100).toFixed(1)).join(" / "), (x.max_abs_diff * 100).toFixed(2) + " pp"]);
       DS.table($("validation"), ["Validation case (Python)", "Exact % per guest", "Monte Carlo % per guest", "Max diff"], rows);
@@ -310,7 +313,8 @@
             { x: lab.slice(i0), y: lines[0].slice(i0), mode: "lines+markers", name: "Risalamande basket", line: { width: 2, color: DS.series(0) }, marker: { size: 8 }, hovertemplate: "%{x}: %{y:.1f}<extra>Basket</extra>" },
             { x: lab.slice(i0), y: lines[1].slice(i0), mode: "lines+markers", name: "Overall CPI", line: { width: 2, color: DS.series(1) }, marker: { size: 8 }, hovertemplate: "%{x}: %{y:.1f}<extra>CPI</extra>" }],
             DS.layout({ xaxis: { title: "December (last point: Nov 2026)", type: "category", tickangle: -45 }, yaxis: { title: "Index, Dec " + from + " = 100" } }), DS.config);
-          Plotly.react("cc3", [{ y: keys.map((k) => d.items[k].label.split(" (")[0]), x: ch, type: "bar", orientation: "h", marker: { color: keys.map((k, i) => DS.series(i)) }, customdata: shares,
+          const ord = keys.map((k, i) => i).sort((a, b) => ch[b] - ch[a]);
+          Plotly.react("cc3", [{ y: ord.map((i) => d.items[keys[i]].label.split(" (")[0]), x: ord.map((i) => ch[i]), type: "bar", orientation: "h", marker: { color: ord.map((i) => DS.series(i)) }, customdata: ord.map((i) => shares[i]),
             hovertemplate: "%{y}: %{x:+.0%}<br>%{customdata:.0%} of today's bowl<extra></extra>" }],
             DS.layout({ showlegend: false, margin: { l: 110 }, xaxis: { title: "Change since Dec " + from, tickformat: "+.0%" }, yaxis: { autorange: "reversed" } }), DS.config);
         });

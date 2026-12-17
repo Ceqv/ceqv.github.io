@@ -227,7 +227,7 @@
       }
       traces.push({ x: xm, y: Array.from(r.F.yd), mode: "lines", name: "Fixed 30 y", line: { color: DS.series(0), width: 2 }, hovertemplate: "Year %{x:.1f}<br>Fixed %{y:,.0f} kr./month<extra></extra>" });
       traces.push({ x: xm, y: Array.from(r.Aj.yd), mode: "lines", name: name + (p.scen === "stoch" ? " (median path)" : ""), line: { color: DS.series(1), width: 2 }, hovertemplate: "Year %{x:.1f}<br>" + name + " %{y:,.0f} kr./month<extra></extra>" });
-      Plotly.react("c-pay", traces, DS.layout({ xaxis: { title: "Years" }, yaxis: { title: "Ydelse (DKK per month)", rangemode: "tozero", tickformat: ",.0f" }, hovermode: "x unified" }), DS.config);
+      Plotly.react("c-pay", traces, DS.layout({ xaxis: { title: "Years", range: [0, 30] }, yaxis: { title: "Ydelse (DKK per month, axis does not start at 0)", tickformat: ",.0f" }, hovermode: "x unified" }), DS.config);
 
       const ys = Array.from({ length: 31 }, (_, i) => i);
       Plotly.react("c-debt", [

@@ -191,7 +191,7 @@
       // heatmap
       const cs = c.seq.map((col, i) => [i / 4, col]);
       Plotly.react("c-heat", [
-        { x: G.sigma, y: G.bias, z: G.hit, type: "heatmap", colorscale: cs, zmin: 0, zmax: 1, colorbar: { title: { text: "Hit rate" }, tickformat: ".0%", thickness: 12, tickfont: { color: c.text2 } },
+        { x: G.sigma, y: G.bias, z: G.hit, type: "heatmap", zsmooth: "best", colorscale: cs, zmin: 0, zmax: 1, colorbar: { title: { text: "Hit rate" }, tickformat: ".0%", thickness: 12, tickfont: { color: c.text2 } },
           hovertemplate: "σ %{x} cm<br>|bias| %{y} cm<br>hit rate %{z:.1%}<extra></extra>" },
         { x: [p.s], y: [Math.min(Math.hypot(p.bx, p.by), 25)], mode: "markers+text", text: ["you"], textposition: "top right", textfont: { color: c.text },
           marker: { size: 14, symbol: "diamond", color: DS.series(1), line: { color: "#fff", width: 2 } }, name: "Current setting", hovertemplate: "You: σ " + p.s + " cm, |bias| " + Math.hypot(p.bx, p.by).toFixed(1) + " cm<br>hit rate " + (st.pStat * 100).toFixed(1) + " %<extra></extra>" },

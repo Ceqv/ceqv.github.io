@@ -54,6 +54,11 @@
         <div class="sub">Distribution of actual win% (share of duels won) for 85 candies; the line marks your design, the band its 95% CI.</div>
         <div id="c-dist" class="chart short"></div>
       </div>
+      <div class="card span-2">
+        <h2 id="t-flip">Flip one trait and your candy moves by...</h2>
+        <div class="sub">Predicted change in win% (points) if you toggle each ingredient on your current design (OLS). Updates as you change the controls.</div>
+        <div id="c-flip" class="chart short"></div>
+      </div>
       <div class="card">
         <h2>Chocolate dominates; most other traits are noise</h2>
         <div class="sub">OLS coefficients in win-percentage points with 95% robust (HC3) confidence intervals, sorted. Sugar and price are per full 0-to-100 percentile range.</div>
@@ -155,7 +160,16 @@
       document.getElementById("kpi-near-note").textContent = `actual win% ${fmt1(best.win)} · rank #${best.rank}`;
       document.getElementById("kpi-cv").textContent = (D.cv.ols[0] * 100).toFixed(0) + "%";
       document.getElementById("kpi-cv-note").textContent = `OLS out-of-sample; forest ${(D.cv.rf[0]*100).toFixed(0)}%, in-sample OLS ${(D.r2*100).toFixed(0)}%`;
-      drawDist();
+      drawDist(); drawFlip();
+    }
+    function drawFlip() {
+      const c = DS.colors(), p = state; if (!p.x) return;
+      const d = BIN.map((b, i) => ({ n: LABEL[b], v: (p.x[i + 1] ? -1 : 1) * beta[b].coef, on: p.x[i + 1] })).sort((a, b) => a.v - b.v);
+      const best = d[d.length - 1], worst = d[0];
+      document.getElementById("t-flip").textContent = `Best single change: ${best.on ? "remove" : "add"} ${best.n.toLowerCase()} (${best.v >= 0 ? "+" : ""}${fmt1(best.v)} pts)`;
+      Plotly.react("c-flip", [{ type: "bar", orientation: "h", x: d.map((q) => q.v), y: d.map((q) => (q.on ? "Remove " : "Add ") + q.n), marker: { color: d.map((q) => q.v >= 0 ? c.div[2] : c.div[0]) },
+        hovertemplate: "<b>%{y}</b><br>%{x:+.1f} win% points<extra></extra>" }],
+        DS.layout({ xaxis: { title: "Change in predicted win% (points)", zeroline: true }, showlegend: false, margin: { l: 190 }, bargap: .3 }), DS.config);
     }
 
     function drawDist() {
@@ -204,7 +218,7 @@
       const traces = D.clusters.map((nm, k) => { const s = cands.filter((d) => d.cl === k); return { type: "scatter", mode: "markers", name: nm, x: s.map((d) => d.x), y: s.map((d) => d.y), text: s.map((d) => d.name),
         marker: { size: 10, color: DS.series(k), line: { color: c.surface, width: 1 } }, hovertemplate: "<b>%{text}</b><br>" + nm + "<extra></extra>" }; });
       Plotly.react("c-pca", traces, DS.layout({ xaxis: { title: `PC1 (${(D.var_explained[0]*100).toFixed(0)}%)`, zeroline: false }, yaxis: { title: `PC2 (${(D.var_explained[1]*100).toFixed(0)}%)`, zeroline: false }, legend: { y: 1.18 } }), DS.config);
-      drawDist();
+      drawDist(); drawFlip();
     });
 
     // tables

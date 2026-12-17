@@ -71,11 +71,22 @@ terms = np.array(vec.get_feature_names_out())
 cl_terms = [terms[np.argsort(-km.cluster_centers_[i])[:4]].tolist() for i in range(4)]
 df["cluster"] = km.labels_
 print(df.groupby("cluster").title.apply(lambda s: ", ".join(s)).to_string()); print(cl_terms)
+# Normalised co-occurrence (diagonal masked): Jaccard = both / either; lift = P(a,b) / (P(a) P(b)), >1 = go together more than chance.
+n = len(df); tot = np.diag(co.values).astype(float)
+jac = co.values / (tot[:, None] + tot[None, :] - co.values); lift = co.values * n / np.outer(tot, tot)
+for m in (jac, lift): np.fill_diagonal(m, np.nan)
+print(pd.DataFrame(jac, THEMES, THEMES).round(2)); print(pd.DataFrame(lift, THEMES, THEMES).round(2))
+# Is "no comedies since 2008" real? Fisher exact on my tags, post-hoc cut at the gap -> treat p as descriptive only.
+from scipy.stats import fisher_exact
+pre, post = df[df.year < 2008], df[df.year >= 2008]
+cp, cq = int(pre.tags.apply(lambda t: C in t).sum()), int(post.tags.apply(lambda t: C in t).sum())
+comedy_test = dict(cut=2008, pre_n=len(pre), pre_comedy=cp, post_n=len(post), post_comedy=cq, fisher_p=float(fisher_exact([[cp, len(pre)-cp], [cq, len(post)-cq]])[1]))
+print(comedy_test)
 print(by_dec); print(co)
 print(ex.tags.value_counts(), (df.channel.value_counts()))
 
 out = dict(themes=THEMES, calendars=[dict(year=int(r.year), title=r.title, channel=r.channel, tags=r.tags, setting=r.setting, desc=r.desc, cluster=int(r.cluster)) for r in df.itertuples()],
            clusters=[dict(id=i, top_terms=cl_terms[i]) for i in range(4)], by_decade=by_dec.reset_index().to_dict("list"),
-           cooccurrence=co.values.tolist(), source="lex.dk/tv-julekalender")
+           cooccurrence=co.values.tolist(), jaccard=np.where(np.isnan(jac), None, np.round(jac, 4)).tolist(), lift=np.where(np.isnan(lift), None, np.round(lift, 3)).tolist(), comedy_test=comedy_test, source="lex.dk/tv-julekalender")
 OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
 print(len(df), "calendars; wrote", OUT)

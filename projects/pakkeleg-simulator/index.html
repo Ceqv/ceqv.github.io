@@ -76,7 +76,7 @@
       </div>
       <div class="card">
         <h2 id="t5">Seat position</h2>
-        <div class="sub">Average final gifts by seat (seat 1 rolls first). Dashed line = gifts / players.</div>
+        <div class="sub">Average final gifts by seat minus the fair share (gifts / players), with 95% Monte Carlo error bars; zero = perfectly fair. Seat 1 rolls first.</div>
         <div id="chart5" class="chart"></div>
         <details class="table-view"><summary>Show data table</summary><div id="table5"></div></details>
       </div>
@@ -145,12 +145,12 @@
     function update() {
       const P = params(), n = P.players, G = P.gifts, r = DS.rng(P.seed);
       const maxp2 = Math.max(P.p2, Math.round(20 * 60 / P.sec));
-      const totals = [], p1s = [], gin = [], mx = [], zp = new Array(21).fill(0); const finalCount = {}; const seat = new Array(n).fill(0);
+      const totals = [], p1s = [], gin = [], mx = [], zp = new Array(21).fill(0); const finalCount = {}; const seat = new Array(n).fill(0), seat2 = new Array(n).fill(0);
       let zeroPl = 0;
       for (let i = 0; i < NG; i++) {
         const o = play(r, P, maxp2, false);
         p1s.push(o.p1); totals.push(o.total); gin.push(gini(o.fin)); mx.push(Math.max(...o.fin));
-        o.fin.forEach((x, s) => { finalCount[x] = (finalCount[x] || 0) + 1; seat[s] += x; if (x === 0) zeroPl++; });
+        o.fin.forEach((x, s) => { finalCount[x] = (finalCount[x] || 0) + 1; seat[s] += x; seat2[s] += x * x; if (x === 0) zeroPl++; });
         o.zmin.forEach((z, m) => { if (z !== undefined) zp[m] += z; });
       }
       const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
@@ -158,7 +158,7 @@
       $("kpi-p1").textContent = m1.toFixed(0) + " rolls";
       $("kpi-p1-n").textContent = "≈ " + (m1 * P.sec / 60).toFixed(1) + " min at " + P.sec + " s/roll; Markov exact " + markov(P.variant, G).toFixed(1);
       $("kpi-zero").textContent = DS.fmt.pct(pz);
-      $("kpi-zero-n").textContent = "fair share would be " + DS.fmt.pct(1 / n, 0) + " of the gifts each";
+      $("kpi-zero-n").textContent = "share of players holding nothing at the end (0% in a perfectly fair split)";
       $("kpi-max").textContent = mean(mx).toFixed(2);
       $("kpi-max-n").textContent = "of " + G + " gifts, vs " + (G / n).toFixed(1) + " if equal";
       $("kpi-gini").textContent = mean(gin).toFixed(3);
@@ -168,15 +168,17 @@
       const nb = 24, w = Math.max(1, Math.ceil((hi - lo + 1) / nb)); const bins = new Array(Math.floor((hi - lo) / w) + 1).fill(0);
       rollsTot.forEach((t) => bins[Math.floor((t - lo) / w)]++);
       const bx = bins.map((_, i) => lo + i * w + w / 2), bmin = bx.map((x) => x * P.sec / 60);
-      $("t1").textContent = "Typical game: " + (mean(totals) * P.sec / 60).toFixed(0) + " minutes (" + mean(totals).toFixed(0) + " rolls), spread ±" + (Math.sqrt(mean(totals.map((t) => (t - mean(totals)) ** 2))) * P.sec / 60).toFixed(1) + " min";
+      $("t1").textContent = "Typical game: " + (mean(totals) * P.sec / 60).toFixed(0) + " minutes (" + mean(totals).toFixed(0) + " rolls), spread (1 SD) ±" + (Math.sqrt(mean(totals.map((t) => (t - mean(totals)) ** 2))) * P.sec / 60).toFixed(1) + " min";
       // chart 2
       const ks = Object.keys(finalCount).map(Number).sort((a, b) => a - b), kmax = ks[ks.length - 1];
       const kk = [...Array(kmax + 1).keys()], share = kk.map((k) => (finalCount[k] || 0) / (NG * n));
       $("t2").textContent = DS.fmt.pct(pz, 0) + " of players finish empty-handed; the luckiest hold " + mean(mx).toFixed(1) + " gifts";
       const zx = [...Array(21).keys()], zy = zp.map((z) => z / NG);
       $("t4").textContent = "P(zero) goes from " + DS.fmt.pct(zy[0], 0) + " with no stealing to " + DS.fmt.pct(zy[20], 0) + " after 20 minutes (" + (zy[20] > zy[0] ? "plunder creates empty hands" : "plunder spreads gifts") + ")";
-      const seatAvg = seat.map((s) => s / NG);
-      $("t5").textContent = "Seat 1 ends with " + seatAvg[0].toFixed(2) + " gifts vs " + seatAvg[n - 1].toFixed(2) + " for the last seat";
+      const seatAvg = seat.map((s) => s / NG), fair = G / n;
+      const seatDev = seatAvg.map((a) => a - fair), seatSE = seat2.map((q, i) => 1.96 * Math.sqrt(Math.max(0, q / NG - seatAvg[i] ** 2) / NG));
+      const sig = seatDev.filter((d, i) => Math.abs(d) > seatSE[i]).length;
+      $("t5").textContent = "No seat is far from fair: the best is " + (Math.max(...seatDev) >= 0 ? "+" : "") + Math.max(...seatDev).toFixed(2) + " gifts, the worst " + Math.min(...seatDev).toFixed(2) + (sig ? "" : " (all within Monte Carlo noise)");
 
       DS.onRender(() => {
         const c = DS.colors();
@@ -184,18 +186,17 @@
           DS.layout({ xaxis: { title: "Total game length (minutes)" }, yaxis: { title: "Share of games", tickformat: ".0%" }, showlegend: false, bargap: 0.1 }), DS.config);
         Plotly.react("chart2", [{ x: kk, y: share, type: "bar", marker: { color: kk.map((k) => k === 0 ? DS.series(7) : DS.series(0)) }, hovertemplate: "%{x} gifts: %{y:.1%} of players<extra></extra>", name: "Players" }],
           DS.layout({ xaxis: { title: "Gifts at the end", dtick: 1 }, yaxis: { title: "Share of players", tickformat: ".0%" }, showlegend: false,
-            shapes: [{ type: "line", yref: "paper", y0: 0, y1: 1, x0: G / n, x1: G / n, line: { dash: "dash", color: c.text2, width: 2 } }] }), DS.config);
+            shapes: [{ type: "line", yref: "paper", y0: 0, y1: 1, x0: G / n, x1: G / n, line: { dash: "dash", color: c.text2, width: 2 } }], annotations: [{ x: G / n, y: 1, yref: "paper", text: "fair share " + (G / n).toFixed(1), showarrow: false, xanchor: "left", yanchor: "top", xshift: 4, font: { color: c.text2 } }] }), DS.config);
         Plotly.react("chart4", [{ x: zx, y: zy, mode: "lines+markers", line: { width: 2, color: DS.series(1) }, marker: { size: 8 }, name: "P(zero)", hovertemplate: "%{x} min: %{y:.1%}<extra></extra>" },
           { x: [Math.min(P.minutes, 20)], y: [zy[Math.min(P.minutes, 20)]], mode: "markers", marker: { size: 14, color: DS.series(0), line: { color: c.surface, width: 2 } }, name: "Your setting", hovertemplate: "%{x} min: %{y:.1%}<extra>Your setting</extra>" }],
           DS.layout({ xaxis: { title: "Phase 2 length (minutes)" }, yaxis: { title: "P(player ends with zero)", tickformat: ".0%", rangemode: "tozero" } }), DS.config);
-        Plotly.react("chart5", [{ x: seatAvg.map((_, i) => i + 1), y: seatAvg, type: "bar", marker: { color: DS.series(2) }, hovertemplate: "Seat %{x}: %{y:.2f} gifts<extra></extra>", name: "Mean gifts" }],
-          DS.layout({ xaxis: { title: "Seat (1 rolls first)", dtick: 1 }, yaxis: { title: "Mean final gifts", rangemode: "tozero" }, showlegend: false,
-            shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: G / n, y1: G / n, line: { dash: "dash", color: c.text2, width: 2 } }] }), DS.config);
+        Plotly.react("chart5", [{ x: seatDev.map((_, i) => i + 1), y: seatDev, type: "bar", marker: { color: DS.series(2) }, error_y: { type: "data", array: seatSE, color: c.text2, thickness: 1.5, width: 4 }, customdata: seatAvg.map((a, i) => [a, seatSE[i]]), hovertemplate: "Seat %{x}: %{y:+.3f} gifts vs fair share (mean %{customdata[0]:.2f}, 95% CI +/-%{customdata[1]:.3f})<extra></extra>", name: "Mean gifts minus fair share" }],
+          DS.layout({ xaxis: { title: "Seat (1 rolls first)", dtick: 1 }, yaxis: { title: "Mean final gifts minus fair share", zeroline: true, zerolinewidth: 2 }, showlegend: false }), DS.config);
       });
       DS.table($("table1"), ["Minutes (bin centre)", "Rolls", "Share of games"], bins.map((b, i) => [bmin[i].toFixed(1), bx[i].toFixed(0), DS.fmt.pct(b / NG)]));
       DS.table($("table2"), ["Final gifts", "Share of players"], kk.map((k, i) => [k, DS.fmt.pct(share[i])]));
       DS.table($("table4"), ["Phase 2 minutes", "P(zero)"], zx.map((m, i) => [m, DS.fmt.pct(zy[i])]));
-      DS.table($("table5"), ["Seat", "Mean final gifts"], seatAvg.map((s, i) => [i + 1, s.toFixed(2)]));
+      DS.table($("table5"), ["Seat", "Mean final gifts", "Minus fair share", "95% CI +/-"], seatAvg.map((s, i) => [i + 1, s.toFixed(2), seatDev[i].toFixed(3), seatSE[i].toFixed(3)]));
       newReplay(false);
     }
 

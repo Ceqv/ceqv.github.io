@@ -67,7 +67,7 @@
       </div>
       <div class="card">
         <h2>Economy and engine-building mechanics earn the highest ratings</h2>
-        <div class="sub">Mean rating of the 15 best mechanics with 30+ games; the picked game's mechanics are highlighted.</div>
+        <div class="sub">Mean rating of the 15 best mechanics with 30+ games, as distance from the all-game mean (dashed). Caveat: mechanics correlate with game weight and age, so this is association.</div>
         <div id="c-mech" class="chart"></div>
         <details class="table-view"><summary>Show data table</summary><div id="table-mech"></div></details>
       </div>
@@ -171,10 +171,14 @@
       // mechanics
       const mech = V.filter((v) => v.kind === "m" && v.n >= 30).sort((a, b) => b.mean - a.mean).slice(0, 15).reverse();
       const mine = new Set(cur.tags.map((t) => V[t].name));
-      Plotly.react("c-mech", [{ type: "bar", orientation: "h", x: mech.map((v) => v.mean), y: mech.map((v) => v.name), customdata: mech.map((v) => v.n),
-        marker: { color: mech.map((v) => mine.has(v.name) ? c.accent : c.seq[1]) }, hovertemplate: "<b>%{y}</b><br>mean rating %{x:.2f} (%{customdata} games)<extra></extra>" }],
-        DS.layout({ xaxis: { title: "Mean BGG rating", range: [Math.min(...mech.map((v) => v.mean)) - .3, null] }, margin: { l: 190, t: 30 }, showlegend: false,
-          annotations: [{ x: 1, xref: "paper", y: 1.02, yref: "paper", xanchor: "right", yanchor: "bottom", showarrow: false, text: "dark blue = used by picked game", font: { color: c.text2, size: 11 } }] }), DS.config);
+      const gm = GAMES.reduce((a, g) => a + g.avg, 0) / GAMES.length;
+      Plotly.react("c-mech", [
+        { type: "scatter", mode: "markers", x: mech.map((v) => v.mean), y: mech.map((v) => v.name), customdata: mech.map((v) => v.n),
+          error_x: { type: "data", symmetric: false, array: mech.map(() => 0), arrayminus: mech.map((v) => v.mean - gm), color: c.text2, thickness: 1.5, width: 0 },
+          marker: { size: 11, color: mech.map((v) => mine.has(v.name) ? c.accent : c.seq[2]) }, hovertemplate: "<b>%{y}</b><br>mean rating %{x:.2f} (%{customdata} games)<extra></extra>" }],
+        DS.layout({ xaxis: { title: "Mean BGG rating (axis does not start at zero)", range: [gm - .15, Math.max(...mech.map((v) => v.mean)) + .15] }, margin: { l: 190, t: 30 }, showlegend: false,
+          shapes: [{ type: "line", xref: "x", yref: "paper", x0: gm, x1: gm, y0: 0, y1: 1, line: { color: c.text2, width: 2, dash: "dash" } }],
+          annotations: [{ x: 1, xref: "paper", y: 1.02, yref: "paper", xanchor: "right", yanchor: "bottom", showarrow: false, text: "dashed = all-game mean " + gm.toFixed(2) + " · highlighted = used by picked game", font: { color: c.text2, size: 11 } }] }), DS.config);
       DS.table(document.getElementById("table-mech"), ["Mechanic", "Games", "Mean rating"], mech.slice().reverse().map((v) => [esc(v.name), v.n, v.mean.toFixed(2)]));
 
       // histogram
