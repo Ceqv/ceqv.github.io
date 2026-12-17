@@ -40,6 +40,14 @@
     .alt:hover { border-color: var(--cat); transform: translateY(-2px); }
     .alt .t { font-weight: 600; font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .alt .m { font-size: .75rem; color: var(--text-secondary); }
+    .recipe { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr); gap: 18px; margin-top: 12px; }
+    .recipe h3 { font-size: 1rem; margin: 0 0 6px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .recipe h3 select { font-size: .8rem; padding: 2px 6px; }
+    .recipe ol { margin: 0; padding-left: 1.3em; font-size: .92rem; line-height: 1.5; }
+    .recipe ol li { margin-bottom: 7px; }
+    .recipe ol li::marker { color: var(--cat); font-weight: 700; }
+    .recipe .lookup { font-size: .8rem; margin-top: 8px; }
+    @media (max-width: 860px) { .recipe { grid-template-columns: 1fr; } }
     .verdict { margin: 0 0 12px; padding: 10px 14px; border-left: 3px solid var(--cat); background: var(--surface-2); border-radius: 0 8px 8px 0; font-size: .92rem; }
     .controls label.cb { text-transform: none; letter-spacing: 0; display: flex; gap: 6px; align-items: center; }
     .dish.spinning { animation: wob .45s ease-in-out; }
@@ -133,7 +141,7 @@
 
     <section class="card method" style="margin-top:16px">
       <h2>Method & data</h2>
-      <p><strong>Recipes (curated).</strong> 128 well-known home dishes, 5 to 7 per kitchen across 25 kitchens, one serving each. Ingredient weights per serving are my estimates of a standard home version, not copied from a particular cookbook. Each line in <code>analysis/recipes.py</code> is <em>kitchen | dish | local name | minutes | ingredient:grams | method</em>, so adding dishes from your own books is one line each.</p>
+      <p><strong>Recipes (curated).</strong> 128 well-known home dishes, 5 to 7 per kitchen across 25 kitchens, one serving each. Ingredient weights per serving are my estimates of a standard home version, not copied from a particular cookbook. Each line in <code>analysis/recipes.py</code> is <em>kitchen | dish | local name | minutes | ingredient:grams | method</em>, so adding dishes from your own books is one line each. Each dish also has a 4 to 6 step method (<code>analysis/steps_*.py</code>) with heat, times and order, written for one serving, plus search links to other versions.</p>
       <p><strong>Macros (computed).</strong> Calories, protein, fat and available carbohydrate come from a 145-ingredient table (per 100 g, as bought) of rounded generic values in the style of <a href="https://frida.fooddata.dk/">Frida (DTU Food)</a> and USDA FoodData Central, typed in, not looked up per brand. Cooking losses, oil left in the pan and brand differences are ignored, so treat numbers as ±15%. Stock is assumed vegetable stock for the diet labels.</p>
       <p><strong>Prices.</strong> Each ingredient has an assumed regular 2025 shelf price per kg in a Danish discount or mid-range supermarket. <code>build.py</code> rescales it to <span id="m-latest">the latest month</span> with the matching item of Statistics Denmark's consumer price index, <a href="https://www.statbank.dk/PRIS01">table PRIS01</a> (ECOICOP v2, monthly, 2025 = 100), e.g. hakket oksekød follows "Meat of bovine animals" and butter follows "Butter and other fats derived from milk". Spices, oil and sauces are charged only for the grams used.</p>
       <p><strong>Offers.</strong> The plan was to read two months of Tilbudsavisen (eTilbudsavis) offers, but the site cannot be reached from the build machine and has no open history. Instead each ingredient group carries an <em>assumption</em>: the share of weeks it is on offer in at least one big chain, and the typical discount (fresh meat 75% of weeks at about 30% off, cheese 65% at 30%, spices 10% at 20%, see <code>analysis/ingredients.py</code>). The "offer hunting" knob sets how often you actually buy on offer: expected price = regular × (1 − hunting × offer chance × discount). As a real-data check, the "cheap right now" chart and the price-noise column use PRIS01 itself, whose scanner-data prices include offers.</p>
@@ -148,6 +156,8 @@
   const kr = (x) => x.toLocaleString("da-DK", { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + " kr.";
   const kr1 = (x) => x.toLocaleString("da-DK", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " kr.";
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let SERV = 1;
+  const fmtG = (g, k) => k === "egg" ? `${g >= 45 ? Math.round(g / 55) || 1 : "½"} egg${g >= 80 ? "s" : ""} (${Math.round(g)} g)` : g >= 1000 ? (g / 1000).toFixed(2).replace(/0$/, "") + " kg" : Math.round(g) + (/stock|dashi|milk|cream|wine|coconut_milk/.test(k) ? " ml" : " g");
   let D, R, cur = null, rnd = DS.rng(Date.now() % 100000), ranked = [];
 
   const S = () => ({ kcal: +$("kcal").value, prot: +$("prot").value, budget: +$("budget").value, diet: $("diet").value, kitchen: $("kitchen").value,
@@ -210,11 +220,11 @@
     const fitWord = e.fit > 0.6 ? "great fit" : e.fit > 0.3 ? "decent fit" : "loose fit";
     const rows = r.ing.map(([k, g, lab]) => {
       const I = D.ingredients[k], sg = D.sale[I.group], it = D.items[I.cpi];
-      const cost = I.kr * g * e.q / 1000;
+      const cost = I.kr * g * e.q * SERV / 1000;
       const tags = [];
       if (sg.p >= 0.5) tags.push(`<span class="tagsale" title="${esc(sg.label)}: on offer about ${Math.round(sg.p * 100)}% of weeks, ~${Math.round(sg.depth * 100)}% off">often on offer</span>`);
       if (it.now_vs_usual <= -0.04) tags.push(`<span class="tagnow" title="${esc(it.name)}: last two months ${(it.now_vs_usual * 100).toFixed(1)}% vs the twelve before">cheap now</span>`);
-      return `<tr><td>${esc(lab ? lab.charAt(0).toUpperCase() + lab.slice(1) : I.en)} ${tags.join(" ")}</td><td class="n">${Math.round(g * e.q)} g</td><td class="n">${kr1(cost)}</td></tr>`;
+      return `<tr><td>${esc(lab ? lab.charAt(0).toUpperCase() + lab.slice(1) : I.en)} ${tags.join(" ")}</td><td class="n">${fmtG(g * e.q * SERV, k)}</td><td class="n">${kr1(cost)}</td></tr>`;
     }).join("");
     dish.innerHTML = `<div><span class="flag">${FLAG[r.kitchen] || "🍽️"}</span><span class="pill">${esc(r.kitchen)}</span></div>
       <h2>${esc(r.name)}</h2><div class="local">${esc(r.local)}</div>
@@ -222,7 +232,15 @@
       <div class="macros"><div><b>${Math.round(e.kcal)}</b><span>kcal</span></div><div><b>${Math.round(e.p)} g</b><span>protein</span></div>
         <div><b>${Math.round(r.f * e.q)} g</b><span>fat</span></div><div><b>${Math.round(r.c * e.q)} g</b><span>carbs</span></div><div><b>${Math.round(r.p * 4 / r.kcal * 100)}%</b><span>kcal from protein</span></div></div>
       <p class="method-line">${esc(r.method)}</p>
-      <details><summary class="small muted" style="cursor:pointer">Ingredients and cost (${r.ing.length})</summary><table class="ings">${rows}</table></details>`;
+      <div class="recipe">
+        <div><h3>Ingredients <select id="servings" aria-label="Servings">${[1,2,3,4,6].map((n) => `<option value="${n}" ${n === SERV ? "selected" : ""}>${n} serving${n > 1 ? "s" : ""}</option>`).join("")}</select></h3>
+          <table class="ings">${rows}</table>
+          <div class="small muted" style="margin-top:6px">Total ${kr1(off * SERV)} with your offer hunting${SERV > 1 ? ` for ${SERV} servings` : ""}.</div></div>
+        <div><h3>Method</h3><ol>${r.steps.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>
+          <div class="small muted">Water and stock amounts in the steps are for one serving; multiply by the servings.</div>
+          <div class="lookup">More versions: <a href="https://www.google.com/search?q=${encodeURIComponent(r.local + " " + r.name + " recipe")}" target="_blank" rel="noopener">search "${esc(r.local)}" recipes</a> · <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(r.local + " recipe")}" target="_blank" rel="noopener">watch it made</a></div></div>
+      </div>`;
+    $("servings").addEventListener("change", (ev) => { SERV = +ev.target.value; show(cur); });
     if (anim) { dish.classList.remove("spinning"); void dish.offsetWidth; dish.classList.add("spinning"); }
 
     DS.countUp("k-price", off, (x) => kr1(x));
