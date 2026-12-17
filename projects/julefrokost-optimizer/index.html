@@ -12,6 +12,20 @@
     .hero .kicker { color: #c8102e; }
     :root[data-theme="dark"] .hero .kicker { color: #ee6a7c; }
     .status { font-size: .9rem; margin: 8px 2px 0; color: var(--text-secondary); }
+    .toy-grid { display:grid; grid-template-columns: minmax(0,1fr) 250px; gap: 22px; align-items: start; }
+    .toy-grid > div { min-width: 0; }
+    .toy-side { display:flex; flex-direction:column; gap:12px; }
+    .toy-side .kpi.hero-kpi .value { font-size: 3.2rem; }
+    .toy-side .status { margin: 0; }
+    .toy h2#t1 { font-size: 1.25rem; margin: 4px 0 10px; }
+    .toy details.more-knobs { margin-top: 14px; }
+    #sdice { display:inline-block; }
+    #sdice.spin { animation: dicespin .6s cubic-bezier(.3,.7,.3,1); }
+    @keyframes dicespin { 0% { transform: rotate(0) scale(1); } 50% { transform: rotate(540deg) scale(1.5); } 100% { transform: rotate(720deg) scale(1); } }
+    @media (prefers-reduced-motion: reduce) { #sdice.spin { animation: none; } }
+    :root[data-theme="dark"] body[data-cat] { --cat-soft: #2a2622; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body[data-cat] { --cat-soft: #2a2622; } }
+    @media (max-width: 860px) { .toy-grid { grid-template-columns: minmax(0,1fr); } .toy-side { order: -1; } .toy-side .kpi.hero-kpi .value { font-size: 2.6rem; } .toy { padding: 22px 16px; } }
     .warn { color: var(--critical); font-weight: 600; }
   </style>
 </head>
@@ -26,36 +40,44 @@
   <main class="page">
     <section class="hero">
       <div class="kicker">Danish Christmas · <span class="badge">Curated approximations</span> · <span class="badge real">Real data (Statistics Denmark)</span> price index</div>
-      <h1>Optimising the julefrokost plate</h1>
-      <p class="lede"><em>Julefrokost</em> (literally "Christmas lunch", usually a four-hour buffet marathon) forces a knapsack problem on every guest: herring first, then pork, then regret. Given 2,200 kcal and 250 kr., an integer program finds the most festive plate for about 148 kr.: calories run out long before kroner do, so the solver loves cheap, high-tradition sides and is surprisingly cold on the 45 kr. duck. Re-solved at every December price vector since 2008, the optimum is remarkably stable: on a 110 kr. budget the re-optimised plate costs only +0.5% more in Nov 2026 than in 2008 while overall CPI rose 38%, because the solver quietly swaps smoked salmon, curry herring and frikadeller in and out (and loses about 7% festivity).</p>
+      <h1>What is the <em>perfect</em> julefrokost plate?</h1>
+      <p class="lede">I gave a linear program a calorie budget and the whole julefrokost buffet. At 2,200 kcal and 250 kr. it builds the most festive plate for about <strong id="lede-cost">148 kr.</strong>, and it is oddly cold on the 45 kr. duck.</p>
     </section>
 
-    <div class="controls">
+    <section class="toy">
+      <h2 id="t1">Your plate</h2>
+      <div class="controls">
       <div class="control"><label for="kcal">Calorie budget</label><input type="range" id="kcal" min="800" max="4000" step="100" value="2200"><span class="val" id="kcal-val"></span></div>
       <div class="control"><label for="dkk">Budget (DKK)</label><input type="range" id="dkk" min="40" max="500" step="10" value="250"><span class="val" id="dkk-val"></span></div>
       <div class="control"><label for="wT">Weight: tradition</label><input type="range" id="wT" min="0" max="10" value="6"><span class="val" id="wT-val"></span></div>
+        <div class="control"><label>&nbsp;</label><button id="surprise" class="primary"><span id="sdice">🎲</span> Surprise me</button></div>
+      </div>
+      <div class="toy-grid">
+        <div><div id="chart1" class="chart"></div>
+          <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details></div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label">Cost</div><div class="value" id="kpi-cost">–</div><div class="note" id="kpi-cost-n"></div></div>
+          <div class="status" id="status"></div>
+          <div class="small muted">Calories contributed by each chosen dish, coloured by course. Approximate values. Drag the sliders and watch the optimum re-plan itself.</div>
+        </div>
+      </div>
+      <details class="more-knobs"><summary>More knobs</summary><div class="controls">
       <div class="control"><label for="wP">Weight: protein</label><input type="range" id="wP" min="0" max="10" value="4"><span class="val" id="wP-val"></span></div>
       <div class="control"><label for="wC">Weight: cheap</label><input type="range" id="wC" min="0" max="10" value="4"><span class="val" id="wC-val"></span></div>
       <div class="control"><label for="drinks">Alcoholic drinks allowed</label><input type="range" id="drinks" min="0" max="6" value="3"><span class="val" id="drinks-val"></span></div>
       <div class="control"><label for="pmin">Minimum protein (g)</label><input type="range" id="pmin" min="0" max="120" step="5" value="40"><span class="val" id="pmin-val"></span></div>
       <div class="control"><label for="pyear">Price year (December)</label><select id="pyear"></select></div>
-    </div>
-    <div class="status" id="status"></div>
+      </div></details>
+    </section>
 
-    <div class="grid cols-4" style="margin-top:12px">
+    <div class="section-label">What the data says</div>
+    <div class="grid cols-3" style="margin-top:12px">
       <div class="kpi"><div class="label">Total kcal</div><div class="value" id="kpi-kcal">–</div><div class="note" id="kpi-kcal-n"></div></div>
-      <div class="kpi"><div class="label">Cost</div><div class="value" id="kpi-cost">–</div><div class="note" id="kpi-cost-n"></div></div>
       <div class="kpi"><div class="label">Protein</div><div class="value" id="kpi-prot">–</div><div class="note" id="kpi-prot-n"></div></div>
       <div class="kpi"><div class="label">Festivity score</div><div class="value" id="kpi-fest">–</div><div class="note" id="kpi-fest-n"></div></div>
     </div>
 
-    <div class="grid cols-2" style="margin-top:16px">
-      <div class="card span-2">
-        <h2 id="t1">Your plate</h2>
-        <div class="sub">Calories contributed by each chosen dish (portions x kcal per serving), coloured by course. Approximate values.</div>
-        <div id="chart1" class="chart tall"></div>
-        <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
-      </div>
+    <div class="grid cols-2" style="margin-top:18px">
       <div class="card">
         <h2 id="t2">The price of festivity</h2>
         <div class="sub">Pareto frontier (Python MILP, weights 6/4/4, 30 g protein, at most 3 drinks): the highest festivity a plate can reach at each price (x = DKK, y = festivity score). Your plate is the large marker, scored with the same 6/4/4 weights so it is comparable; the gap to the line is what a smarter plate would add for the same money.</div>
@@ -80,8 +102,9 @@
     <div class="insight card" style="margin-top:12px"><strong>Weights are opinions.</strong> Turn "cheap" up to 10 and the plate fills with rye bread, red cabbage and pate; turn "tradition" up and the roast pork and duck come back as soon as the budget allows. The Pareto chart shows the cost of every extra bit of festivity.</div>
     <div class="insight card" style="margin-top:12px"><strong>The browser solver is a heuristic, and it is checked.</strong> <span id="valtext">Re-solving 300 scenarios against the exact Python MILP...</span></div>
 
-    <section style="margin-top:32px">
-      <h2 style="font-size:1.5rem;margin:0 0 6px">The julefrokost price index, 2000 to today <span class="badge real">Real data (Statistics Denmark)</span></h2>
+    <div class="section-label">Going deeper</div>
+    <section>
+      <h2 style="margin:0 0 6px">The julefrokost price index, 2000 to today <span class="badge real">Real data (Statistics Denmark)</span></h2>
       <p class="muted" style="margin:0 0 12px">The dish prices above stay <span class="badge">Curated</span> and are read as <strong>2025-level</strong> prices (2025 is the CPI base year). The year selector in the controls multiplies each dish's price by the real consumer price index of its category (pork, herring, bread, beer, ...) relative to Dec 2025, so the optimizer can solve the same plate problem at, say, 2015 or Nov 2026 prices. Budget in kroner stays nominal. Index source: StatBank table <code>PRIS01</code>.</p>
       <div class="controls"><div class="control"><label for="cyear">Compare with price year</label><select id="cyear"></select></div></div>
       <div class="grid cols-3" style="margin-top:12px">
@@ -112,8 +135,8 @@
       </div>
     </section>
 
-    <section id="evolve" style="margin-top:32px">
-      <h2 style="font-size:1.5rem;margin:0 0 6px">How the optimal plate changed, 2008 to 2026 <span class="badge real">Real price indices</span> <span class="badge">Curated dishes</span></h2>
+    <section id="evolve" style="margin-top:46px">
+      <h2 style="margin:0 0 6px">How the optimal plate changed, 2008 to 2026 <span class="badge real">Real price indices</span> <span class="badge">Curated dishes</span></h2>
       <p class="muted" style="margin:0 0 12px">For every December price vector from 2008 (first year with detailed CPI items) to Nov 2026, the exact Python MILP was re-solved with each dish's price scaled by its CPI category. Dish nutrition and the 2025-level base prices stay curated assumptions, so this shows how <em>price movements alone</em> reshuffle the optimum.</p>
       <div class="controls">
         <div class="control"><label for="escen">Guest type</label><select id="escen"></select></div>
@@ -155,7 +178,8 @@
       <details class="table-view" open><summary>Show data table</summary><div id="dishes"></div></details>
     </div>
 
-    <section class="card method" style="margin-top:16px">
+    <div class="section-label">How it works</div>
+    <section class="card method" style="margin-top:0">
       <h2>Method & data</h2>
       <p><strong>Curated approximations, not measured data.</strong> The 25 dishes and drinks, their kcal, protein, fat, carbohydrate and price per serving are my rounded estimates, written in the style of <em>Frida</em>, the Danish Food Composition Database from DTU Fodevareinstituttet (the National Food Institute, DTU), and typical Danish supermarket prices for home cooking in DKK (restaurant buffets cost far more). They were not looked up value by value; treat each as plus or minus 20% or worse. Please check Frida for exact values.</p>
       <p><strong>Model.</strong> Binary variable per dish and portion number (1 to 3). Maximise sum of score x [1, 0.6, 0.3] (each extra portion is less festive) with score = w<sub>tradition</sub> x tradition + w<sub>protein</sub> x min(10, protein/2.5) + w<sub>cheap</sub> x max(0, 10 x (1 - price/45)). Constraints: kcal and kroner budgets, minimum protein, a cap on alcoholic drinks (snaps, beer, gloegg, wine), and at least one herring portion plus one risalamande. <code>analysis/build.py</code> solves it exactly with <code>scipy.optimize.milp</code> (HiGHS), precomputes 300 scenarios and the Pareto frontier. <code>solver.js</code> is a greedy plus local-search heuristic for the live sliders.</p>
@@ -190,10 +214,10 @@
       const kP = mac.P * 4, kF = mac.F * 9, kC = mac.C * 4, kO = Math.max(0, r.kcal - kP - kF - kC);
       const nd = items.reduce((a, x) => a + x.m * x.d.alcohol, 0), np = items.reduce((a, x) => a + x.m, 0);
       $("status").textContent = "Heuristic solution: " + items.length + " dishes, " + np + " portions, " + nd + " alcoholic drink(s).";
-      $("kpi-kcal").textContent = DS.fmt.num(r.kcal) + " kcal"; $("kpi-kcal-n").textContent = DS.fmt.pct(r.kcal / P.K, 0) + " of your " + DS.fmt.num(P.K) + " budget";
-      $("kpi-cost").textContent = DS.fmt.kr(r.cost); $("kpi-cost-n").textContent = DS.fmt.pct(r.cost / P.B, 0) + " of " + P.B + " kr.";
-      $("kpi-prot").textContent = Math.round(r.protein) + " g"; $("kpi-prot-n").textContent = "minimum " + P.pmin + " g, " + DS.fmt.pct(kP / r.kcal, 0) + " of kcal";
-      $("kpi-fest").textContent = DS.fmt.num(r.festivity); $("kpi-fest-n").textContent = np + " portions, with diminishing returns on seconds";
+      DS.countUp($("kpi-kcal"), r.kcal, (v) => DS.fmt.num(v) + " kcal"); $("kpi-kcal-n").textContent = DS.fmt.pct(r.kcal / P.K, 0) + " of your " + DS.fmt.num(P.K) + " budget";
+      DS.countUp($("kpi-cost"), r.cost, DS.fmt.kr); $("kpi-cost-n").textContent = DS.fmt.pct(r.cost / P.B, 0) + " of " + P.B + " kr.";
+      DS.countUp($("kpi-prot"), r.protein, (v) => Math.round(v) + " g"); $("kpi-prot-n").textContent = "minimum " + P.pmin + " g, " + DS.fmt.pct(kP / r.kcal, 0) + " of kcal";
+      DS.countUp($("kpi-fest"), r.festivity, (v) => DS.fmt.num(v)); $("kpi-fest-n").textContent = np + " portions, with diminishing returns on seconds";
       const cyc = r.kcal / 10;
       $("kpi-kcal-n").textContent += " · ≈ " + Math.round(cyc) + " min cycling";
       const bind = r.kcal / P.K > r.cost / P.B ? "calories" : "kroner";
@@ -214,7 +238,7 @@
             customdata: its.map((x) => [x.d.serving, x.m, x.d.price_dkk * x.m, x.d.protein_g * x.m]), hovertemplate: "%{y}<br>%{x} kcal (%{customdata[0]}, x%{customdata[1]})<br>%{customdata[2]} kr., %{customdata[3]} g protein<extra></extra>" };
         });
         const order = items.slice().sort((a, b) => DATA.courses.indexOf(b.d.course) - DATA.courses.indexOf(a.d.course) || a.i - b.i).map((x) => (x.m > 1 ? x.m + "x " : "") + x.d.da);
-        $("chart1").style.height = Math.max(360, 30 * items.length + 100) + "px";
+        $("chart1").style.height = Math.max(440, 30 * items.length + 100) + "px";
         Plotly.react("chart1", byCourse, DS.layout({ barmode: "stack", margin: { l: 150 }, xaxis: { title: "kcal on the plate" }, yaxis: { autorange: "reversed", categoryorder: "array", categoryarray: order.slice().reverse() } }), DS.config);
         const pf = paretoPts();
         Plotly.react("chart2", [
@@ -244,7 +268,7 @@
       const M = PRICES.months, ya = +$("pyear").value, yc = +$("cyear").value, iB = M.indexOf(PRICES.base_month);
       const rc = JSolver.solve(scaled(yc), P);
       $("pk1l").textContent = "Optimal plate, " + yl(yc) + " prices"; $("pk2l").textContent = "Optimal plate, " + yl(ya) + " prices";
-      $("pk2").textContent = DS.fmt.kr(r.cost); $("pk2n").textContent = Math.round(r.kcal) + " kcal, festivity " + DS.fmt.num(r.festivity);
+      DS.countUp($("pk2"), r.cost, DS.fmt.kr); $("pk2n").textContent = Math.round(r.kcal) + " kcal, festivity " + DS.fmt.num(r.festivity);
       const plate = r.counts, cost = (yi) => plate.reduce((a, m, i) => a + m * DATA.dishes[i].price_dkk * factor(DATA.dishes[i], yi), 0);
       const costs = M.map((m, j) => cost(j));
       if (rc) { $("pk1").textContent = DS.fmt.kr(rc.cost); $("pk1n").textContent = Math.round(rc.kcal) + " kcal, festivity " + DS.fmt.num(rc.festivity); } else { $("pk1").textContent = "infeasible"; $("pk1n").textContent = "no plate fits at these prices"; }
@@ -281,6 +305,15 @@
       $("pyear").addEventListener("input", update); $("cyear").addEventListener("input", update);
     }
 
+    // delight: roll the dice and let the solver re-plan the plate
+    document.addEventListener("DOMContentLoaded", () => {
+      const btn = document.getElementById("surprise"); if (!btn) return;
+      btn.addEventListener("click", () => {
+        const d = $("sdice"); d.classList.remove("spin"); void d.offsetWidth; d.classList.add("spin");
+        const set = (id, lo, hi, st) => { const el = $(id); const v = lo + Math.floor(Math.random() * ((hi - lo) / st + 1)) * st; el.value = v; el.dispatchEvent(new Event("input")); };
+        set("wT", 0, 10, 1); set("wP", 0, 10, 1); set("wC", 0, 10, 1); set("kcal", 1400, 3600, 100); set("dkk", 90, 400, 10); set("drinks", 0, 6, 1);
+      });
+    });
     function validate() {
       let i = 0, exact = 0, max = 0, sum = 0, done = 0;
       const tick = () => {
@@ -310,7 +343,7 @@
       const ever = ids.filter((i) => present.some((p) => p.has(i)) && !present.every((p) => p.has(i)));
       const costIdx = S.map((s) => 100 * s.cost / S[0].cost), cpiIdx = d.cpi.map((v) => 100 * v / d.cpi[0]);
       $("eyear-val").textContent = L[y];
-      $("ek1").textContent = DS.fmt.kr(S[y].cost); $("ek1n").textContent = Math.round(S[y].kcal) + " kcal, festivity " + DS.fmt.num(S[y].festivity);
+      DS.countUp($("ek1"), S[y].cost, DS.fmt.kr); $("ek1n").textContent = Math.round(S[y].kcal) + " kcal, festivity " + DS.fmt.num(S[y].festivity);
       const g1 = costIdx[y] - 100, g2 = cpiIdx[y] - 100;
       $("ek2").textContent = (g1 >= 0 ? "+" : "") + g1.toFixed(1) + " %"; $("ek2n").textContent = DS.fmt.kr(S[0].cost) + " in 2008 to " + DS.fmt.kr(S[y].cost) + " in " + L[y];
       $("ek3").textContent = (g2 >= 0 ? "+" : "") + g2.toFixed(1) + " %";

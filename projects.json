@@ -12,6 +12,7 @@
   ],
   "data": "real",
   "order": 1,
+  "oneliner": "I checked every start date since 1871 to see how long you have to hold stocks before you can't lose.",
   "thumb": "assets/thumbs/time-in-the-market.webp"
  },
  {
@@ -27,6 +28,7 @@
   ],
   "data": "real",
   "order": 2,
+  "oneliner": "The market looks expensive. I asked 150 years of data whether that has ever mattered.",
   "thumb": "assets/thumbs/cape-valuation.webp"
  },
  {
@@ -42,6 +44,7 @@
   ],
   "data": "real",
   "order": 3,
+  "oneliner": "Stocks, bonds, or 60/40? I rebalanced every month since 1871 to find out.",
   "thumb": "assets/thumbs/stocks-vs-bonds.webp"
  },
  {
@@ -61,6 +64,7 @@
   ],
   "data": "mixed",
   "order": 4,
+  "oneliner": "Will your money outlive you? 8,000 simulated retirements, now with Danish taxes.",
   "thumb": "assets/thumbs/fire-monte-carlo.webp"
  },
  {
@@ -79,6 +83,7 @@
   ],
   "data": "mixed",
   "order": 5,
+  "oneliner": "Fixed or F-kort? I replayed every Danish mortgage since 2003, including 2022.",
   "thumb": "assets/thumbs/danish-mortgage.webp"
  },
  {
@@ -94,6 +99,7 @@
   ],
   "data": "mixed",
   "order": 6,
+  "oneliner": "There is one almond in the risalamande. I simulated who gets it, and how to cheat.",
   "thumb": "assets/thumbs/risalamande-almond.webp"
  },
  {
@@ -109,6 +115,7 @@
   ],
   "data": "simulated",
   "order": 7,
+  "oneliner": "Pakkeleg, but every player is a robot with a stealing strategy.",
   "thumb": "assets/thumbs/pakkeleg-simulator.webp"
  },
  {
@@ -126,6 +133,7 @@
   ],
   "data": "real",
   "order": 8,
+  "oneliner": "Will it snow on the 24th? DMI's weather stations since 1971 say probably not.",
   "thumb": "assets/thumbs/white-christmas-odds.webp"
  },
  {
@@ -142,6 +150,7 @@
   ],
   "data": "mixed",
   "order": 9,
+  "oneliner": "I gave a linear program a calorie budget and the whole julefrokost buffet.",
   "thumb": "assets/thumbs/julefrokost-optimizer.webp"
  },
  {
@@ -157,6 +166,7 @@
   ],
   "data": "curated",
   "order": 10,
+  "oneliner": "Every DR and TV 2 julekalender, tagged. Where did all the comedies go?",
   "thumb": "assets/thumbs/julekalender-history.webp"
  },
  {
@@ -174,6 +184,7 @@
   ],
   "data": "real",
   "order": 11,
+  "oneliner": "Invent a candy, and a regression tells you whether it beats a Snickers.",
   "thumb": "assets/thumbs/candy-power-ranking.webp"
  },
  {
@@ -190,6 +201,7 @@
   ],
   "data": "real",
   "order": 12,
+  "oneliner": "Move the sliders to make a song, and a model guesses its genre.",
   "thumb": "assets/thumbs/spotify-genre.webp"
  },
  {
@@ -207,6 +219,7 @@
   ],
   "data": "real",
   "order": 13,
+  "oneliner": "Pick two board games you love and get a third from 4,600 candidates.",
   "thumb": "assets/thumbs/boardgame-recommender.webp"
  },
  {
@@ -223,6 +236,7 @@
   ],
   "data": "real",
   "order": 14,
+  "oneliner": "The planet is warming. Denmark is warming faster.",
   "thumb": "assets/thumbs/global-temperature.webp"
  },
  {
@@ -239,6 +253,7 @@
   ],
   "data": "simulated",
   "order": 15,
+  "oneliner": "Click where your arrows landed. I'll tell you whether to fix your aim or your consistency.",
   "thumb": "assets/thumbs/kyudo-simulator.webp"
  }
 ]

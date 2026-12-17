@@ -8,6 +8,8 @@
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
   <style>
+    :root[data-theme="dark"] body[data-cat] { --cat-soft: #2a2622; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body[data-cat] { --cat-soft: #2a2622; } }
     .sliders { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px 22px; flex: 1 1 100%; }
     .sliders input { width: 100%; }
     .row-ctl { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin-bottom: 8px; }
@@ -16,7 +18,21 @@
     .nn .rk { font-size: .72rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .05em; }
     .nn .ti { font-weight: 700; overflow-wrap: anywhere; } .nn .mut { color: var(--text-secondary); }
     .nn .chip { align-self: flex-start; font-size: .75rem; padding: 1px 8px; border-radius: 999px; border: 2px solid var(--border); font-weight: 600; }
-    @media (max-width: 800px) { .grid.cols-4, .grid.cols-2 { grid-template-columns: 1fr; } .span-2 { grid-column: auto; } }
+    .toy-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; align-items: stretch; }
+    .toy-side { display: flex; flex-direction: column; gap: 14px; }
+    .hero-kpi { padding: 22px 24px; }
+    .hero-kpi .value { font-size: 4rem; line-height: 1; }
+    .verdict { font-family: var(--display); font-size: 1.1rem; line-height: 1.35; margin: 0; min-height: 3.6em; }
+    .verdict::after { content: "▍"; color: var(--cat); animation: blink 1s steps(2) infinite; margin-left: 2px; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .dice.rolling .die { display: inline-block; animation: spin .55s ease-in-out; }
+    @keyframes spin { to { transform: rotate(540deg) scale(1.25); } }
+    .toy .sliders { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+    #sliders-main { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @media (max-width: 860px) { #sliders-main { grid-template-columns: 1fr; } }
+    .toy .control.grow { flex: 1 1 220px; }
+    @media (max-width: 860px) { .toy { padding: 22px 16px; } .toy-grid { grid-template-columns: 1fr; } .toy .chart { height: 340px; } .hero-kpi .value { font-size: 3rem; } .verdict { min-height: 0; } }
+    @media (prefers-reduced-motion: reduce) { .dice.rolling .die, .verdict::after { animation: none; } }
   </style>
 </head>
 <body>
@@ -30,30 +46,43 @@
   <main class="page">
     <section class="hero">
       <div class="kicker">Free choice · <span class="badge real">Real data</span></div>
-      <h1>Can you hear a genre in 11 numbers?</h1>
+      <h1>Can a robot <em>hear the genre</em> in 11 numbers?</h1>
       <p class="lede" id="lede">Loading…</p>
     </section>
 
-    <div class="controls">
-      <div class="control"><label for="proto">Start from a genre's average song</label><select id="proto"></select></div>
-      <div class="control"><label for="mode">Mode</label><select id="mode"><option value="1">Major</option><option value="0">Minor</option></select></div>
-      <div class="sliders" id="sliders"></div>
-    </div>
+    <section class="toy">
+      <div class="controls">
+        <div class="control grow"><label for="proto">Start from a genre's average song</label><select id="proto"></select></div>
+        <div class="sliders" id="sliders-main" style="flex:3 1 480px"></div>
+        <div class="control"><label>&nbsp;</label><button type="button" class="dice primary" id="dice"><span class="die">🎲</span> Random song</button></div>
+      </div>
+      <details class="more-knobs"><summary>More knobs</summary>
+        <div class="controls">
+          <div class="control"><label for="mode">Mode</label><select id="mode"><option value="1">Major</option><option value="0">Minor</option></select></div>
+          <div class="sliders" id="sliders"></div>
+        </div>
+      </details>
+      <div class="toy-grid" style="margin-top:14px">
+        <div>
+          <div id="c-prob" class="chart"></div>
+          <div class="sub" style="margin:4px 0 0">Probability of each playlist genre from the logistic regression, evaluated live in your browser. Near 1/6 (17%) means the song is ambiguous.</div>
+          <details class="table-view"><summary>Show data table</summary><div id="table-prob"></div></details>
+        </div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label">Predicted genre (logistic)</div><div class="value" id="k-genre">–</div><div class="note" id="k-prob">–</div></div>
+          <p class="verdict" id="verdict" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
 
-    <div class="grid cols-4">
-      <div class="kpi"><div class="label">Predicted genre (logistic)</div><div class="value" id="k-genre">–</div><div class="note" id="k-prob">–</div></div>
+    <div class="section-label">What the data says</div>
+    <div class="grid cols-3">
       <div class="kpi"><div class="label">Gradient boosting accuracy</div><div class="value" id="k-gb">–</div><div class="note" id="k-gbn">–</div></div>
       <div class="kpi"><div class="label">Logistic accuracy</div><div class="value" id="k-lr">–</div><div class="note" id="k-lrn">–</div></div>
       <div class="kpi"><div class="label">Songs analysed</div><div class="value" id="k-n">–</div><div class="note" id="k-nn">–</div></div>
     </div>
 
-    <div class="grid cols-2" style="margin-top:16px">
-      <div class="card span-2">
-        <h2 id="t-prob">Your song</h2>
-        <div class="sub">Probability of each playlist genre from the multinomial logistic regression, evaluated live in your browser. Moving any slider changes the bars; the table below lists exact values. Predictions near 1/6 (17%) mean the song is ambiguous.</div>
-        <div id="c-prob" class="chart short"></div>
-        <details class="table-view"><summary>Show data table</summary><div id="table-prob"></div></details>
-      </div>
+    <div class="grid cols-2" style="margin-top:18px">
       <div class="card span-2">
         <h2 id="t-nn">Closest real songs</h2>
         <div class="sub" id="s-nn">The 5 nearest songs to your slider settings, by Euclidean distance on the 11 standardized features, searched in a random sample of songs.</div>
@@ -76,6 +105,19 @@
         <div id="c-prof" class="chart"></div>
         <details class="table-view"><summary>Show data table</summary><div id="table-prof"></div></details>
       </div>
+      <div class="card span-2">
+        <h2 id="t-imp">Which features carry the genre signal</h2>
+        <div class="sub">Permutation importance on the test set: drop in accuracy when one feature is shuffled.</div>
+        <div id="c-imp" class="chart"></div>
+      </div>
+    </div>
+
+    <div class="grid cols-3" style="margin-top:18px">
+      <div class="insight" id="ins1"></div><div class="insight" id="ins2"></div><div class="insight" id="ins3"></div>
+    </div>
+
+    <div class="section-label">Going deeper</div>
+    <div class="grid cols-2">
       <div class="card">
         <h2 id="t-dist">Feature distribution by genre</h2>
         <div class="sub">Pick a feature. Violin shows a 250-song random sample per genre; box shows 5th/25th/50th/75th/95th percentiles of all songs.</div>
@@ -92,18 +134,10 @@
         <div id="c-trend" class="chart"></div>
         <details class="table-view"><summary>Show data table</summary><div id="table-trend"></div></details>
       </div>
-      <div class="card span-2">
-        <h2 id="t-imp">Which features carry the genre signal</h2>
-        <div class="sub">Permutation importance on the test set: drop in accuracy when one feature is shuffled.</div>
-        <div id="c-imp" class="chart"></div>
-      </div>
     </div>
 
-    <div class="grid cols-3" style="margin-top:16px">
-      <div class="insight" id="ins1"></div><div class="insight" id="ins2"></div><div class="insight" id="ins3"></div>
-    </div>
-
-    <section class="card method" style="margin-top:16px">
+    <div class="section-label">How it works</div>
+    <section class="card method">
       <h2>Method & data</h2>
       <p><b>Data.</b> <a href="https://github.com/rfordatascience/tidytuesday/tree/master/data/2020/2020-01-21">TidyTuesday 2020-01-21 spotify_songs.csv</a> (Spotify API audio features for songs sampled from playlists of six genres). Real data. The file has 32,833 rows; after de-duplicating by <code>track_id</code> there are <span id="m-n"></span>. A track on several genre playlists keeps its first label.</p>
       <p><b>Models.</b> Stratified 75/25 split. Multinomial logistic regression on standardised features (its coefficients and scaler are what the "Build a song" panel uses) versus <code>HistGradientBoostingClassifier</code>. Reported on the 25% test set: accuracy, macro F1, confusion matrix, permutation importance. <code>key</code> is excluded because it is a pitch class, not a magnitude.</p>
@@ -121,15 +155,15 @@
   DS.loadJSON("data/spotify.json").then((D) => {
     const G = D.genres, F = D.features, CONT = F.filter((f) => f !== "mode");
     const gb = D.models.gboost, lr = D.models.logreg;
-    document.getElementById("lede").innerHTML = `Gradient boosting names the playlist genre of an unseen song correctly <b>${(gb.accuracy*100).toFixed(0)}%</b> of the time (macro F1 ${gb.macro_f1.toFixed(2)}), against ${(D.baseline*100).toFixed(0)}% for always guessing the biggest class; a logistic regression gets ${(lr.accuracy*100).toFixed(0)}%. Drag the sliders to build a song, watch the live genre probabilities, and see the 5 real songs that sound most like it.`;
-    document.getElementById("k-gb").textContent = (gb.accuracy*100).toFixed(1) + "%"; document.getElementById("k-gbn").textContent = "macro F1 " + gb.macro_f1.toFixed(3);
-    document.getElementById("k-lr").textContent = (lr.accuracy*100).toFixed(1) + "%"; document.getElementById("k-lrn").textContent = "macro F1 " + lr.macro_f1.toFixed(3);
-    document.getElementById("k-n").textContent = DS.fmt.num(D.n); document.getElementById("k-nn").textContent = `${DS.fmt.num(D.n_test)} held out for testing`;
+    document.getElementById("lede").innerHTML = `I trained gradient boosting on audio features and it names the playlist genre of an unseen song <strong>${(gb.accuracy*100).toFixed(0)}%</strong> of the time, against ${(D.baseline*100).toFixed(0)}% for always guessing the biggest class. Drag the sliders to build a song and watch it argue with itself.`;
+    DS.countUp("k-gb", gb.accuracy*100, (v) => v.toFixed(1) + "%"); document.getElementById("k-gbn").textContent = "macro F1 " + gb.macro_f1.toFixed(3);
+    DS.countUp("k-lr", lr.accuracy*100, (v) => v.toFixed(1) + "%"); document.getElementById("k-lrn").textContent = "macro F1 " + lr.macro_f1.toFixed(3);
+    DS.countUp("k-n", D.n, (v) => DS.fmt.num(v)); document.getElementById("k-nn").textContent = `${DS.fmt.num(D.n_test)} held out for testing`;
     document.getElementById("m-n").textContent = DS.fmt.num(D.n) + " songs";
 
     // sliders
-    const sl = document.getElementById("sliders");
-    CONT.forEach((c) => { const [lo, med, hi] = D.feat_range[c]; const step = (hi - lo) / 200;
+    const MAIN = ["danceability", "energy", "valence"];
+    CONT.forEach((c) => { const sl = document.getElementById(MAIN.includes(c) ? "sliders-main" : "sliders"); const [lo, med, hi] = D.feat_range[c]; const step = (hi - lo) / 200;
       sl.insertAdjacentHTML("beforeend", `<div class="control"><label for="s-${c}">${NICE[c]}</label><input type="range" id="s-${c}" min="${lo}" max="${hi}" step="${step}" value="${med}"><span class="val" id="s-${c}-val"></span></div>`);
       DS.bind("s-" + c, () => { document.getElementById("proto").value = ""; update(); }, (v) => c === "duration_ms" ? Math.round(v/1000) + " s" : f2(v, c==="tempo"||c==="loudness" ? 1 : 2)); });
     document.getElementById("mode").addEventListener("change", () => { document.getElementById("proto").value = ""; update(); });
@@ -194,11 +228,33 @@
     }
     function update() {
       probs = predict(); const k = probs.indexOf(Math.max(...probs));
-      document.getElementById("k-genre").textContent = GN[G[k]];
+      const kg = document.getElementById("k-genre"); if (kg.textContent !== GN[G[k]]) { kg.textContent = GN[G[k]]; kg.classList.remove("pop"); void kg.offsetWidth; kg.classList.add("pop"); }
       document.getElementById("k-prob").textContent = `${(probs[k]*100).toFixed(0)}% probability`;
-      document.getElementById("t-prob").textContent = `Your song sounds most like ${GN[G[k]]} (${(probs[k]*100).toFixed(0)}%)`;
+      verdict(k);
       drawProb(); renderNN();
     }
+    let vTimer = null, vLast = "";
+    function verdict(k) {
+      const p = probs[k], sorted = [...probs].sort((a, b) => b - a), margin = p - sorted[1];
+      const line = p > .8 ? `Confident: ${GN[G[k]]}, ${(p*100).toFixed(0)}%. Nobody would argue.`
+        : margin < .08 ? `Coin flip. ${GN[G[k]]} edges out ${GN[G[probs.indexOf(sorted[1])]]} by ${(margin*100).toFixed(0)} points.`
+        : `Probably ${GN[G[k]]} (${(p*100).toFixed(0)}%), with ${GN[G[probs.indexOf(sorted[1])]]} as the runner-up.`;
+      if (line === vLast) return; vLast = line;
+      const el = document.getElementById("verdict"); clearInterval(vTimer);
+      if (DS.fmt && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = line; return; }
+      let i = 0; el.textContent = ""; vTimer = setInterval(() => { el.textContent = line.slice(0, ++i); if (i >= line.length) clearInterval(vTimer); }, 16);
+    }
+    // Delight: random song, sliders glide to random values
+    const dice = document.getElementById("dice");
+    dice.addEventListener("click", () => {
+      proto.value = "";
+      dice.classList.remove("rolling"); void dice.offsetWidth; dice.classList.add("rolling");
+      CONT.forEach((c) => { const el = document.getElementById("s-" + c), lo = +el.min, hi = +el.max, to = lo + Math.random() * (hi - lo), from = +el.value;
+        const go = (t) => { el.value = from + (to - from) * t; el.dispatchEvent(new Event("input")); };
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { go(1); return; }
+        const t0 = performance.now(); const step = (now) => { const t = Math.min(1, (now - t0) / 500); go(1 - Math.pow(1 - t, 3)); if (t < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); });
+      const m = document.getElementById("mode"); m.value = Math.random() < .5 ? "1" : "0"; update();
+    });
     function drawProb() {
       const c = DS.colors();
       Plotly.react("c-prob", [{ type: "bar", x: G.map((g) => GN[g]), y: probs.map((p) => p * 100), marker: { color: G.map(GCOL) }, text: probs.map((p) => (p*100).toFixed(0) + "%"), textposition: "outside", cliponaxis: false, hovertemplate: "<b>%{x}</b><br>%{y:.1f}%<extra></extra>" }],

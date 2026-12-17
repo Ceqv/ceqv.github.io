@@ -14,6 +14,19 @@
     .mini { display:flex; flex-wrap:wrap; gap:14px 22px; margin:8px 0 4px; }
     .replay-bar { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:6px 0; }
     .hider-out { font-size: .95rem; margin-top: 6px; }
+    .toy-grid { display:grid; grid-template-columns: minmax(0,1fr) 250px; gap: 22px; align-items: start; }
+    .toy-side { display:flex; flex-direction:column; gap:14px; }
+    .toy-side .kpi.hero-kpi .value { font-size: 3.4rem; }
+    .toy h2#at1 { font-size: 1.25rem; min-height: 2.6em; margin: 4px 0 6px; }
+    .toy .replay-bar { margin: 4px 0 8px; }
+    .toy .chart { height: 440px; }
+    .toy details.more-knobs { margin-top: 14px; }
+    :root[data-theme="dark"] body[data-cat] { --cat-soft: #2a2622; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body[data-cat] { --cat-soft: #2a2622; } }
+    .nut { position: fixed; z-index: 60; width: 14px; height: 22px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: radial-gradient(circle at 35% 30%, #e8c89a, #b07b43); pointer-events: none; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+    .toast-verdict { font-family: var(--display); font-style: italic; color: var(--cat); }
+    .toy-grid > div { min-width: 0; }
+    @media (max-width: 860px) { .toy-grid { grid-template-columns: minmax(0,1fr); } .toy-side { order: -1; } .toy-side .kpi.hero-kpi .value { font-size: 2.6rem; } .toy { padding: 22px 16px; } }
   </style>
 </head>
 <body>
@@ -27,31 +40,44 @@
   <main class="page">
     <section class="hero">
       <div class="kicker">Danish Christmas · <span class="badge sim">Simulated</span> game model · <span class="badge real">Real data</span> price section below</div>
-      <h1>Can you out-spoon the family for the <em>mandelgave</em>?</h1>
-      <p class="lede"><em>Mandelgave</em> (almond present) is the prize for finding the one whole almond hidden in the risalamande. With 8 guests the fair share is 12.5%, but doubling your first serving lifts you to about <span id="lede-bf">18%</span> in our simulation (default bowl), while a smug "dig deep" strategy only works if the almond actually sinks. Tweak the bowl, the queue and your scooping, then check how long a finder can keep a straight face.</p>
+      <h1>Can you out-spoon the family for the <em>almond</em>?</h1>
+      <p class="lede">There is one almond in the risalamande, and I simulated who gets it and how to cheat. Double your first serving and you win about <strong><span id="lede-bf">18%</span></strong> of the time, against a fair 12.5%.</p>
     </section>
 
-    <div class="controls">
-      <div class="control"><label for="guests">Guests</label><input type="range" id="guests" min="2" max="16" value="8"><span class="val" id="guests-val"></span></div>
-      <div class="control"><label for="bowl">Bowl size (spoonfuls)</label><input type="range" id="bowl" min="12" max="80" value="32"><span class="val" id="bowl-val"></span></div>
-      <div class="control"><label for="mine">Your serving (spoons)</label><input type="range" id="mine" min="1" max="10" value="3"><span class="val" id="mine-val"></span></div>
-      <div class="control"><label for="pos">Your place in the queue</label><input type="range" id="pos" min="1" max="8" value="4"><span class="val" id="pos-val"></span></div>
+    <section class="toy" id="anim">
+      <h2 id="at1">A full bowl and one hidden almond: press Play</h2>
+      <div class="controls">
       <div class="control"><label for="strat">Your strategy</label>
         <select id="strat"><option value="baseline">Follow the crowd</option><option value="big_first">Big first serving (2x)</option><option value="seconds">Go for seconds</option><option value="dig_deep">Dig deep</option></select></div>
+      <div class="control"><label for="mine">Your serving (spoons)</label><input type="range" id="mine" min="1" max="10" value="3"><span class="val" id="mine-val"></span></div>
+      <div class="control"><label for="pos">Your place in the queue</label><input type="range" id="pos" min="1" max="8" value="4"><span class="val" id="pos-val"></span></div>
+      </div>
+      <div class="replay-bar"><button id="aplay">Play</button><button id="astep">Step</button><button id="areset">Reset</button><button id="anew">New bowl</button><label class="muted" for="aspeed">Speed</label><input type="range" id="aspeed" min="1" max="10" value="5" style="width:140px"><span class="val" id="astatus" style="font-family:var(--mono)"></span></div>
+      <div class="toy-grid">
+        <div><div id="abowl" class="chart"></div>
+          <details class="table-view"><summary>Show data table</summary><div id="atable"></div></details></div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label">Your win chance</div><div class="value" id="kpi-win">–</div><div class="note" id="kpi-win-n"></div></div>
+          <div class="small muted">Each cell is one spoonful (top of the bowl = top row). Blue = you; the two biggest eaters get their own colour; everybody else is grey. Serving order and sizes follow the knobs.</div>
+        </div>
+      </div>
+      <details class="more-knobs"><summary>More knobs</summary><div class="controls">
+      <div class="control"><label for="guests">Guests</label><input type="range" id="guests" min="2" max="16" value="8"><span class="val" id="guests-val"></span></div>
+      <div class="control"><label for="bowl">Bowl size (spoonfuls)</label><input type="range" id="bowl" min="12" max="80" value="32"><span class="val" id="bowl-val"></span></div>
       <div class="control"><label for="rounds">Rounds of seconds allowed</label><input type="range" id="rounds" min="0" max="2" value="1"><span class="val" id="rounds-val"></span></div>
       <div class="control"><label for="sink">Almond sinks (0 = uniform)</label><input type="range" id="sink" min="0" max="3" step="0.5" value="0"><span class="val" id="sink-val"></span></div>
       <div class="control"><label for="lazy">Others scoop lazily from top</label><input type="range" id="lazy" min="0" max="100" step="10" value="50"><span class="val" id="lazy-val"></span></div>
       <div class="control"><label for="others">Others' typical serving</label><input type="range" id="others" min="1" max="6" value="3"><span class="val" id="others-val"></span></div>
-    </div>
-
-    <div class="grid cols-4">
-      <div class="kpi"><div class="label">Your win chance</div><div class="value" id="kpi-win">–</div><div class="note" id="kpi-win-n"></div></div>
+      </div></details>
+    </section>
+    <div class="section-label">What the data says</div>
+    <div class="grid cols-3">
       <div class="kpi"><div class="label">Fair share (1/n)</div><div class="value" id="kpi-fair">–</div><div class="note">if everyone were equal</div></div>
       <div class="kpi"><div class="label">Edge vs fair</div><div class="value" id="kpi-edge">–</div><div class="note" id="kpi-edge-n"></div></div>
       <div class="kpi"><div class="label">Servings until found</div><div class="value" id="kpi-serv">–</div><div class="note" id="kpi-serv-n"></div></div>
     </div>
 
-    <div class="grid cols-2" style="margin-top:16px">
+    <div class="grid cols-2" style="margin-top:18px">
       <div class="card">
         <h2 id="t1">Queue position</h2>
         <div class="sub">Your win probability if you sat in each seat, with your current strategy and serving size. Dashed line = fair share. Simulated.</div>
@@ -78,7 +104,12 @@
       </div>
     </div>
 
-    <div class="card" style="margin-top:16px">
+    <div class="insight card" style="margin-top:16px"><strong>Size beats cleverness.</strong> With a uniformly mixed bowl, the almond does not care how you scoop: your chance is simply the share of the bowl that ends up on your plate. A big first serving or a second helping are the only "strategies" that count.</div>
+    <div class="insight card" style="margin-top:12px"><strong>Dig deep is a bet on physics.</strong> It is worthless when the almond is uniform and the best play when it sinks while others scoop lazily from the top. Raise <em>Almond sinks</em> to see it flip.</div>
+    <div class="insight card" style="margin-top:12px"><strong>The queue only bites when the bowl is tight.</strong> Seats at the back lose out when the bowl runs dry before seconds are done. Shrink the bowl to see the late seats starve, and see how often the almond survives in the bowl.</div>
+
+    <div class="section-label">Going deeper</div>
+    <div class="card" style="margin-top:0">
       <h2 id="t5">The hider game: how long can the finder keep a poker face?</h2>
       <div class="sub">Tradition says the finder hides the almond until everyone has finished. Model: each of the other guests independently notices a tell with a small chance per minute; one noticing ends the bluff. Survival = (1 - d)^((n-1) x minutes). Both numbers are assumptions, not measurements.</div>
       <div class="mini">
@@ -90,13 +121,6 @@
       <details class="table-view"><summary>Show data table</summary><div id="table5"></div></details>
     </div>
 
-    <div class="card" style="margin-top:16px" id="anim">
-      <h2 id="at1">Watch the bowl being emptied, spoon by spoon</h2>
-      <div class="sub">Each cell is one spoonful in the bowl (top of the bowl = top row). The almond is hidden until a serving contains it. Serving order, sizes, your strategy and the sink and lazy settings come from the controls above; blue = your servings, the two next-biggest eaters get their own colour, everybody else is grey. Simulated.</div>
-      <div class="replay-bar"><button id="aplay">Play</button><button id="astep">Step</button><button id="areset">Reset</button><button id="anew">New bowl</button><label class="muted" for="aspeed">Speed</label><input type="range" id="aspeed" min="1" max="10" value="5" style="width:140px"><span class="val" id="astatus" style="font-family:var(--mono)"></span></div>
-      <div id="abowl" class="chart"></div>
-      <details class="table-view"><summary>Show data table</summary><div id="atable"></div></details>
-    </div>
     <div class="card" style="margin-top:16px">
       <h2 id="at2">Running tally over many replays</h2>
       <div class="sub">Who ended up with the almond, counted over every replay of this bowl setting (each finished animation adds one; the buttons run replays instantly). Blue = your seat, grey = other seats, dashed line = fair share. Tally restarts with 200 instant replays when you change a control.</div>
@@ -105,13 +129,11 @@
       <details class="table-view"><summary>Show data table</summary><div id="atable2"></div></details>
     </div>
 
-    <div class="insight card" style="margin-top:16px"><strong>Size beats cleverness.</strong> With a uniformly mixed bowl, the almond does not care how you scoop: your chance is simply the share of the bowl that ends up on your plate. A big first serving or a second helping are the only "strategies" that count.</div>
-    <div class="insight card" style="margin-top:12px"><strong>Dig deep is a bet on physics.</strong> It is worthless when the almond is uniform and the best play when it sinks while others scoop lazily from the top. Raise <em>Almond sinks</em> to see it flip.</div>
-    <div class="insight card" style="margin-top:12px"><strong>The queue only bites when the bowl is tight.</strong> Seats at the back lose out when the bowl runs dry before seconds are done. Shrink the bowl to see the late seats starve, and see how often the almond survives in the bowl.</div>
 
+    <div class="section-label">Real data: what a bowl costs</div>
     <!-- ===================== REAL DATA SECTION ===================== -->
-    <section id="cost" style="margin-top:32px">
-      <h2 style="font-size:1.5rem;margin:0 0 6px">What a bowl of risalamande costs, 2000 to today <span class="badge real">Real data (Statistics Denmark)</span></h2>
+    <section id="cost" style="margin-top:0">
+      <h2 style="margin:0 0 6px">What a bowl of risalamande costs, 2000 to today <span class="badge real">Real data (Statistics Denmark)</span></h2>
       <p class="muted" style="margin:0 0 12px">The simulation above is <span class="badge sim">Simulated</span>. This section is not: a seven-item risalamande recipe is priced with the real consumer price index by commodity group (table <code>PRIS01</code>). The recipe quantities and the 2025 base prices are my assumptions (editable below); the real index only decides how each ingredient moved. Years are December values; the last point is the latest month (Nov 2026).</p>
       <div class="controls">
         <div class="control"><label for="from">Compare from December of</label><select id="from"></select></div>
@@ -154,7 +176,8 @@
       </div>
     </section>
 
-    <section class="card method" style="margin-top:16px">
+    <div class="section-label">How it works</div>
+    <section class="card method" style="margin-top:0">
       <h2>Method & data</h2>
       <p><strong>Simulated, no real-world data.</strong> The bowl is V cells (spoonfuls) ordered by depth. The almond's depth is U^(1/(1+a)): a = 0 is uniform, a &gt; 0 sinks. Guests serve in turn; round 0 everyone, then up to R rounds where each other guest returns with probability 50% (you always return under "go for seconds"). Others take their typical serving plus or minus one spoon; each scoops from the top with the "lazy" probability, otherwise a random stir-and-scoop. "Dig deep" takes the deepest remaining cells. If the bowl runs out, later servings shrink or vanish; if nobody finds the almond it stays in the bowl (the cook's problem).</p>
       <p><strong>Engine.</strong> The browser tracks only the almond's rank among remaining cells (O(1) per serving, 5,000 to 20,000 games per chart, seeded with <code>DS.rng(42)</code>). <code>analysis/build.py</code> is an independent explicit-cell Python simulation plus exact probabilities for deterministic schedules.</p>
@@ -219,14 +242,14 @@
         if (w === P.pos) { wins++; byServingYou[c] = (byServingYou[c] || 0) + 1; }
       }
       const pw = wins / N, fair = 1 / n, se = Math.sqrt(pw * (1 - pw) / N);
-      $("kpi-win").textContent = DS.fmt.pct(pw);
+      DS.countUp($("kpi-win"), pw, (v) => DS.fmt.pct(v));
       $("kpi-win-n").textContent = "± " + DS.fmt.pct(1.96 * se, 1) + " (95% MC), seat " + (P.pos + 1) + " of " + n;
-      $("kpi-fair").textContent = DS.fmt.pct(fair);
+      DS.countUp($("kpi-fair"), fair, (v) => DS.fmt.pct(v));
       const edge = pw - fair;
-      $("kpi-edge").textContent = (edge >= 0 ? "+" : "") + (edge * 100).toFixed(1) + " pp";
+      DS.countUp($("kpi-edge"), edge * 100, (v) => (v >= 0 ? "+" : "") + v.toFixed(1) + " pp");
       $("kpi-edge").style.color = Math.abs(edge) < 1.96 * se ? "" : (edge > 0 ? DS.colors().good : DS.colors().critical);
       $("kpi-edge-n").textContent = (pw / fair).toFixed(2) + "x your fair share" + (Math.abs(edge) < 1.96 * se ? " (within noise)" : (edge > 0 ? " (ahead)" : " (behind)"));
-      $("kpi-serv").textContent = found ? (sumC / found).toFixed(1) : "–";
+      if (found) DS.countUp($("kpi-serv"), sumC / found, (v) => v.toFixed(1)); else $("kpi-serv").textContent = "–";
       $("kpi-serv-n").textContent = "almond stays in the bowl in " + DS.fmt.pct(lost / N, 1) + " of games";
 
       const seats = [...Array(n).keys()];
@@ -309,12 +332,12 @@
         const tot = (j) => keys.reduce((a, k) => a + price(k, j), 0);
         const T = M.map((m, j) => tot(j)), lab = d.labels;
         const infl = T[last] / T[i0] - 1, cpi = d.cpi[last] / d.cpi[i0] - 1;
-        $("k-now").textContent = fmtK(T[last]); $("k-now-n").textContent = "about " + (T[last] / per).toFixed(1) + " kr. per serving (" + per + " servings)";
+        DS.countUp($("k-now"), T[last], fmtK); $("k-now-n").textContent = "about " + (T[last] / per).toFixed(1) + " kr. per serving (" + per + " servings)";
         $("k-infl-l").textContent = "Risalamande inflation since " + from; $("k-cpi-l").textContent = "Overall CPI since " + from;
-        $("k-infl").textContent = (infl >= 0 ? "+" : "") + (infl * 100).toFixed(1) + " %"; $("k-infl-n").textContent = fmtK(T[i0]) + " in Dec " + from + " to " + fmtK(T[last]);
-        $("k-cpi").textContent = (cpi >= 0 ? "+" : "") + (cpi * 100).toFixed(1) + " %"; $("k-cpi-n").textContent = "index " + d.cpi[i0].toFixed(1) + " to " + d.cpi[last].toFixed(1) + " (2025 = 100)";
+        DS.countUp($("k-infl"), infl * 100, (v) => (v >= 0 ? "+" : "") + v.toFixed(1) + " %"); $("k-infl-n").textContent = fmtK(T[i0]) + " in Dec " + from + " to " + fmtK(T[last]);
+        DS.countUp($("k-cpi"), cpi * 100, (v) => (v >= 0 ? "+" : "") + v.toFixed(1) + " %"); $("k-cpi-n").textContent = "index " + d.cpi[i0].toFixed(1) + " to " + d.cpi[last].toFixed(1) + " (2025 = 100)";
         const gap = (infl - cpi) * 100;
-        $("k-gap").textContent = (gap >= 0 ? "+" : "") + gap.toFixed(1) + " pp"; $("k-gap-n").textContent = gap >= 0 ? "the bowl got dearer faster than prices overall" : "the bowl got dearer more slowly than prices overall";
+        DS.countUp($("k-gap"), gap, (v) => (v >= 0 ? "+" : "") + v.toFixed(1) + " pp"); $("k-gap-n").textContent = gap >= 0 ? "the bowl got dearer faster than prices overall" : "the bowl got dearer more slowly than prices overall";
         $("c1t").textContent = "A bowl cost " + fmtK(T[last]) + " in Nov 2026, up from " + fmtK(T[0]) + " in 2000 (at these assumed recipe prices)";
         $("c2t").textContent = infl > cpi ? "Risalamande outran inflation since " + from : "Risalamande lagged inflation since " + from;
         const ch = keys.map((k) => price(k, last) / price(k, i0) - 1);
@@ -384,6 +407,20 @@
         }
         return { serv, almond, found };
       }
+      // delight: a burst of almonds when one turns up (more of them if it is yours)
+      function burst(mine) {
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const host = $("abowl").getBoundingClientRect(), n = mine ? 36 : 12;
+        const x0 = host.left + host.width / 2, y0 = host.top + host.height / 2;
+        for (let i = 0; i < n; i++) {
+          const el = document.createElement("div"); el.className = "nut"; document.body.appendChild(el);
+          const ang = Math.random() * Math.PI * 2, dist = 90 + Math.random() * (mine ? 260 : 130), rot = (Math.random() - .5) * 900;
+          const dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist - 60;
+          el.style.left = x0 + "px"; el.style.top = y0 + "px";
+          const an = el.animate([{ transform: "translate(0,0) rotate(0) scale(.4)", opacity: 1 }, { transform: `translate(${dx}px,${dy}px) rotate(${rot / 2}deg) scale(1)`, opacity: 1, offset: .55 }, { transform: `translate(${dx * 1.1}px,${dy + 220}px) rotate(${rot}deg) scale(.9)`, opacity: 0 }], { duration: 900 + Math.random() * 500, easing: "cubic-bezier(.2,.7,.3,1)" });
+          an.onfinish = () => el.remove();
+        }
+      }
       function newBowl(advance) {
         stop(); if (advance) AN.seed++;
         AN.P = params(); const b = build(AN.P, 7000 + AN.seed * 31);
@@ -398,6 +435,7 @@
         if (AN.f < AN.serv.length) AN.f++;
         if (AN.f >= AN.serv.length) { finish(); stop(); }
         draw();
+        if (AN.f - 1 === AN.foundAt) burst(AN.serv[AN.foundAt].g === AN.P.pos);
       }
       function addTally(g) { if (!AN.tally) AN.tally = { win: new Array(AN.P.guests).fill(0), none: 0 }; if (g < 0) AN.tally.none++; else AN.tally.win[g]++; AN.runs++; drawTally(); }
       function cat(g) { return g === AN.P.pos ? 1 : AN.order[0] === g ? 2 : AN.order[1] === g ? 3 : 4; }
@@ -425,7 +463,7 @@
           if (found) tr.push({ x: [ac % cols], y: [Math.floor(ac / cols)], mode: "markers+text", type: "scatter", name: "Almond", text: ["almond"], textposition: "middle right", marker: { symbol: "star", size: 22, color: c.warning, line: { color: c.text, width: 1.5 } }, textfont: { color: c.text }, hovertemplate: "The almond (spoonful " + (ac + 1) + ")<extra></extra>" });
           Plotly.react("abowl", tr, DS.layout({ margin: { l: 40, r: 20, t: 50, b: 40 }, xaxis: { showgrid: false, zeroline: false, showticklabels: false, range: [-0.5, cols - 0.5] }, yaxis: { showgrid: false, zeroline: false, autorange: "reversed", title: "top of bowl", range: [rows - 0.5, -0.5], tickvals: [] }, legend: { orientation: "h", y: 1.18, x: 0 } }), DS.config);
         });
-        $("abowl").style.height = Math.max(230, rows * 52 + 150) + "px";
+        $("abowl").style.height = Math.max(440, rows * 52 + 150) + "px";
         const rowsT = Object.keys(spoonsBy).map(Number).sort((a, b) => a - b).map((g) => [who(g), spoonsBy[g], g === (AN.foundAt >= 0 ? AN.serv[AN.foundAt].g : -9) && found ? "found the almond" : ""]);
         DS.table($("atable"), ["Guest", "Spoonfuls taken so far", "Result"], rowsT);
       }

@@ -1,1 +1,19 @@
-{"slug": "fire-monte-carlo", "title": "Will your money last? A retirement Monte Carlo", "category": "Finance", "tagline": "Historical bootstrap vs normal returns and the 4% rule on 150 years of US data, plus a Danish-investor mode: DKK returns (StatBank USD/DKK and CPI) and aktieindkomst vs lagerbeskatning.", "tags": ["Monte Carlo", "retirement", "FIRE", "bootstrap", "safe withdrawal rate", "DKK", "Danish tax", "Statistics Denmark"], "data": "mixed", "order": 4}
+{
+  "slug": "fire-monte-carlo",
+  "title": "Will your money last? A retirement Monte Carlo",
+  "category": "Finance",
+  "tagline": "Historical bootstrap vs normal returns and the 4% rule on 150 years of US data, plus a Danish-investor mode: DKK returns (StatBank USD/DKK and CPI) and aktieindkomst vs lagerbeskatning.",
+  "tags": [
+    "Monte Carlo",
+    "retirement",
+    "FIRE",
+    "bootstrap",
+    "safe withdrawal rate",
+    "DKK",
+    "Danish tax",
+    "Statistics Denmark"
+  ],
+  "data": "mixed",
+  "order": 4,
+  "oneliner": "Will your money outlive you? 8,000 simulated retirements, now with Danish taxes."
+}

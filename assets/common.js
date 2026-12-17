@@ -35,6 +35,7 @@
       legend: { orientation: "h", y: 1.12, x: 0, font: { color: c.text2 } },
       hovermode: "closest",
       bargap: 0.2,
+      transition: { duration: 280, easing: "cubic-in-out" },
     };
     return deepMerge(base, extra);
   }
@@ -94,10 +95,101 @@
     return el;
   }
 
-  window.DS = { css, colors, series, layout, config, onRender, rerender, toggleTheme, isDark, fmt, rng, randn, loadJSON, table, bind, deepMerge };
+  // Animate a number from its current value to `to` (use for KPI tiles). format(x) -> string.
+  const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function countUp(el, to, format = (x) => fmt.num(x), ms = 600) {
+    if (typeof el === "string") el = document.getElementById(el);
+    if (!el) return;
+    const from = Number(el.dataset.v ?? 0);
+    el.dataset.v = to;
+    if (reduced() || !isFinite(from) || !isFinite(to)) { el.textContent = format(to); return; }
+    const t0 = performance.now();
+    el.dataset.counting = "1";
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = format(from + (to - from) * e);
+      if (k < 1) requestAnimationFrame(step);
+      else { delete el.dataset.counting; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
+    };
+    requestAnimationFrame(step);
+  }
+
+  const CAT_KEY = { "Finance": "finance", "Danish Christmas": "christmas", "Free choice": "free" };
+  const cat = () => css("--cat");
+
+  // Gentle snowfall for Christmas pages (toggle persists; off for reduced motion)
+  function snow(on) {
+    let c = document.getElementById("snow");
+    if (!on) { if (c) c.remove(); return; }
+    if (c || reduced()) return;
+    c = document.createElement("canvas"); c.id = "snow"; document.body.appendChild(c);
+    const ctx = c.getContext("2d"); let W, H; const flakes = [];
+    const size = () => { W = c.width = innerWidth * devicePixelRatio; H = c.height = innerHeight * devicePixelRatio; c.style.width = innerWidth + "px"; c.style.height = innerHeight + "px"; };
+    size(); addEventListener("resize", size);
+    for (let i = 0; i < 55; i++) flakes.push({ x: Math.random() * W, y: Math.random() * H, r: (Math.random() * 1.8 + .6) * devicePixelRatio, s: Math.random() * .5 + .25, d: Math.random() * 6 });
+    const tick = () => {
+      if (!document.getElementById("snow")) return;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = isDark() ? "rgba(255,255,255,.5)" : "rgba(150,160,180,.45)";
+      for (const f of flakes) {
+        f.y += f.s * devicePixelRatio; f.x += Math.sin((f.y / 40) + f.d) * .35 * devicePixelRatio;
+        if (f.y > H) { f.y = -5; f.x = Math.random() * W; }
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+      }
+      requestAnimationFrame(tick);
+    };
+    tick();
+  }
+
+  window.DS = { css, colors, series, layout, config, onRender, rerender, toggleTheme, isDark, fmt, rng, randn, loadJSON, table, bind, deepMerge, countUp, cat, snow };
 
   document.addEventListener("DOMContentLoaded", () => {
     const btn = document.getElementById("theme-toggle");
     if (btn) btn.addEventListener("click", toggleTheme);
+
+    // Pop KPI values when they change
+    const mo = new MutationObserver((muts) => {
+      for (const m of muts) {
+        const el = m.target.nodeType === 3 ? m.target.parentElement : m.target;
+        if (el && el.classList && el.classList.contains("value") && !el.dataset.counting) { el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
+      }
+    });
+    document.querySelectorAll(".kpi .value").forEach((el) => mo.observe(el, { childList: true, characterData: true, subtree: true }));
+
+    // Scroll reveal for cards below the fold
+    if (!reduced() && "IntersectionObserver" in window) {
+      const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+      document.querySelectorAll(".page > .card, .page > .grid, .page > section.card, .page > .pager").forEach((el) => {
+        if (el.getBoundingClientRect().top > innerHeight) { el.classList.add("reveal"); io.observe(el); }
+      });
+    }
+
+    // Project pages: category color, prev/next pager, Christmas snow
+    const m = location.pathname.match(/\/projects\/([^/]+)\/?/);
+    if (!m) return;
+    const slug = m[1];
+    fetch("../../projects.json").then((r) => r.json()).then((list) => {
+      const i = list.findIndex((p) => p.slug === slug);
+      if (i < 0) return;
+      const p = list[i];
+      document.body.dataset.cat = CAT_KEY[p.category] || "";
+      const prev = list[(i - 1 + list.length) % list.length], next = list[(i + 1) % list.length];
+      const main = document.querySelector("main.page"), foot = main && main.querySelector("footer.foot");
+      if (main && !main.querySelector(".pager")) {
+        const nav = document.createElement("nav"); nav.className = "pager"; nav.setAttribute("aria-label", "More projects");
+        nav.innerHTML = `<a class="prev" href="../${prev.slug}/"><div class="dir">← previous</div><div class="t">${prev.title}</div></a><a class="next" href="../${next.slug}/"><div class="dir">next →</div><div class="t">${next.title}</div></a>`;
+        foot ? main.insertBefore(nav, foot) : main.appendChild(nav);
+      }
+      if (document.body.dataset.cat === "christmas") {
+        const bar = document.querySelector(".topbar"), tb = document.getElementById("theme-toggle");
+        const sb = document.createElement("button"); sb.title = "Toggle snow"; sb.setAttribute("aria-label", "Toggle snow"); sb.textContent = "❄";
+        const want = () => localStorage.getItem("snow") !== "off";
+        sb.onclick = () => { localStorage.setItem("snow", want() ? "off" : "on"); snow(want()); sb.style.opacity = want() ? 1 : .45; };
+        sb.style.opacity = want() ? 1 : .45;
+        if (bar) bar.insertBefore(sb, tb);
+        snow(want());
+      }
+      rerender();
+    }).catch(() => {});
   });
 })();

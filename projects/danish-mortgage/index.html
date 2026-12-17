@@ -13,6 +13,17 @@
     .control { min-width: 150px; }
     .section-title { margin: 28px 0 4px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 1.35rem; }
     .section-sub { color: var(--text-secondary); font-size: .9rem; margin: 0 0 14px; max-width: 980px; }
+    .insight { background: color-mix(in srgb, var(--cat) 12%, var(--surface-1)); }
+    .kpi .value { overflow-wrap: anywhere; }
+    @media (max-width: 520px) { .kpi .value { font-size: 1.7rem; } .toy-side .kpi .value { font-size: 2.8rem; } .toy-grid > * { min-width: 0; } .toy .chart, .toy .js-plotly-plot { max-width: 100%; } }
+    .toy-grid { display:grid; grid-template-columns: minmax(0,1fr) 250px; gap: 22px; align-items:start; }
+    .toy-side { display:flex; flex-direction:column; gap:14px; }
+    .toy-side .kpi .value { font-size: 3.4rem; }
+    .scrub { justify-content:center; font-weight:600; padding:10px 16px; }
+    #scrub-note { font-family: var(--display); font-style: italic; color: var(--text-secondary); min-height: 3.4em; }
+    #scrub-note b { color: var(--cat); font-style: normal; }
+    .controls.tight { padding-bottom: 12px; }
+    @media (max-width: 860px) { .toy-grid { grid-template-columns: minmax(0,1fr); } .toy { padding: 22px 14px; } .toy .chart { height: 340px; } }
     .parity { font-family: var(--mono); font-size: .8rem; color: var(--text-secondary); }
   </style>
 </head>
@@ -27,38 +38,57 @@
   <main class="page">
     <section class="hero">
       <div class="kicker">Finance · <span class="badge real">Real data (Statistics Denmark)</span> <span class="badge sim">Simulator: assumptions</span></div>
-      <h1>Fixed or adjustable?</h1>
-      <p class="lede" id="lede">Real history first, simulator second. Replaying every start month since 2003 with Statistics Denmark's actual mortgage rates, an F-kort-like loan was cheaper than a 30-year fixed loan in 89 % of 5-year windows and in every 10-year window, saving a median DKK 116,000 per million borrowed over five years. The exceptions are the loans taken out in 2021, just before the 2022 rate shock (the F-kort-like rate went from 0.6 % in December 2021 to 5.1 % in October 2023). Below the backtest, the simulator lets you test your own rate assumptions, now with Vasicek parameters calibrated to the real short-rate history.</p>
+      <h1>Fixed or <em>F-kort</em>? I replayed every loan since 2003.</h1>
+      <p class="lede" id="lede">Using Statistics Denmark's real mortgage rates, an F-kort-like loan beat the 30-year fixed in <strong>89 % of 5-year windows</strong>, and in every 10-year one. Then 2022 happened, and the loans from 2021 got a very expensive lesson.</p>
     </section>
 
 
-    <section id="real">
-    <h2 class="section-title">What borrowers actually paid, 2003 to today <span class="badge real">Real data (Statistics Denmark)</span></h2>
-    <p class="section-sub">Backtest on StatBank tables DNRNURI, DNRENTM and MPK3. For every start month: a 30-year annuity loan, either fixed at the then-current long rate for life, or F-kort-like (reset every 12 months to the then-current short rate). Cost = interest plus administration paid until the chosen horizon. Rates before October 2013 are spliced proxies (see Method).</p>
-    <div class="controls">
+    <section class="toy" id="real">
+      <div class="controls tight">
       <div class="control"><label for="bt-H">Horizon (years after taking the loan)</label><input type="range" id="bt-H" min="1" max="20" step="1" value="5"><span class="val" id="bt-H-val"></span></div>
       <div class="control"><label for="bt-P">Loan (DKK)</label><input type="range" id="bt-P" min="500000" max="6000000" step="50000" value="2000000"><span class="val" id="bt-P-val"></span></div>
+      </div>
+      <div class="toy-grid">
+        <div>
+        <h2 id="bh-heat" style="font-size:1.3rem">Heatmap</h2>
+        <div class="sub" id="bs-heat"></div>
+        <div id="bc-heat" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="bt-heat"></div></details>
+        </div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label">Start months where F-kort was cheaper</div><div class="value" id="bk1">–</div><div class="note" id="bk1n"></div></div>
+          <button class="primary scrub" id="scrub" type="button"><span id="scrub-ico">▶</span> Scrub the horizon</button>
+          <div id="scrub-note" aria-live="polite">Hit play: the horizon grows from 1 to 20 years and the heatmap's verdict flips.</div>
+        </div>
+      </div>
+      <details class="more-knobs"><summary>More knobs</summary>
+        <div class="controls">
       <div class="control"><label for="bt-S">Start month for the payment path</label><input type="range" id="bt-S" min="0" max="273" step="1" value="227"><span class="val" id="bt-S-val"></span></div>
-    </div>
-    <div class="grid cols-4">
-      <div class="kpi"><div class="label">Start months where F-kort was cheaper</div><div class="value" id="bk1">–</div><div class="note" id="bk1n"></div></div>
+        </div>
+      </details>
+    </section>
+
+    <div class="section-label">What the data says <span class="badge real">Real data (Statistics Denmark)</span></div>
+    <p class="section-sub">Backtest on StatBank tables DNRNURI, DNRENTM and MPK3. For every start month: a 30-year annuity loan, either fixed at the then-current long rate for life, or F-kort-like (reset every 12 months to the then-current short rate). Cost = interest plus administration paid until the chosen horizon. Rates before October 2013 are spliced proxies (see Method).</p>
+    <div class="grid cols-3">
       <div class="kpi"><div class="label">Median F-kort saving</div><div class="value" id="bk2">–</div><div class="note" id="bk2n"></div></div>
       <div class="kpi"><div class="label">Worst start for F-kort</div><div class="value" id="bk3">–</div><div class="note" id="bk3n"></div></div>
       <div class="kpi"><div class="label">Started December 2021</div><div class="value" id="bk4">–</div><div class="note" id="bk4n"></div></div>
     </div>
-    <div class="grid cols-2" style="margin-top:16px">
-      <div class="card span-2">
-        <h2 id="bh-heat">Heatmap</h2>
-        <div class="sub" id="bs-heat"></div>
-        <div id="bc-heat" class="chart tall"></div>
-        <details class="table-view"><summary>Show data table</summary><div id="bt-heat"></div></details>
-      </div>
+    <div class="grid cols-2" style="margin-top:18px">
       <div class="card span-2">
         <h2 id="bh-line">By start month</h2>
         <div class="sub" id="bs-line"></div>
         <div id="bc-line" class="chart"></div>
         <details class="table-view"><summary>Show data table</summary><div id="bt-line"></div></details>
       </div>
+    </div>
+    <div class="insight" id="bi1"></div>
+    <div class="insight"><strong>The savings were real, and so was the cliff.</strong> The 2022 shock is visible as the pale-red cells on the heatmap's short-horizon rows (switch the horizon slider to 3-5 years and read the line chart for the size): a borrower who took an F-kort loan in 2021 paid the 0.6 % rate for one year and then 3-5 % while fixed-rate borrowers kept paying around 2.5 %. Everyone who started earlier had banked years of savings first, which is why long horizons still favour F-kort.</div>
+    <div class="insight"><strong>Not in this backtest: kursgevinst.</strong> Fixed-rate borrowers who could buy back their 2-3 % bonds at 80-90 % of face in 2022-23 locked in a capital gain that this cost-of-interest comparison does not count. The simulator below includes the mechanic.</div>
+
+    <div class="section-label">Going deeper</div>
+    <div class="grid cols-2">
       <div class="card">
         <h2>The rate shock of 2022 in one chart</h2>
         <div class="sub">All-in household rate on new loans (% p.a., incl. administration rate). Grey band: proxy before Oct 2013. Orange band: 2022.</div>
@@ -80,11 +110,7 @@
         <div id="bc-cal" class="chart short"></div>
       </div>
     </div>
-    <div class="insight" id="bi1"></div>
-    <div class="insight"><strong>The savings were real, and so was the cliff.</strong> The 2022 shock is visible as the pale-red cells on the heatmap's short-horizon rows (switch the horizon slider to 3-5 years and read the line chart for the size): a borrower who took an F-kort loan in 2021 paid the 0.6 % rate for one year and then 3-5 % while fixed-rate borrowers kept paying around 2.5 %. Everyone who started earlier had banked years of savings first, which is why long horizons still favour F-kort.</div>
-    <div class="insight"><strong>Not in this backtest: kursgevinst.</strong> Fixed-rate borrowers who could buy back their 2-3 % bonds at 80-90 % of face in 2022-23 locked in a capital gain that this cost-of-interest comparison does not count. The simulator below includes the mechanic.</div>
-    </section>
-    <h2 class="section-title" style="margin-top:36px">Simulator: your own rate assumptions <span class="badge sim">Simulated / assumptions</span></h2>
+    <h2 class="section-title" style="margin-top:24px">Simulator: your own rate assumptions <span class="badge sim">Simulated / assumptions</span></h2>
     <div class="controls">
       <div class="group">Loan and rates (assumptions, not quotes)</div>
       <div class="control"><label for="P">Loan (DKK)</label><input type="range" id="P" min="500000" max="6000000" step="50000" value="2000000"><span class="val" id="P-val"></span></div>
@@ -141,7 +167,8 @@
     <div class="insight"><strong>Kursgevinst is an option, not a promise.</strong> If market rates rise, the fixed loan's bonds fall below par and you can convert (buy back) at a discount, locking in a gain. If rates fall, the call option caps the price at par: no loss for you, but you can refinance at the lower rate only by paying for it with fees (not modelled).</div>
     <div class="insight"><strong>Afdragsfri defers pain.</strong> Interest-only lowers ydelse for 10 years but leaves the debt untouched, so you pay more interest in total and a higher ydelse later.</div>
 
-    <section class="card method" style="margin-top:16px">
+    <div class="section-label">How it works</div>
+    <section class="card method">
       <h2>Method &amp; data</h2>
       <p><strong>Real-data section.</strong> Source: Statistics Denmark StatBank (api.statbank.dk), tables <a href="https://www.statbank.dk/DNRNURI">DNRNURI</a> (new domestic mortgage loans from mortgage banks, households, DKK; <em>annualised agreed rate incl. administration rate</em>, by original interest-rate fixation, monthly), <a href="https://www.statbank.dk/DNRENTM">DNRENTM</a> (CIBOR 3m/12m to Dec 2013, 30-year annuity mortgage-bond yield to Nov 2012) and <a href="https://www.statbank.dk/MPK3">MPK3</a> (unit mortgage-bond yield, Nationalbank certificate-of-deposit rate). <strong>Simplifications:</strong> (1) DNRNURI only splits rates by fixation period from Oct 2013. Before that, the F-kort-like rate is CIBOR 12m + the administration rate + a constant (-0.32 pp, the average gap to the observed series in Oct-Dec 2013) and the fixed rate is the 30-year annuity bond yield + the administration rate (bridged with the unit-bond yield for Dec 2012-Sep 2013); these months are shaded as proxies. (2) The fixed loan is the rate on new loans with more than 10 years' fixation, a mix dominated by 30-year loans. The F-kort-like loan is the rate on new loans fixed up to one year, a mix of F1 and variable loans. (3) The rate used is the monthly average on all new loans, not a quote for one borrower; the loan is repriced every 12 months to the then-current average rate on new loans. (4) Cost = interest + administration over the horizon; no fees, rentefradrag, kursgevinst or refinancing; the debt left at the horizon differs by a few percent and is shown in the hover. (5) Nominal DKK. Latest data: October 2026. <strong>Calibration</strong> uses CIBOR 3m (1988-2013) spliced to the Nationalbank certificate-of-deposit rate (2014-), monthly averages; the 2014-2021 negative-rate period violates the Vasicek assumption of a stable mean, which is why the 1988-2013 fit is shown separately. The simulator below is unchanged and still uses assumptions unless you press a calibration button.</p>
       <p class="parity" id="bt-parity"></p>
@@ -257,13 +284,13 @@
 
     function update() {
       const { p, r } = last, name = { 1: "F-kort", 3: "F3", 5: "F5" }[p.refix], scenName = { stoch: "median Vasicek path", flat: "flat rates", rising: "rising rates", falling: "falling rates" }[p.scen];
-      $("k1").textContent = DS.fmt.kr(r.F.yd[0]);
+      DS.countUp($("k1"), r.F.yd[0], DS.fmt.kr);
       $("k1n").textContent = `${name}: ${DS.fmt.kr(r.Aj.yd[0])} per month`;
-      $("k2").textContent = mkr(r.F.cost);
+      DS.countUp($("k2"), r.F.cost, mkr);
       $("k2n").textContent = `${name} (${scenName}): ${mkr(r.Aj.cost)}`;
-      $("k3").textContent = DS.fmt.pct(r.pBeat, 0);
+      DS.countUp($("k3"), r.pBeat, (x) => DS.fmt.pct(x, 0));
       $("k3n").textContent = `Vasicek, ${N.toLocaleString("en-US")} paths; median saving ${mkr(-r.medDiff)}`;
-      $("k4").textContent = DS.fmt.kr(r.debtF[10]);
+      DS.countUp($("k4"), r.debtF[10], DS.fmt.kr);
       $("k4n").textContent = `${name}: ${DS.fmt.kr(r.debtA[10])}; fixed buy-back price: ${DS.fmt.kr(r.buy[10])} (kursgevinst ${DS.fmt.kr(r.gain[10])})`;
       $("h-pay").textContent = r.Aj.yd[0] < r.F.yd[0] ? `${name} starts ${DS.fmt.kr(r.F.yd[0] - r.Aj.yd[0])} a month cheaper, then the rate path decides` : `${name} starts more expensive than the fixed loan`;
       $("s-pay").textContent = `Ydelse per month (DKK) incl. bidrag, ${scenName}.` + (p.scen === "stoch" ? " Shaded = 10–90 % of simulated adjustable payments." : "");
@@ -392,14 +419,14 @@
       const share = sav.filter((v) => v > 0).length / sav.length, median = sorted[Math.floor(sorted.length / 2)];
       const worst = S[sav.indexOf(sorted[0])], best = S[sav.indexOf(sorted[sorted.length - 1])];
       const lose = sav.filter((v) => v < 0).length;
-      $("bk1").textContent = DS.fmt.pct(share, 0);
+      DS.countUp($("bk1"), share, (x) => DS.fmt.pct(x, 0));
       $("bk1n").textContent = `${S.length} start months with ${Hy} full year${Hy > 1 ? "s" : ""} of history (${lab(S[0])} to ${lab(S[S.length - 1])})`;
-      $("bk2").textContent = kr(median);
+      DS.countUp($("bk2"), median, kr);
       $("bk2n").textContent = `Best start ${lab(best)}: ${kr(sorted[sorted.length - 1])}`;
-      $("bk3").textContent = kr(sorted[0]);
+      DS.countUp($("bk3"), sorted[0], kr);
       $("bk3n").textContent = sorted[0] < 0 ? `Started ${lab(worst)}; ${lose} start months lost in total` : `No start month lost; smallest saving started ${lab(worst)}`;
       const s21 = mons.indexOf("2021M12"), Hd = Math.min(Hm, N - s21), v21 = -runs[s21].dc[Hd] * f;
-      $("bk4").textContent = kr(v21);
+      DS.countUp($("bk4"), v21, kr);
       $("bk4n").textContent = `F-kort vs fixed after ${Hd} months (${Hd < Hm ? "all the data there is" : Hy + " years"}); ${v21 < 0 ? "F-kort lost" : "F-kort still ahead"}`;
       state.v21 = v21; state.Hd = Hd;
       $("bi1").innerHTML = share === 1 ? `<strong>Over ${Hy}-year horizons F-kort never lost.</strong> Every one of the ${S.length} start months since 2003 left the F-kort-like borrower better off than the 30-year fixed loan, by at least ${kr(sorted[0])} on a ${DS.fmt.kr(P)} loan.`
@@ -452,6 +479,23 @@
     DS.bind("bt-P", () => { compute(); payInfo(); DS.rerender(); }, (v) => DS.fmt.kr(+v));
     DS.bind("bt-S", () => { payInfo(); DS.rerender(); }, (v) => lab(+v));
     compute(); payInfo();
+    let scrubT = null;
+    const stopScrub = () => { clearInterval(scrubT); scrubT = null; $("scrub-ico").textContent = "▶"; };
+    $("scrub").addEventListener("click", () => {
+      if (scrubT) { stopScrub(); return; }
+      const H = $("bt-H"), reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let h = +H.value >= 20 ? 1 : +H.value;
+      $("scrub-ico").textContent = "❚❚";
+      const step = () => {
+        H.value = h; H.dispatchEvent(new Event("input"));
+        const sh = state.sav.filter((v) => v > 0).length / state.sav.length;
+        $("scrub-note").innerHTML = sh === 1 ? `<b>${h} year${h > 1 ? "s" : ""}:</b> F-kort never lost.` : `<b>${h} year${h > 1 ? "s" : ""}:</b> F-kort won ${DS.fmt.pct(sh, 0)} of the time. The 2021 loans are the reason.`;
+        if (h >= 20) { stopScrub(); return; }
+        h++;
+      };
+      step();
+      if (scrubT === null && h < 20) scrubT = setInterval(step, reduced ? 120 : 420);
+    });
 
     DS.onRender(() => {
       const c = DS.colors(), { Hy, P, f, S, sav } = state, ps = payInfo();

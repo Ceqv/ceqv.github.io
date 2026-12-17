@@ -7,7 +7,17 @@
   <link rel="stylesheet" href="../../assets/theme.css">
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
-  <style>.chart.stripes{height:150px}.chart.stl{height:600px}.controls .control select{width:100%}</style>
+  <style>.chart.stl{height:600px}.controls .control select{width:100%}
+.toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:22px;align-items:start}
+.toy-side{display:flex;flex-direction:column;gap:14px}
+.toy .chart.stripes{height:440px}
+.toy .kpi.hero-kpi .value{font-size:3.1rem}
+.playrow{display:flex;gap:12px;align-items:center;flex:1;min-width:260px}
+.playrow input{flex:1}
+#play{width:44px;height:44px;border-radius:50%;justify-content:center;padding:0;font-size:1rem}
+.yr-big{font-family:var(--display);font-size:2.4rem;font-variant-numeric:tabular-nums;line-height:1;color:var(--cat)}
+@media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy .chart.stripes{height:300px}.toy{padding:22px 16px}}
+</style>
 </head>
 <body>
   <header class="topbar">
@@ -20,20 +30,35 @@
   <main class="page">
     <section class="hero">
       <div class="kicker">Free choice · <span class="badge real">Real data</span></div>
-      <h1>How fast is the planet warming, and when does it cross 1.5 °C?</h1>
-      <p class="lede">Since 1970 global surface temperature has risen about 0.20 °C per decade in both NASA and NOAA records, roughly six times the pace of 1880–1970. Pick a source, a baseline and a model, and see how much the 1.5 °C crossing date depends on the modelling choice. New: Denmark has warmed about <b id="lede-ratio">1.7</b> times as fast as the globe since 1992 (DMI data), though with a wide interval.</p>
+      <h1>Can you find the year it <em>stopped being normal</em>?</h1>
+      <p class="lede">The planet is warming, about <strong>0.2 °C per decade</strong> since 1970, and Denmark is warming faster, about <b id="lede-ratio">1.7</b> times the global pace since 1992. Scrub the stripes below and watch the colour give it away.</p>
     </section>
 
-    <div class="controls">
-      <div class="control"><label for="src">Source</label><select id="src"><option value="GISTEMP">NASA GISTEMP (1880–)</option><option value="GCAG">NOAA GCAG (1850–)</option></select></div>
-      <div class="control"><label for="base">Baseline</label><select id="base">
-        <option value="pre">1850–1900 (≈ pre-industrial)</option><option value="5180">1951–1980</option><option value="6190">1961–1990</option><option value="9120">1991–2020</option><option value="native">Source's native baseline</option></select></div>
-      <div class="control"><label for="model">Forecast model</label><select id="model"><option value="linear">Linear trend (1880–)</option><option value="piecewise">Piecewise, break 1970</option><option value="arima" selected>ARIMA (drift)</option></select></div>
-      <div class="control"><label for="smooth">Smoothing window <span class="val" id="smooth-val"></span></label><input type="range" id="smooth" min="1" max="30" value="11"></div>
-      <div class="control"><label for="hor">Forecast to <span class="val" id="hor-val"></span></label><input type="range" id="hor" min="2030" max="2060" value="2040"></div>
-      <div class="control"><label for="thr">"Warmer than X" <span class="val" id="thr-val"></span></label><input type="range" id="thr" min="-0.5" max="2" step="0.1" value="1"></div>
-    </div>
+    <section class="toy">
+      <div class="controls">
+        <div class="playrow"><button id="play" class="primary" aria-label="Play">▶</button>
+          <div class="control" style="flex:1"><label for="yr">Scrub the years <span class="val" id="yr-val"></span></label><input type="range" id="yr" min="1880" max="2024" value="2024"></div></div>
+        <div class="control"><label for="base">Baseline</label><select id="base">
+          <option value="pre">1850–1900 (≈ pre-industrial)</option><option value="5180">1951–1980</option><option value="6190">1961–1990</option><option value="9120">1991–2020</option><option value="native">Source's native baseline</option></select></div>
+        <details class="more-knobs"><summary>More knobs</summary><div class="controls">
+          <div class="control"><label for="src">Source</label><select id="src"><option value="GISTEMP">NASA GISTEMP (1880–)</option><option value="GCAG">NOAA GCAG (1850–)</option></select></div>
+          <div class="control"><label for="model">Forecast model</label><select id="model"><option value="linear">Linear trend (1880–)</option><option value="piecewise">Piecewise, break 1970</option><option value="arima" selected>ARIMA (drift)</option></select></div>
+          <div class="control"><label for="smooth">Smoothing window <span class="val" id="smooth-val"></span></label><input type="range" id="smooth" min="1" max="30" value="11"></div>
+          <div class="control"><label for="hor">Forecast to <span class="val" id="hor-val"></span></label><input type="range" id="hor" min="2030" max="2060" value="2040"></div>
+          <div class="control"><label for="thr">"Warmer than X" <span class="val" id="thr-val"></span></label><input type="range" id="thr" min="-0.5" max="2" step="0.1" value="1"></div>
+        </div></details>
+      </div>
+      <div class="toy-grid">
+        <div><div id="stripes" class="chart stripes"></div>
+          <div class="small muted">Warming stripes: one stripe per year, annual anomaly relative to 1971–2000 (blue colder, red warmer). Hit play and the record unspools.</div></div>
+        <div class="toy-side">
+          <div class="yr-big" id="yr-big">2024</div>
+          <div class="kpi hero-kpi"><div class="label" id="hk-label">Year anomaly</div><div class="value" id="hk">–</div><div class="note" id="hkn"></div></div>
+        </div>
+      </div>
+    </section>
 
+    <div class="section-label">What the data says</div>
     <div class="grid cols-4">
       <div class="kpi"><div class="label">Latest full year</div><div class="value" id="k1">–</div><div class="note" id="k1n"></div></div>
       <div class="kpi"><div class="label">Warming rate since 1970</div><div class="value" id="k2">–</div><div class="note" id="k2n"></div></div>
@@ -41,12 +66,7 @@
       <div class="kpi"><div class="label">1.5 °C crossing (model mean)</div><div class="value" id="k4">–</div><div class="note" id="k4n"></div></div>
     </div>
 
-    <div class="grid cols-2" style="margin-top:16px">
-      <div class="card span-2">
-        <h2>Every recent year is redder than almost any before 1980</h2>
-        <div class="sub">Warming stripes: one stripe per year, annual anomaly relative to 1971–2000 (blue colder, red warmer). Hover for the value in your chosen baseline.</div>
-        <div id="stripes" class="chart stripes"></div>
-      </div>
+    <div class="grid cols-2" style="margin-top:18px">
       <div class="card span-2">
         <h2 id="t2">Trend and forecast</h2>
         <div class="sub" id="s2">Annual global mean anomaly, °C. Bands: 80 % and 95 % prediction intervals of the chosen model.</div>
@@ -70,7 +90,8 @@
       </div>
     </div>
 
-    <div class="grid cols-4" style="margin-top:16px">
+    <div class="section-label">Going deeper: Denmark vs the globe</div>
+    <div class="grid cols-4">
       <div class="kpi"><div class="label">Denmark warming, 1992–<span class="dkl"></span></div><div class="value" id="d1">–</div><div class="note" id="d1n"></div></div>
       <div class="kpi"><div class="label">Global warming, same years</div><div class="value" id="d2">–</div><div class="note" id="d2n"></div></div>
       <div class="kpi"><div class="label">Ratio Denmark / global</div><div class="value" id="d3">–</div><div class="note" id="d3n"></div></div>
@@ -90,14 +111,15 @@
       </div>
     </div>
 
-    <section class="card" style="margin-top:16px">
+    <section class="card" style="margin-top:22px">
       <div class="insight"><b>Denmark vs the globe.</b> <span id="ins-dk"></span></div>
       <div class="insight"><b>Break in trend.</b> A single straight line gives ~0.07–0.08 °C/decade over the full record; a hinge at 1970 gives ~0.03 before and ~0.19 after, and a grid search for the best break lands in the mid-1970s.</div>
       <div class="insight"><b>Models disagree about the future, not the present.</b> Linear extrapolation crosses 1.5 °C decades later than the piecewise or ARIMA models; the choice of model matters more than the choice of dataset.</div>
       <div class="insight"><b>Baseline matters.</b> The same year can read +0.8 or +1.5 °C depending on the reference period. Only the 1850–1900 option approximates the Paris Agreement's pre-industrial reference.</div>
     </section>
 
-    <section class="card method" style="margin-top:16px">
+    <div class="section-label">How it works</div>
+    <section class="card method">
       <h2>Method &amp; data</h2>
       <p><b>Data:</b> <a href="https://github.com/datasets/global-temp">datasets/global-temp</a> (monthly and annual CSV), which republishes <a href="https://data.giss.nasa.gov/gistemp/">NASA GISS GISTEMP</a> (1880–, native baseline 1951–1980) and <a href="https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/">NOAA Climate at a Glance (GCAG)</a> (1850–, native baseline is a 20th-century mean). Annual values are recomputed from monthly data using complete calendar years only (the current, partial year is excluded).</p>
       <p><b>Models</b> (Python, statsmodels; see <code>analysis/build.py</code>): STL (robust, period 12) on monthly anomalies; OLS linear trend and a continuous piecewise-linear trend with a hinge at 1970 (Newey–West HAC confidence intervals, since annual anomalies are autocorrelated); ARIMA(p,1,q) with drift, order chosen by AIC. The 1.5 °C crossing is the first year in which the model's <i>mean</i> forecast reaches 1.5 °C above the chosen baseline.</p>
@@ -109,8 +131,9 @@
   </main>
   <script>
   (async () => {
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const D = (await DS.loadJSON("data/temp.json")).sources;
-    const S = { src: "GISTEMP", base: "pre", model: "arima", smooth: 11, hor: 2040, thr: 1 };
+    const S = { yr: 2024, playing: false, src: "GISTEMP", base: "pre", model: "arima", smooth: 11, hor: 2040, thr: 1 };
     const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
     const rgba = (hex, a) => { const h = hex.replace("#", ""); const n = parseInt(h.length === 3 ? h.split("").map(c => c + c).join("") : h, 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
     const BASES = { pre: [1850, 1900, "1850–1900"], "5180": [1951, 1980, "1951–1980"], "6190": [1961, 1990, "1961–1990"], "9120": [1991, 2020, "1991–2020"] };
@@ -138,25 +161,39 @@
 
     function kpis(c) {
       const n = c.adj.length, last = c.adj[n - 1], st = c.d.stats;
-      k1.textContent = f2(last) + " °C"; k1n.textContent = `${c.d.last_year} annual mean vs ${c.label}` + (c.d.partial_year ? `; ${c.d.partial_year} is partial and excluded` : "");
-      k2.textContent = "+" + st.rate_1970.toFixed(2) + " °C/decade"; k2n.textContent = `95 % CI ${st.rate_1970_lo.toFixed(2)}–${st.rate_1970_hi.toFixed(2)} (1970–${c.d.last_year}, HAC)`;
+      DS.countUp(k1, last, x => f2(x) + " °C"); k1n.textContent = `${c.d.last_year} annual mean vs ${c.label}` + (c.d.partial_year ? `; ${c.d.partial_year} is partial and excluded` : "");
+      DS.countUp(k2, st.rate_1970, x => "+" + x.toFixed(2) + " °C/decade"); k2n.textContent = `95 % CI ${st.rate_1970_lo.toFixed(2)}–${st.rate_1970_hi.toFixed(2)} (1970–${c.d.last_year}, HAC)`;
       const mi = c.adj.indexOf(Math.max(...c.adj)); k3.textContent = c.yrs[mi]; k3n.textContent = f2(c.adj[mi]) + " °C vs " + c.label;
       const obs = c.yrs.find((y, i) => c.adj[i] >= 1.5);
       k4.textContent = c.cross ? c.cross : "after 2100";
       k4n.textContent = `${MN[S.model]} model. Observed single year ≥1.5 °C: ${obs || "none yet"}. Baseline: ${c.label}.`;
     }
 
+    // THE TOY: stripes revealed up to the scrubbed year
+    function renderStripes(c) {
+      c = c || ctx();
+      const col = DS.colors(), d = c.d, v = d.annual.vals, yrs = d.annual.years;
+      const ref = mean(yrs.map((y, i) => y >= 1971 && y <= 2000 ? v[i] : null).filter(x => x !== null));
+      const z = v.map(x => x - ref), m = Math.max(...z.map(Math.abs));
+      const yr = Math.min(Math.max(S.yr, yrs[0]), yrs[yrs.length - 1]);
+      const zs = z.map((x, i) => yrs[i] <= yr ? x : null);
+      Plotly.react("stripes", [{ type: "heatmap", x: yrs, y: [""], z: [zs], zmin: -m, zmax: m, showscale: false, hoverongaps: false,
+        colorscale: [[0, col.div[2]], [0.5, col.div[1]], [1, col.div[0]]], customdata: [c.adj], xgap: 0,
+        hovertemplate: "%{x}: %{customdata:+.2f} °C vs " + c.label + "<extra></extra>" }],
+        DS.layout({ margin: { l: 10, r: 10, t: 4, b: 28 }, yaxis: { visible: false }, xaxis: { showgrid: false, range: [yrs[0] - .5, yrs[yrs.length - 1] + .5] }, transition: { duration: 0 } }), DS.config);
+      const i = Math.max(0, yrs.indexOf(yr));
+      document.getElementById("yr-big").textContent = yr;
+      const spk = i > 0 ? c.adj[i] : c.adj[0];
+      DS.countUp("hk", spk, x => f2(x) + " °C", S.playing ? 90 : 500);
+      document.getElementById("hk-label").textContent = `${yr} vs ${c.label}`;
+      const rank = c.adj.filter(a => a > c.adj[i]).length + 1;
+      document.getElementById("hkn").textContent = `Warmest-year rank ${rank} of ${c.adj.length}` + (c.adj[i] >= 1.5 ? " · past 1.5 °C" : "");
+    }
+
     function renderAll() {
       const c = ctx(); kpis(c);
       const col = DS.colors();
-      // stripes
-      const d = c.d, v = d.annual.vals, yrs = d.annual.years;
-      const ref = mean(yrs.map((y, i) => y >= 1971 && y <= 2000 ? v[i] : null).filter(x => x !== null));
-      const z = v.map(x => x - ref), m = Math.max(...z.map(Math.abs));
-      const blue = col.div[2], red = col.div[0];
-      Plotly.react("stripes", [{ type: "heatmap", x: yrs, y: [""], z: [z], zmin: -m, zmax: m, showscale: false, colorscale: [[0, blue], [0.5, col.div[1]], [1, red]],
-        customdata: [c.adj], hovertemplate: "%{x}: %{customdata:+.2f} °C vs " + c.label + "<extra></extra>", xgap: 0 }],
-        DS.layout({ margin: { l: 10, r: 10, t: 4, b: 28 }, yaxis: { visible: false }, xaxis: { showgrid: false } }), DS.config);
+      renderStripes(c); const d = c.d;
 
       // main
       const s1 = DS.series(0), s2 = DS.series(1), s3 = DS.series(2);
@@ -211,8 +248,8 @@
       document.querySelectorAll(".dkl").forEach(e => e.textContent = DK.last_year);
       const f = (a) => `${a.rate.toFixed(2)} °C/decade`, ci = (a) => `95% CI ${a.lo.toFixed(2)} to ${a.hi.toFixed(2)}`;
       d1.textContent = "+" + f(DK.dk_rate); d1n.textContent = ci(DK.dk_rate) + " (HAC)"; d2.textContent = "+" + f(DK.glob_rate); d2n.textContent = ci(DK.glob_rate) + " (HAC)";
-      d3.textContent = DK.ratio.toFixed(1) + "×"; d3n.textContent = `95% bootstrap interval ${DK.ratio_lo.toFixed(1)}× to ${DK.ratio_hi.toFixed(1)}×`;
-      d4.textContent = (DK.boot_share_dk_faster * 100).toFixed(0) + "%"; d4n.textContent = `of ${5000} block-bootstrap resamples; slope difference CI ${DK.diff_lo.toFixed(2)} to ${DK.diff_hi.toFixed(2)} °C/decade`;
+      DS.countUp(d3, DK.ratio, x => x.toFixed(1) + "×"); d3n.textContent = `95% bootstrap interval ${DK.ratio_lo.toFixed(1)}× to ${DK.ratio_hi.toFixed(1)}×`;
+      DS.countUp(d4, DK.boot_share_dk_faster * 100, x => x.toFixed(0) + "%"); d4n.textContent = `of ${5000} block-bootstrap resamples; slope difference CI ${DK.diff_lo.toFixed(2)} to ${DK.diff_hi.toFixed(2)} °C/decade`;
       document.getElementById("lede-ratio").textContent = DK.ratio.toFixed(1);
       document.getElementById("ins-dk").textContent = `Since 1992 Denmark has warmed ${f(DK.dk_rate)} against ${f(DK.glob_rate)} for the globe (ratio ${DK.ratio.toFixed(1)}, bootstrap interval ${DK.ratio_lo.toFixed(1)} to ${DK.ratio_hi.toFixed(1)}), in line with land and high-latitude regions warming faster than the global mean. But the Danish interval is wide (n = ${DK.n} years), the difference is only just distinguishable from zero, and year-to-year wiggles hardly correlate with the global ones (detrended r = ${DK.detrended_corr.toFixed(2)}). The 1874-based national series is not available through the API, so this says nothing about warming before 1992.`;
       Plotly.react("dkline", [["Denmark (DMI)", DK.dk, s1], ["Global (GISTEMP)", DK.glob, s2]].map(([nm, y, c]) => ({ x: DK.years, y, mode: "lines+markers", name: nm, line: { color: c, width: 2 }, marker: { size: 8, color: c }, hovertemplate: "%{x}: %{y:+.2f} °C<extra>" + nm + "</extra>" })),
@@ -225,6 +262,24 @@
     DS.onRender(renderDK);
     DS.onRender(renderAll);
     const wire = (id, key, fmt) => { const el = document.getElementById(id); const h = () => { S[key] = el.type === "range" ? +el.value : el.value; const o = document.getElementById(id + "-val"); if (o && fmt) o.textContent = fmt(el.value); renderAll(); }; el.addEventListener("input", h); const o = document.getElementById(id + "-val"); if (o && fmt) o.textContent = fmt(el.value); };
+    // slider max follows the data
+    const lastY = D.GISTEMP.last_year; yr.max = lastY; yr.value = lastY; S.yr = lastY;
+    let timer = null;
+    const stop = () => { clearInterval(timer); timer = null; S.playing = false; play.textContent = "▶"; play.setAttribute("aria-label", "Play"); };
+    yr.addEventListener("input", () => { stop(); S.yr = +yr.value; renderStripes(); });
+    play.addEventListener("click", () => {
+      if (timer) { stop(); return; }
+      if (reducedMotion) { S.yr = lastY; yr.value = lastY; renderStripes(); return; }
+      S.playing = true; play.textContent = "❚❚"; play.setAttribute("aria-label", "Pause");
+      if (S.yr >= lastY) { S.yr = +yr.min; yr.value = S.yr; }
+      timer = setInterval(() => {
+        if (S.yr >= lastY) { stop(); renderStripes(); finale(); return; }
+        S.yr += 1; yr.value = S.yr; renderStripes();
+      }, 70);
+    });
+    // delight: when the sweep finishes, the stripes flash once
+    function finale() { const el = document.getElementById("stripes"); el.animate([{ filter: "brightness(1)" }, { filter: "brightness(1.35) saturate(1.4)" }, { filter: "brightness(1)" }], { duration: 700 }); }
+    renderStripes();
     wire("src", "src"); wire("base", "base"); wire("model", "model");
     wire("smooth", "smooth", v => v + " yr"); wire("hor", "hor", v => v); wire("thr", "thr", v => (+v).toFixed(1) + " °C");
   })();

@@ -1,1 +1,16 @@
-{"slug":"kyudo-simulator","title":"Kyudo simulator: bias or spread?","category":"Free choice","tagline":"A 2D Gaussian model of Japanese archery: analytic hit probability (Rice distribution), fatigue, hayake, and which fix matters more.","tags":["kyudo","Rice distribution","simulation","MLE","archery"],"data":"simulated","order":15}
+{
+  "slug": "kyudo-simulator",
+  "title": "Kyudo simulator: bias or spread?",
+  "category": "Free choice",
+  "tagline": "A 2D Gaussian model of Japanese archery: analytic hit probability (Rice distribution), fatigue, hayake, and which fix matters more.",
+  "tags": [
+    "kyudo",
+    "Rice distribution",
+    "simulation",
+    "MLE",
+    "archery"
+  ],
+  "data": "simulated",
+  "order": 15,
+  "oneliner": "Click where your arrows landed. I'll tell you whether to fix your aim or your consistency."
+}

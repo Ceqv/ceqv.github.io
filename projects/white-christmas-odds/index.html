@@ -7,7 +7,19 @@
   <link rel="stylesheet" href="../../assets/theme.css">
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
-  <style>.controls .control select{width:100%}</style>
+  <style>.controls .control select{width:100%}
+.toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:22px;align-items:start}
+.toy-side{display:flex;flex-direction:column;gap:14px}
+.toy .chart.map{height:440px}
+.toy .kpi.hero-kpi .value{font-size:3.2rem}
+.playrow{display:flex;gap:12px;align-items:center;flex:1;min-width:260px}
+#play{width:44px;height:44px;border-radius:50%;justify-content:center;padding:0;font-size:1rem}
+.yr-big{font-family:var(--display);font-size:2.6rem;font-variant-numeric:tabular-nums;line-height:1;color:var(--cat)}
+.verdict{font-family:var(--display);font-style:italic;font-size:1.05rem;min-height:2.6em;color:var(--text-secondary)}
+.mapwrap{position:relative}
+#burst{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy .chart.map{height:340px}.toy{padding:22px 16px}}
+</style>
 </head>
 <body>
   <header class="topbar">
@@ -20,17 +32,33 @@
   <main class="page">
     <section class="hero">
       <div class="kicker">Danish Christmas · <span class="badge real">Real data (DMI)</span> <span class="badge">+ curated official list</span></div>
-      <h1>Will it be a white Christmas in Denmark?</h1>
-      <p class="lede">In 55 years of DMI snow observations (1971–2025), only 4 Christmas mornings had snow on at least 90 % of reporting stations, 7 % of years, or one every 14 years. They are exactly the official years in that window (1981, 1995, 2009, 2010), and none has occurred since 2010. Near misses (2012: 88 %, 2021: 81 %) are why the odds depend so much on the threshold you pick. A walk-forward backtest from 1990 shows the Bayesian model barely beats quoting the past frequency (Brier skill +0.5 %), and that learning only from recent years makes forecasts worse.</p>
+      <h1>When was Denmark's last <em>white Christmas</em>?</h1>
+      <p class="lede">2010. Since 1971 only <strong>4 of 55</strong> Christmas mornings had snow on at least 90 % of DMI's stations, and I'm still waiting for the fifth. Press play and watch the snow disappear.</p>
     </section>
 
-    <div class="controls">
-      <div class="control"><label for="thr">Coverage threshold <span class="val" id="thr-val"></span></label><input type="range" id="thr" min="10" max="100" step="5" value="90"></div>
-      <div class="control"><label for="split">Recent era starts <span class="val" id="split-val"></span></label><input type="range" id="split" min="1980" max="2010" value="1996"></div>
-      <div class="control"><label for="prior">Prior strength <span class="val" id="prior-val"></span></label><input type="range" id="prior" min="0" max="40" value="0"></div>
-      <div class="control"><label for="est">Odds for 2026 &amp; waiting time use</label><select id="est"><option value="late">Recent era only</option><option value="all">Whole observed record</option></select></div>
-    </div>
+    <section class="toy">
+      <div class="controls">
+        <div class="playrow"><button id="play" class="primary" aria-label="Play">▶</button>
+          <div class="control" style="flex:1"><label for="myear">Christmas Eve of <span class="val" id="myear-val"></span></label><input type="range" id="myear" min="1971" max="2025" value="2010"></div></div>
+        <div class="control"><label for="thr">"White" means coverage of <span class="val" id="thr-val"></span></label><input type="range" id="thr" min="10" max="100" step="5" value="90"></div>
+        <details class="more-knobs"><summary>More knobs</summary><div class="controls">
+          <div class="control"><label for="split">Recent era starts <span class="val" id="split-val"></span></label><input type="range" id="split" min="1980" max="2010" value="1996"></div>
+          <div class="control"><label for="prior">Prior strength <span class="val" id="prior-val"></span></label><input type="range" id="prior" min="0" max="40" value="0"></div>
+          <div class="control"><label for="est">Odds for 2026 &amp; waiting time use</label><select id="est"><option value="late">Recent era only</option><option value="all">Whole observed record</option></select></div>
+        </div></details>
+      </div>
+      <div class="toy-grid">
+        <div class="mapwrap"><div id="map" class="chart map"></div><canvas id="burst"></canvas>
+          <div class="small muted">Each dot is a DMI station on 24 Dec: blue = snow depth in cm, grey = no snow. <span id="t2"></span></div></div>
+        <div class="toy-side">
+          <div class="yr-big" id="yr-big">2010</div>
+          <div class="kpi hero-kpi"><div class="label">Stations with snow</div><div class="value" id="hk">–</div><div class="note" id="hkn"></div></div>
+          <div class="verdict" id="verdict"></div>
+        </div>
+      </div>
+    </section>
 
+    <div class="section-label">What the data says</div>
     <div class="grid cols-4">
       <div class="kpi"><div class="label">Years at or above threshold</div><div class="value" id="k1">–</div><div class="note" id="k1n"></div></div>
       <div class="kpi"><div class="label">Observed base rate</div><div class="value" id="k2">–</div><div class="note" id="k2n"></div></div>
@@ -38,18 +66,12 @@
       <div class="kpi"><div class="label">Official list vs DMI ≥ 90 %</div><div class="value" id="k4">4 of 4</div><div class="note">official years 1971–2025 match; 0 extra years found</div></div>
     </div>
 
-    <div class="grid cols-2" style="margin-top:16px">
+    <div class="grid cols-2" style="margin-top:18px">
       <div class="card span-2">
         <h2 id="t1">Snow-coverage share by year</h2>
         <div class="sub">Share of reporting DMI stations with ≥ 0.5 cm snow at about 08:00 on 24 Dec. Diamonds mark the curated official nationwide years, the dashed line is your threshold, the thin line a fractional-logit trend.</div>
         <div id="bars" class="chart" style="height:380px"></div>
         <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
-      </div>
-      <div class="card">
-        <h2 id="t2">Station map</h2>
-        <div class="sub">Each dot is a DMI station reporting on 24 Dec of the chosen year: blue = snow depth (cm, see colour bar), grey = no snow.</div>
-        <div class="controls" style="margin:8px 0"><div class="control"><label for="myear">Year <span class="val" id="myear-val"></span></label><input type="range" id="myear" min="1971" max="2025" value="2010"></div></div>
-        <div id="map" class="chart" style="height:460px"></div>
       </div>
       <div class="card">
         <h2 id="t6">The threshold decides everything</h2>
@@ -77,6 +99,9 @@
         <div class="sub">One cell per Christmas, rows are decades. Blue = official nationwide white Christmas. DMI station data only reach back to 1971, so earlier cells cannot be re-checked.</div>
         <div id="strip" class="chart" style="height:380px"></div>
       </div>
+    </div>
+    <div class="section-label">Going deeper: can a model beat the base rate?</div>
+    <div class="grid cols-2">
       <div class="card span-2">
         <h2 id="bt-t">Walk-forward backtest</h2>
         <div class="sub" id="bt-sub"></div>
@@ -103,14 +128,15 @@
       </div>
     </div>
 
-    <section class="card" style="margin-top:16px">
+    <section class="card" style="margin-top:22px">
       <div class="insight"><b>The official list holds up.</b> Every curated year inside the DMI window (1981, 1995, 2009, 2010) shows 100 % coverage, and no other year reaches 90 %. 1969 and the earlier years predate the station data, so they remain curated only.</div>
       <div class="insight"><b>No detectable decline, but a long drought.</b> The fractional-logit trend in coverage is flat (odds ratio 0.97 per decade, 95 % CI 0.68–1.37). With only four events, a rate of 7 % is statistically indistinguishable from a recent rate of 10 % or 4 %.</div>
       <div class="insight"><b>The backtest says the extra modelling buys almost nothing.</b> Forecasting each Christmas from 1990 to 2025 using only earlier years, no Beta-Binomial variant beats simply quoting the past frequency by more than about 1 % in Brier score, a frozen 1971-89 climatology scores just as well, and models that only learn from the last 10 years are clearly worse. With one event every 14 years, a short memory chases noise (see the walk-forward card).</div>
       <div class="insight"><b>Threshold matters more than the era.</b> Lower it to 75 % and 6 years qualify (adding 2012 and 2021): snow across most of the country is far more common than snow everywhere.</div>
     </section>
 
-    <section class="card method" style="margin-top:16px">
+    <div class="section-label">How it works</div>
+    <section class="card method">
       <h2>Method &amp; data</h2>
       <p><b>Source:</b> <a href="https://opendatadocs.dmi.dk/">DMI Open Data</a> (no API key): <code>metObs/observation</code> with <code>parameterId=snow_depth_man</code> (manual snow depth in cm, observed 07:00 UTC) for 24 Dec of each year, <code>metObs/station</code> for coordinates missing from observations, and <code>climateData/countryValue</code> <code>mean_temp</code> (daily) for the national mean temperature. Snow depth is available 1971–2025 (nothing before 1971), national daily temperature from 1991. Responses are cached and requests are spaced 0.2 s apart; <code>analysis/build.py</code> regenerates everything.</p>
       <p><b>Coverage definition:</b> Denmark-only stations (longitude 8–15.3, latitude 54.5–57.8; Greenland and the Faroes dropped), station-snow if depth ≥ 0.5 cm, coverage = snow stations / reporting stations. This is a share of <i>stations</i>, not of area, so densely instrumented regions weigh more than DMI's official area-based assessment. Negative codes (59 observations, e.g. −1) are not valid depths and were dropped.</p>
@@ -157,12 +183,29 @@
       }
     }
     const fy = (x) => x.toFixed(x < 10 ? 1 : 0);
+    function renderMap() {
+      const col = DS.colors(), wset = new Set(W.white);
+      const yy = S.myear, B = W.byyear[yy], no = { x: [], y: [], d: [] }, sn = { x: [], y: [], d: [] };
+      B.i.forEach((si, j) => { const t = B.d[j] >= .5 ? sn : no; t.x.push(W.stations.lon[si]); t.y.push(W.stations.lat[si]); t.d.push(B.d[j]); });
+      const yi = O.years.indexOf(yy); t2.textContent = `${yy}: ${O.snow[yi]} of ${O.n[yi]} stations${wset.has(yy) ? ", an official white Christmas" : ""}.`;
+      document.getElementById("yr-big").textContent = yy;
+      DS.countUp("hk", O.cov[yi] * 100, x => Math.round(x) + " %", S.playing ? 120 : 500);
+      const white = O.cov[yi] >= S.thr - 1e-9;
+      document.getElementById("hkn").textContent = `${O.snow[yi]} of ${O.n[yi]} reporting stations`;
+      verdict(yy, white, O.cov[yi], wset.has(yy));
+      const sq = col.seq;
+      Plotly.react("map", [
+        { x: no.x, y: no.y, customdata: no.d, mode: "markers", marker: { size: 10, color: col.text2, opacity: .7 }, name: "No snow", hovertemplate: "lon %{x:.2f}, lat %{y:.2f}<br>no snow<extra></extra>" },
+        { x: sn.x, y: sn.y, customdata: sn.d, mode: "markers", marker: { size: 12, color: sn.d, cmin: 0, cmax: 30, colorscale: sq.map((c, i) => [i / (sq.length - 1), c]), line: { color: col.border, width: 1 }, colorbar: { title: { text: "cm" }, thickness: 12, len: .7 } }, name: "Snow depth", hovertemplate: "lon %{x:.2f}, lat %{y:.2f}<br>%{customdata} cm<extra></extra>" }],
+        DS.layout({ transition: { duration: 0 }, margin: { l: 50, r: 10, t: 10, b: 40 }, xaxis: { title: "Longitude (°E)", range: [7.9, 15.3], zeroline: false }, yaxis: { title: "Latitude (°N)", range: [54.5, 57.8], zeroline: false } }), DS.config);
+
+    }
     function renderAll() {
       const M = model(), col = DS.colors(), sel = S.est === "late" ? M.L : M.A, c1 = DS.series(0), c2 = DS.series(1), c3 = DS.series(2);
       const thrTxt = Math.round(S.thr * 100) + " %", wset = new Set(W.white), nEv = O.years.filter((_, i) => ev(i)).length;
-      k1.textContent = `${nEv} of ${O.years.length}`; k1n.textContent = `coverage ≥ ${thrTxt}, ${O.years[0]}–${O.years[O.years.length - 1]}`;
-      k2.textContent = DS.fmt.pct(M.base); k2n.textContent = nEv ? `one every ${fy(1 / M.base)} years` : "no year qualifies";
-      k3.textContent = DS.fmt.pct(sel.mean); k3n.textContent = (S.est === "late" ? `${S.split}–2025` : "1971–2025") + ` posterior (${sel.w} of ${sel.n} years)`;
+      DS.countUp(k1, nEv, x => `${Math.round(x)} of ${O.years.length}`); k1n.textContent = `coverage ≥ ${thrTxt}, ${O.years[0]}–${O.years[O.years.length - 1]}`;
+      DS.countUp(k2, M.base, x => DS.fmt.pct(x)); k2n.textContent = nEv ? `one every ${fy(1 / M.base)} years` : "no year qualifies";
+      DS.countUp(k3, sel.mean, x => DS.fmt.pct(x)); k3n.textContent = (S.est === "late" ? `${S.split}–2025` : "1971–2025") + ` posterior (${sel.w} of ${sel.n} years)`;
       t3.textContent = `Recent posterior mean ${DS.fmt.pct(M.L.mean)} vs early ${DS.fmt.pct(M.E.mean)}: P(recent lower) = ${(M.pLow * 100).toFixed(0)} %`;
       const lo = logit(); document.getElementById("post-note").textContent = lo ? `Logistic trend of the event on year: odds ratio ${lo.or.toFixed(2)} per decade (95 % CI ${lo.lo.toFixed(2)}–${lo.hi.toFixed(2)}).` : "Too few (or too many) events at this threshold for a logistic trend.";
       t1.textContent = `${nEv} of ${O.years.length} Christmas mornings reached ${thrTxt} snow coverage`;
@@ -176,15 +219,7 @@
         DS.layout({ xaxis: { title: "Year (24 December)", dtick: 5 }, yaxis: { title: "Share of stations with snow", tickformat: ".0%", range: [0, 1.13] }, shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: S.thr, y1: S.thr, line: { color: col.text2, width: 1.5, dash: "dash" } }] }), DS.config);
       DS.table(table1, ["Year", "Stations", "With snow", "Coverage", "Mean depth (cm)", "Official"], O.years.map((y, i) => [y, O.n[i], O.snow[i], DS.fmt.pct(O.cov[i], 0), O.mean_depth[i].toFixed(1), wset.has(y) ? "yes" : ""]));
 
-      // map
-      const yy = S.myear, B = W.byyear[yy], no = { x: [], y: [], d: [] }, sn = { x: [], y: [], d: [] };
-      B.i.forEach((si, j) => { const t = B.d[j] >= .5 ? sn : no; t.x.push(W.stations.lon[si]); t.y.push(W.stations.lat[si]); t.d.push(B.d[j]); });
-      const yi = O.years.indexOf(yy); t2.textContent = `${yy}: ${O.snow[yi]} of ${O.n[yi]} reporting stations had snow (${DS.fmt.pct(O.cov[yi], 0)})${wset.has(yy) ? ", an official white Christmas" : ""}`;
-      const sq = col.seq;
-      Plotly.react("map", [
-        { x: no.x, y: no.y, customdata: no.d, mode: "markers", marker: { size: 10, color: col.text2, opacity: .7 }, name: "No snow", hovertemplate: "lon %{x:.2f}, lat %{y:.2f}<br>no snow<extra></extra>" },
-        { x: sn.x, y: sn.y, customdata: sn.d, mode: "markers", marker: { size: 12, color: sn.d, cmin: 0, cmax: 30, colorscale: sq.map((c, i) => [i / (sq.length - 1), c]), line: { color: col.border, width: 1 }, colorbar: { title: { text: "cm" }, thickness: 12, len: .7 } }, name: "Snow depth", hovertemplate: "lon %{x:.2f}, lat %{y:.2f}<br>%{customdata} cm<extra></extra>" }],
-        DS.layout({ margin: { l: 50, r: 10, t: 10, b: 40 }, xaxis: { title: "Longitude (°E)", range: [7.9, 15.3], zeroline: false, constrain: "domain" }, yaxis: { title: "Latitude (°N)", range: [54.5, 57.8], zeroline: false, scaleanchor: "x", scaleratio: 1.79, constrain: "domain" } }), DS.config);
+      renderMap();
 
       // posterior
       Plotly.react("post", [
@@ -256,10 +291,10 @@
       const R1 = runFc(mine, tl), N1 = runFc(baseP.naive, tl), RP = runFc(mine, THR), NP = runFc(baseP.naive, THR);
       const a = score(R1), b = score(N1), ap = score(RP), bp = score(NP), sk = 1 - a.brier / b.brier, skp = 1 - ap.brier / bp.brier;
       const nEv = R1.E.reduce((x, y) => x + y, 0), pct = (x) => (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(1) + " %";
-      bk1.textContent = a.brier.toFixed(4); bk1n.textContent = `log loss ${a.ll.toFixed(3)}; ${WL[win]}, prior ${s} yrs`;
-      bk2.textContent = b.brier.toFixed(4); bk2n.textContent = `log loss ${b.ll.toFixed(3)}; past frequency`;
-      bk3.textContent = pct(sk); bk3n.textContent = `${nEv} events in ${R1.E.length} forecast years (1990-2025)`;
-      bk4.textContent = pct(skp); bk4n.textContent = `Brier, ${THR.length} thresholds pooled, ${RP.E.length} forecasts`;
+      DS.countUp(bk1, a.brier, x => x.toFixed(4)); bk1n.textContent = `log loss ${a.ll.toFixed(3)}; ${WL[win]}, prior ${s} yrs`;
+      DS.countUp(bk2, b.brier, x => x.toFixed(4)); bk2n.textContent = `log loss ${b.ll.toFixed(3)}; past frequency`;
+      DS.countUp(bk3, sk, pct); bk3n.textContent = `${nEv} events in ${R1.E.length} forecast years (1990-2025)`;
+      DS.countUp(bk4, skp, pct); bk4n.textContent = `Brier, ${THR.length} thresholds pooled, ${RP.E.length} forecasts`;
       const verdict = skp > 0.01 ? `the model beats the naive base rate by ${(skp * 100).toFixed(1)} % (Brier skill, all thresholds)` : skp < -0.01 ? `this model is ${(-skp * 100).toFixed(1)} % worse than simply quoting the past frequency` : `the model is no better than simply quoting the past frequency`;
       document.getElementById("bt-t").textContent = `Walk-forward from 1990: ${verdict}`;
       document.getElementById("bt-sub").textContent = `For each year from 1990 to 2025, P(coverage \u2265 ${Math.round(S.thr * 100)} %) is forecast from earlier years only (${WL[win].toLowerCase()}, prior strength ${s} pseudo-years, prior centred on the past base rate) and compared with what happened. Diamonds on the top line mark years that did reach the threshold.`;
@@ -297,7 +332,41 @@
       const a = score(runFc(mine, [0.9])), b = score(runFc(mine, THR)), dev = Math.max(Math.abs(a.brier - m["90"].brier), Math.abs(a.ll - m["90"].logloss), Math.abs(b.brier - m.pooled.brier), Math.abs(b.ll - m.pooled.logloss));
       document.getElementById("bt-parity").textContent = `Parity check (JS vs Python, all-past flat-prior model): max deviation ${dev.toExponential(1)} ${dev < 1e-9 ? "(match)" : "(MISMATCH)"}.`;
     })();
+    // Delight: typewriter verdict + snow burst when a white Christmas turns up; play sweeps 1971 to 2025
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let tw = 0;
+    function verdict(yy, white, cov, official) {
+      const msg = white ? (official ? `${yy}: white, officially. Get the sledges out.` : `${yy}: white by your threshold.`) : cov > .5 ? `${yy}: patchy. Snow, but not everywhere.` : cov > .1 ? `${yy}: a few flakes, mostly rain.` : `${yy}: brown. Very brown.`;
+      const el = document.getElementById("verdict"); clearInterval(tw);
+      if (reduced || S.playing) { el.textContent = msg; if (white) burst(); return; }
+      let k = 0; tw = setInterval(() => { el.textContent = msg.slice(0, ++k); if (k >= msg.length) clearInterval(tw); }, 18);
+      if (white) burst();
+    }
+    function burst() {
+      if (reduced) return;
+      const c = document.getElementById("burst"), r = c.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+      c.width = r.width * dpr; c.height = r.height * dpr; const x = c.getContext("2d");
+      const fl = Array.from({ length: 70 }, () => ({ x: Math.random() * c.width, y: -Math.random() * c.height * .4, r: (Math.random() * 3 + 1.5) * dpr, vy: (Math.random() * 2 + 1.5) * dpr, d: Math.random() * 6 }));
+      const t0 = performance.now(), snowCol = DS.isDark() ? "255,255,255" : "70,110,170";
+      (function f(t) { const k = (t - t0) / 1600; x.clearRect(0, 0, c.width, c.height); if (k >= 1) return;
+        x.fillStyle = `rgba(${snowCol},${.85 * (1 - k * k)})`;
+        fl.forEach(p => { p.y += p.vy; p.x += Math.sin(p.y / 30 + p.d) * .8 * dpr; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.fill(); });
+        requestAnimationFrame(f); })(t0);
+    }
     DS.onRender(renderAll);
+    const lastY = O.years[O.years.length - 1], firstY = O.years[0];
+    let timer = null; const play = document.getElementById("play"), ysl = document.getElementById("myear");
+    const stop = () => { clearInterval(timer); timer = null; S.playing = false; play.textContent = "▶"; play.setAttribute("aria-label", "Play"); };
+    ysl.addEventListener("input", stop);
+    play.addEventListener("click", () => {
+      if (timer) { stop(); return; }
+      S.playing = true; play.textContent = "❚❚"; play.setAttribute("aria-label", "Pause");
+      if (S.myear >= lastY) { S.myear = firstY; ysl.value = firstY; }
+      timer = setInterval(() => {
+        if (S.myear >= lastY) { stop(); return; }
+        S.myear++; ysl.value = S.myear; document.getElementById("myear-val").textContent = S.myear; renderMap();
+      }, reduced ? 400 : 260);
+    });
     const wire = (id, key, fmt, conv = v => +v) => { const el = document.getElementById(id), o = document.getElementById(id + "-val"); const h = () => { S[key] = conv(el.value); if (o) o.textContent = fmt(el.value); renderAll(); }; el.addEventListener("input", h); if (o) o.textContent = fmt(el.value); };
     wire("thr", "thr", v => v + " %", v => +v / 100); wire("split", "split", v => v); wire("prior", "prior", v => v + " yrs"); wire("est", "est", v => v, v => v); wire("myear", "myear", v => v); wire("bw", "bw", v => v, v => v);
   })();

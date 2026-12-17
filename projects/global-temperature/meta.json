@@ -1,1 +1,16 @@
-{"slug":"global-temperature","title":"Global temperature: trend, breakpoint & forecast","category":"Free choice","tagline":"STL decomposition, piecewise trend and ARIMA forecast of NASA GISTEMP and NOAA GCAG anomalies, with warming stripes.","tags":["climate","time series","STL","ARIMA","forecast"],"data":"real","order":14}
+{
+  "slug": "global-temperature",
+  "title": "Global temperature: trend, breakpoint & forecast",
+  "category": "Free choice",
+  "tagline": "STL decomposition, piecewise trend and ARIMA forecast of NASA GISTEMP and NOAA GCAG anomalies, with warming stripes.",
+  "tags": [
+    "climate",
+    "time series",
+    "STL",
+    "ARIMA",
+    "forecast"
+  ],
+  "data": "real",
+  "order": 14,
+  "oneliner": "The planet is warming. Denmark is warming faster."
+}

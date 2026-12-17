@@ -8,11 +8,24 @@
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
   <style>
+    :root[data-theme="dark"] body[data-cat] { --cat-soft: #2a2622; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body[data-cat] { --cat-soft: #2a2622; } }
     .checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
     .checks label { display: flex; align-items: center; gap: 6px; font-size: .9rem; cursor: pointer; text-transform: none; letter-spacing: 0; color: var(--text-primary); font-weight: 500; }
-    .hero-kpi .value { font-size: 2.6rem; color: var(--accent); }
-    .grid.cols-4 { grid-template-columns: 1.5fr 1fr 1fr 1fr; }
-    @media (max-width: 800px) { .grid.cols-4, .grid.cols-2 { grid-template-columns: 1fr; } .span-2 { grid-column: auto; } }
+    .toy-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; align-items: stretch; }
+    .toy-side { display: flex; flex-direction: column; gap: 14px; }
+    .hero-kpi .value { font-size: 4.2rem; line-height: 1; }
+    .hero-kpi { padding: 22px 24px; }
+    .verdict { font-family: var(--display); font-size: 1.15rem; line-height: 1.35; min-height: 4.1em; margin: 0; }
+    .verdict::after { content: "▍"; color: var(--cat); animation: blink 1s steps(2) infinite; margin-left: 2px; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .dice { font-size: 1.05rem; }
+    .dice .die { display: inline-block; }
+    .dice.rolling .die { animation: spin .5s ease-in-out; }
+    @keyframes spin { to { transform: rotate(540deg) scale(1.25); } }
+    .toy .controls .control.grow { flex: 2 1 380px; }
+    @media (max-width: 860px) { .toy { padding: 22px 16px; } .toy-grid { grid-template-columns: 1fr; } .toy .chart { height: 340px; } .hero-kpi .value { font-size: 3.2rem; } .verdict { min-height: 0; } }
+    @media (prefers-reduced-motion: reduce) { .dice.rolling .die, .verdict::after { animation: none; } }
     .tbl-filter { margin-bottom: 8px; }
     .inv-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 14px 0 4px; }
     .inv { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: var(--surface-1); display: flex; flex-direction: column; gap: 4px; font-size: .85rem; }
@@ -35,48 +48,46 @@
   <main class="page">
     <section class="hero">
       <div class="kicker">Free choice · <span class="badge real">Real data</span></div>
-      <h1>Can you design a candy that wins the duel?</h1>
+      <h1>Could you invent a candy that <em>wins the duel</em>?</h1>
       <p class="lede" id="lede">Loading…</p>
     </section>
 
-    <div class="controls" style="align-items:flex-start">
-      <div class="control" style="flex:2 1 360px"><label>Ingredients</label><div class="checks" id="checks"></div></div>
-      <div class="control"><label for="sugar">Sugar percentile</label><input type="range" id="sugar" min="0" max="100" value="50"><span class="val" id="sugar-val"></span></div>
-      <div class="control"><label for="price">Price percentile</label><input type="range" id="price" min="0" max="100" value="50"><span class="val" id="price-val"></span></div>
-      <div class="control"><label for="preset">Start from a real candy</label><select id="preset"></select></div>
-      <div class="control"><label for="model">Scatter shows</label>
-        <select id="model"><option value="ols">OLS in-sample fit</option><option value="oof_ols">OLS cross-validated</option><option value="oof_rf" selected>Random forest cross-validated</option></select></div>
-    </div>
+    <section class="toy">
+      <div class="controls" style="align-items:flex-start">
+        <div class="control grow"><label>Ingredients</label><div class="checks" id="checks"></div></div>
+        <div class="control"><label for="sugar">Sugar percentile</label><input type="range" id="sugar" min="0" max="100" value="50"><span class="val" id="sugar-val"></span></div>
+        <div class="control"><label for="price">Price percentile</label><input type="range" id="price" min="0" max="100" value="50"><span class="val" id="price-val"></span></div>
+        <div class="control"><label>&nbsp;</label><button type="button" class="dice primary" id="dice"><span class="die">🎲</span> Random candy</button></div>
+      </div>
+      <details class="more-knobs"><summary>More knobs</summary>
+        <div class="controls">
+          <div class="control"><label for="preset">Start from a real candy</label><select id="preset"></select></div>
+        </div>
+      </details>
+      <div class="toy-grid" style="margin-top:14px">
+        <div>
+          <div id="c-dist" class="chart"></div>
+          <div class="sub" style="margin:4px 0 0" id="s-dist">Distribution of actual win% for 85 real candies; the line is your design, the band its 95% CI.</div>
+        </div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label">Your candy's predicted win%</div><div class="value" id="kpi-pred">–</div><div class="note" id="kpi-ci">–</div></div>
+          <p class="verdict" id="verdict" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
 
-    <div class="grid cols-4">
-      <div class="kpi hero-kpi"><div class="label">Your candy's predicted win%</div><div class="value" id="kpi-pred">–</div><div class="note" id="kpi-ci">–</div></div>
+    <div class="section-label">What the data says</div>
+    <div class="grid cols-3">
       <div class="kpi"><div class="label">Beats this share of real candies</div><div class="value" id="kpi-pct">–</div><div class="note" id="kpi-rank">–</div></div>
-      <div class="kpi"><div class="label">Closest real candy</div><div class="value" id="kpi-near" style="font-size:1.2rem;line-height:2.4rem">–</div><div class="note" id="kpi-near-note">by traits</div></div>
+      <div class="kpi"><div class="label">Closest real candy</div><div class="value" id="kpi-near" style="font-size:1.5rem;line-height:2.5rem">–</div><div class="note" id="kpi-near-note">by traits</div></div>
       <div class="kpi"><div class="label">Model honesty (CV R²)</div><div class="value" id="kpi-cv">–</div><div class="note" id="kpi-cv-note">–</div></div>
     </div>
 
-    <div class="grid cols-2" style="margin-top:16px">
-      <div class="card span-2">
-        <h2 id="t-dist">Where your candy lands among the real ones</h2>
-        <div class="sub">Distribution of actual win% (share of duels won) for 85 candies; the line marks your design, the band its 95% CI.</div>
-        <div id="c-dist" class="chart short"></div>
-      </div>
+    <div class="grid cols-2" style="margin-top:18px">
       <div class="card span-2">
         <h2 id="t-flip">Flip one trait and your candy moves by...</h2>
         <div class="sub">Predicted change in win% (points) if you toggle each ingredient on your current design (OLS). Updates as you change the controls.</div>
         <div id="c-flip" class="chart short"></div>
-      </div>
-      <div class="card span-2" id="invent">
-        <h2 id="t-inv">The best realistic invention</h2>
-        <div class="sub" id="s-inv">All 512 trait combinations x 5 sugar x 5 price levels (12,800 designs) scored by predicted win%, minus a penalty for how far the design is from any real candy.</div>
-        <div class="controls" style="margin:8px 0 0">
-          <div class="control"><label for="imodel">Predict with</label><select id="imodel"><option value="avg" selected>Average of OLS and forest</option><option value="ols">OLS</option><option value="rf">Random forest</option></select></div>
-          <div class="control"><label for="ipen">Implausibility penalty</label><input type="range" id="ipen" min="0" max="30" step="1" value="10"><span class="val" id="ipen-val"></span></div>
-        </div>
-        <div id="c-inv" class="chart tall"></div>
-        <div class="inv-cards" id="inv-cards"></div>
-        <details class="table-view"><summary>Show data table</summary><div id="table-inv"></div></details>
-        <div class="insight" id="ins4" style="margin-top:12px"></div>
       </div>
       <div class="card">
         <h2>Chocolate dominates; most other traits are noise</h2>
@@ -87,6 +98,8 @@
       <div class="card">
         <h2>A forest barely beats the line on new candies</h2>
         <div class="sub">Predicted vs actual win%. Dashed line is a perfect prediction. Hover for the candy.</div>
+        <div class="control" style="margin-bottom:6px"><label for="model">Scatter shows</label>
+          <select id="model"><option value="ols">OLS in-sample fit</option><option value="oof_ols">OLS cross-validated</option><option value="oof_rf" selected>Random forest cross-validated</option></select></div>
         <div id="c-pva" class="chart tall"></div>
         <details class="table-view"><summary>Show data table</summary><div id="table-pva"></div></details>
       </div>
@@ -102,18 +115,35 @@
       </div>
     </div>
 
-    <div class="card" style="margin-top:16px">
+    <div class="grid cols-3" style="margin-top:18px">
+      <div class="insight" id="ins1"></div><div class="insight" id="ins2"></div><div class="insight" id="ins3"></div>
+    </div>
+
+    <div class="section-label">Going deeper</div>
+    <div class="grid cols-2">
+      <div class="card span-2" id="invent">
+        <h2 id="t-inv">The best realistic invention</h2>
+        <div class="sub" id="s-inv">All 512 trait combinations x 5 sugar x 5 price levels (12,800 designs) scored by predicted win%, minus a penalty for how far the design is from any real candy.</div>
+        <div class="controls" style="margin:8px 0 0">
+          <div class="control"><label for="imodel">Predict with</label><select id="imodel"><option value="avg" selected>Average of OLS and forest</option><option value="ols">OLS</option><option value="rf">Random forest</option></select></div>
+          <div class="control"><label for="ipen">Implausibility penalty</label><input type="range" id="ipen" min="0" max="30" step="1" value="10"><span class="val" id="ipen-val"></span></div>
+        </div>
+        <div id="c-inv" class="chart tall"></div>
+        <div class="inv-cards" id="inv-cards"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table-inv"></div></details>
+        <div class="insight" id="ins4" style="margin-top:12px"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
       <h2>All 85 candies, ranked</h2>
       <div class="sub">Actual win% with the OLS fit and cross-validated forest prediction. Residual = actual minus OLS fit.</div>
       <input type="text" id="filter" class="tbl-filter" placeholder="Filter by name…">
       <div id="table-all"></div>
     </div>
 
-    <div class="grid cols-3" style="margin-top:16px">
-      <div class="insight" id="ins1"></div><div class="insight" id="ins2"></div><div class="insight" id="ins3"></div>
-    </div>
-
-    <section class="card method" style="margin-top:16px">
+    <div class="section-label">How it works</div>
+    <section class="card method">
       <h2>Method & data</h2>
       <p><b>Data.</b> <a href="https://github.com/fivethirtyeight/data/tree/master/candy-power-ranking">FiveThirtyEight candy-power-ranking</a>: 85 candies, 9 binary traits (chocolate, fruity, caramel, peanutty/almondy, nougat, crisped rice/wafer, hard, bar, pluribus), sugar and price percentiles, and <code>winpercent</code>, the share of ~269k online head-to-head matchups the candy won. Real data.</p>
       <p><b>Models.</b> OLS with HC3 heteroskedasticity-robust standard errors; the designer evaluates the OLS equation in your browser and builds the CI from the exported robust covariance matrix (95% interval for the <i>average</i> candy with those traits, not for a single candy: the residual SD is about <span id="rsd"></span> points). A 500-tree random forest gives permutation importance. Cross-validated R² is repeated 5x5-fold.</p>
@@ -130,7 +160,7 @@
     const beta = {}; D.coefs.forEach((c, i) => beta[c.name] = { ...c, i });
     const names = ["const", ...D.features];  // cov order
     const cands = D.candies;
-    document.getElementById("lede").innerHTML = `Chocolate adds <b>${fmt1(beta.chocolate.coef)} points</b> of win% (95% CI ${fmt1(beta.chocolate.lo)} to ${fmt1(beta.chocolate.hi)}), fruity ${fmt1(beta.fruity.coef)}, hard candy ${fmt1(beta.hard.coef)}. But with 85 candies a regression only explains about <b>${(D.cv.ols[0]*100).toFixed(0)}%</b> of out-of-sample variance (forest: ${(D.cv.rf[0]*100).toFixed(0)}%). Build a candy below, or let the optimizer search all 12,800 combinations for the best <i>realistic</i> invention.`;
+    document.getElementById("lede").innerHTML = `I regressed 85 candies on their ingredients: chocolate alone adds <strong>${fmt1(beta.chocolate.coef)} points</strong> of win% (95% CI ${fmt1(beta.chocolate.lo)} to ${fmt1(beta.chocolate.hi)}). Out of sample the model explains only ${(D.cv.ols[0]*100).toFixed(0)}% of the variance, so tick some boxes and see how wrong it can be.`;
     document.getElementById("ve").textContent = (D.var_explained.reduce((a,b)=>a+b,0)*100).toFixed(0) + "%";
     document.getElementById("rsd").textContent = fmt1(D.resid_sd);
     document.getElementById("r2").textContent = D.r2.toFixed(2);
@@ -153,6 +183,19 @@
       update();
     });
     document.getElementById("model").addEventListener("change", () => DS.rerender());
+    // Delight: roll a random candy (ingredients flicker for a moment, then land)
+    const dice = document.getElementById("dice");
+    dice.addEventListener("click", () => {
+      preset.value = "";
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const set = () => {
+        BIN.forEach((b) => document.getElementById("ck-" + b).checked = Math.random() < (b === "chocolate" ? .5 : .28));
+        ["sugar", "price"].forEach((id) => { const e = document.getElementById(id); e.value = Math.round(Math.random() * 100); document.getElementById(id + "-val").textContent = e.value + "%"; });
+      };
+      if (reduce) { set(); update(); return; }
+      dice.classList.remove("rolling"); void dice.offsetWidth; dice.classList.add("rolling");
+      let n = 0; const t = setInterval(() => { set(); update(); if (++n >= 5) clearInterval(t); }, 90);
+    });
     document.getElementById("ck-chocolate").checked = true; document.getElementById("ck-peanutyalmondy").checked = true;
 
     let state = {};
@@ -167,9 +210,9 @@
       const p = predict(); state = p;
       const wins = cands.map((c) => c.win);
       const below = wins.filter((w) => w < p.mu).length;
-      document.getElementById("kpi-pred").textContent = fmt1(p.mu) + "%";
+      DS.countUp("kpi-pred", p.mu, (v) => fmt1(v) + "%");
       document.getElementById("kpi-ci").textContent = `95% CI ${fmt1(p.lo)}% to ${fmt1(p.hi)}% · avg real candy ${fmt1(D.win_mean)}%`;
-      document.getElementById("kpi-pct").textContent = Math.round(below / wins.length * 100) + "%";
+      DS.countUp("kpi-pct", below / wins.length * 100, (v) => Math.round(v) + "%");
       document.getElementById("kpi-rank").textContent = `would rank about #${wins.length - below + 1} of ${wins.length + 1}`;
       let best = null, bd = 1e9;
       cands.forEach((c) => {
@@ -178,9 +221,21 @@
       });
       document.getElementById("kpi-near").textContent = best.name;
       document.getElementById("kpi-near-note").textContent = `actual win% ${fmt1(best.win)} · rank #${best.rank}`;
-      document.getElementById("kpi-cv").textContent = (D.cv.ols[0] * 100).toFixed(0) + "%";
+      DS.countUp("kpi-cv", D.cv.ols[0] * 100, (v) => v.toFixed(0) + "%");
       document.getElementById("kpi-cv-note").textContent = `OLS out-of-sample; forest ${(D.cv.rf[0]*100).toFixed(0)}%, in-sample OLS ${(D.r2*100).toFixed(0)}%`;
-      drawDist(); drawFlip();
+      drawDist(); drawFlip(); verdict(p, best, below / wins.length);
+    }
+    // typewriter verdict (instant under reduced motion)
+    let vTimer = null;
+    function verdict(p, near, share) {
+      const line = share >= .9 ? `Beats ${Math.round(share*100)}% of real candies. Basically a ${near.name}, but legal to invent.`
+        : share >= .6 ? `Beats ${Math.round(share*100)}% of real candies. Respectable, closest to ${near.name}.`
+        : share >= .3 ? `Mid-table: beats ${Math.round(share*100)}% of real candies. Closest to ${near.name}.`
+        : `Beats only ${Math.round(share*100)}% of real candies. The ${near.name} would crush it.`;
+      const el = document.getElementById("verdict"); clearInterval(vTimer);
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = line; return; }
+      let i = 0; el.textContent = "";
+      vTimer = setInterval(() => { el.textContent = line.slice(0, ++i); if (i >= line.length) clearInterval(vTimer); }, 16);
     }
     function drawFlip() {
       const c = DS.colors(), p = state; if (!p.x) return;

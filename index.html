@@ -3,114 +3,174 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Infinite Data Science · Cédric's project portfolio</title>
-  <meta name="description" content="15 interactive data science projects: finance, Danish Christmas and more.">
+  <title>Infinite Data Science · Cédric</title>
+  <meta name="description" content="15 interactive data science toys: markets since 1871, Danish mortgages, the risalamande almond, white Christmas odds, candy, Spotify, board games and kyudo.">
+  <link rel="preload" href="assets/fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/theme.css">
   <script src="assets/common.js"></script>
   <style>
-    .home-hero { padding: 48px 0 28px; }
-    .home-hero h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); letter-spacing: -0.03em; margin-bottom: 12px; }
-    .home-hero h1 span { color: var(--accent); }
-    .home-hero .lede { font-size: 1.15rem; max-width: 720px; color: var(--text-secondary); }
-    .stats { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 22px; }
-    .stats div { font-size: .85rem; color: var(--text-secondary); }
-    .stats b { display: block; font-size: 1.6rem; color: var(--text-primary); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-    .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 20px; }
-    .chip { border-radius: 99px; padding: 6px 14px; font-size: .88rem; }
-    .chip[aria-pressed="true"] { background: var(--text-primary); color: var(--bg); border-color: var(--text-primary); }
-    .filters input { margin-left: auto; min-width: 220px; border-radius: 99px; padding: 6px 14px; }
-    .section-title { margin: 34px 0 12px; display: flex; align-items: baseline; gap: 10px; }
-    .section-title .count { color: var(--text-secondary); font-size: .9rem; }
-    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
-    .pcard { display: flex; flex-direction: column; background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius);
-      overflow: hidden; color: inherit; box-shadow: var(--shadow); transition: transform .15s ease, border-color .15s ease; }
-    .pcard:hover { transform: translateY(-3px); border-color: var(--accent); text-decoration: none; }
-    .pcard img { width: 100%; aspect-ratio: 16/10; object-fit: cover; object-position: top; border-bottom: 1px solid var(--border); background: var(--surface-2); }
-    .pcard .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-    .pcard h3 { font-size: 1.05rem; margin: 0; }
-    .pcard p { font-size: .88rem; color: var(--text-secondary); margin: 0; flex: 1; }
-    .pcard .meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
-    .num { font-family: var(--mono); font-size: .75rem; color: var(--text-secondary); }
-    .about { margin-top: 48px; }
+    .home { max-width: 1060px; }
+    .intro { padding: 64px 0 18px; }
+    .intro h1 { font-size: clamp(2.8rem, 7.5vw, 5.6rem); line-height: .98; letter-spacing: -0.035em; margin-bottom: 22px; }
+    .intro h1 em { color: var(--series-8); }
+    .intro .lede { font-size: 1.2rem; max-width: 640px; }
+    .ticker { margin-top: 26px; font-family: var(--mono); font-size: .85rem; color: var(--text-secondary); min-height: 1.6em; }
+    .ticker b { color: var(--text-primary); font-weight: 400; }
+    .ticker .cursor { display: inline-block; width: .55em; height: 1.05em; vertical-align: -2px; background: var(--text-primary); margin-left: 2px; animation: blink 1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 36px 0 8px; position: sticky; top: 52px; z-index: 5; padding: 10px 0; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); }
+    .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .bar input { margin-left: auto; min-width: 200px; }
+    .group { margin-top: 34px; }
+    .group-head { display: flex; align-items: baseline; gap: 14px; border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
+    .group-head h2 { font-size: 1.9rem; margin: 0; }
+    .group-head .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+    .group-head .blurb { color: var(--text-secondary); font-size: .95rem; }
+    .group-head .n { margin-left: auto; font-family: var(--mono); font-size: .8rem; color: var(--text-secondary); }
+    ol.list { list-style: none; margin: 0; padding: 0; }
+    ol.list li a { display: grid; grid-template-columns: 52px 1fr auto; gap: 16px; align-items: baseline; padding: 18px 6px; border-bottom: 1px solid var(--border);
+      text-decoration: none; color: inherit; transition: background .15s, padding .2s; border-radius: 6px; }
+    ol.list li a:hover, ol.list li a:focus-visible { background: var(--surface-1); padding-left: 16px; }
+    ol.list .num { font-family: var(--mono); font-size: .8rem; color: var(--text-secondary); }
+    ol.list .t { font-family: var(--display); font-size: 1.45rem; font-weight: 560; letter-spacing: -0.01em; line-height: 1.2; font-variation-settings: "opsz" 72; }
+    ol.list .o { display: block; color: var(--text-secondary); font-size: 1rem; margin-top: 3px; }
+    ol.list li a:hover .t { color: var(--c); }
+    ol.list .arrow { font-family: var(--mono); color: var(--text-secondary); transition: transform .2s; }
+    ol.list li a:hover .arrow { transform: translateX(6px); color: var(--c); }
+    .tags { display: inline-flex; gap: 6px; margin-left: 8px; vertical-align: 3px; }
+    .preview { position: fixed; z-index: 40; width: 340px; aspect-ratio: 16/10; border-radius: 14px; overflow: hidden; pointer-events: none;
+      box-shadow: 0 24px 60px -18px rgba(0,0,0,.45); border: 1px solid var(--border); opacity: 0; transform: scale(.92) rotate(-2deg); transition: opacity .18s, transform .25s cubic-bezier(.2,.8,.2,1); }
+    .preview.show { opacity: 1; transform: scale(1) rotate(-1.5deg); }
+    .preview img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+    @media (hover: none), (max-width: 760px) { .preview { display: none; } ol.list li a { grid-template-columns: 34px 1fr; } ol.list .arrow { display: none; } .bar { top: 44px; } }
+    .about { margin-top: 70px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 28px; }
+    @media (max-width: 760px) { .about { grid-template-columns: 1fr; } }
+    .about h2 { font-size: 1.6rem; }
+    .kbd { font-family: var(--mono); font-size: .75rem; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; }
   </style>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="./">Infinite Data Science</a>
     <span class="spacer"></span>
-    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io">GitHub</a>
-    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+    <button id="surprise" title="Open a random project (press r)">🎲 Surprise me</button>
+    <a class="btn" href="https://github.com/Ceqv/ceqv.github.io">GitHub</a>
+    <button id="theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode">◐</button>
   </header>
-  <main class="page">
-    <section class="home-hero">
-      <div class="hero"><div class="kicker">Cédric · data science portfolio</div></div>
-      <h1>Fifteen questions, <span>answered with data.</span></h1>
-      <p class="lede">Market history since 1871, Danish mortgages, white Christmases measured by DMI, the risalamande almond, candy, Spotify, board games and kyudo. Every project is an interactive dashboard with the full analysis code next to it.</p>
-      <div class="stats" id="stats"></div>
+  <main class="page home">
+    <section class="intro">
+      <h1>Fifteen questions I asked the data, <em>and what it said back.</em></h1>
+      <p class="lede">I'm Cédric. These are small, interactive data science toys about markets since 1871, Danish mortgages, risalamande, snow, candy, songs, board games and Japanese archery. Every one is a playground first and an analysis second, and the code is on GitHub.</p>
+      <div class="ticker" id="ticker" aria-live="polite"></div>
     </section>
 
-    <div class="filters" id="filters" role="toolbar" aria-label="Filter projects">
-      <input type="text" id="search" placeholder="Search projects…" aria-label="Search projects">
+    <div class="bar" id="bar" role="toolbar" aria-label="Filter projects">
+      <input type="search" id="search" placeholder="Search…  (press /)" aria-label="Search projects">
     </div>
-    <div id="sections"></div>
+    <div id="groups"></div>
 
-    <section class="card method about">
-      <h2>How this was built</h2>
-      <p>Each project lives in <code>projects/&lt;name&gt;/</code>: a Python analysis (<code>analysis/build.py</code>, using pandas, statsmodels, scikit-learn and scipy) produces small JSON files, and a static dashboard (Plotly) loads them. Light simulations run live in your browser. Everything is static, so the whole site runs on GitHub Pages.</p>
-      <p>Data sources: Robert Shiller's S&amp;P 500 dataset, NASA GISTEMP / NOAA, DMI open data, Statistics Denmark (StatBank), FiveThirtyEight, TidyTuesday (Spotify, BoardGameGeek). Each project's badge says whether it uses real, simulated or curated data.</p>
+    <section class="about">
+      <div>
+        <h2>How it's made</h2>
+        <p class="muted">Each project has a Python analysis (pandas, statsmodels, scikit-learn, scipy) that pulls public data and writes small JSON files. A static page with Plotly then turns that into something you can poke at. The Monte Carlo simulations run live in your browser, and everything is hosted on GitHub Pages.</p>
+        <p class="muted">Keys: <span class="kbd">/</span> search · <span class="kbd">r</span> random project · <span class="kbd">d</span> dark mode</p>
+      </div>
+      <div>
+        <h2>Where the data comes from</h2>
+        <p class="muted">Robert Shiller's S&amp;P 500 data, NASA GISTEMP and NOAA, DMI open data, Statistics Denmark, FiveThirtyEight and TidyTuesday (Spotify, BoardGameGeek). A few projects are simulations or hand-curated, and each one says so on the page.</p>
+      </div>
     </section>
-    <footer class="foot">© Cédric · Built with Python and Plotly · <a href="https://github.com/Ceqv/Ceqv.github.io">Source on GitHub</a></footer>
+    <footer class="foot">© 2026 Cédric · <a href="https://github.com/Ceqv/ceqv.github.io">source</a></footer>
   </main>
+  <div class="preview" id="preview" aria-hidden="true"><img alt=""></div>
+
   <script>
-    const CATS = ["Finance", "Danish Christmas", "Free choice"];
-    const CAT_BLURB = {
-      "Finance": "Markets, retirement and Danish mortgages",
-      "Danish Christmas": "Hygge, but make it statistical",
-      "Free choice": "Machine learning, climate and archery",
-    };
-    const DATA_BADGE = { real: ["real", "Real data"], simulated: ["sim", "Simulated"], curated: ["", "Curated"], mixed: ["real", "Real + simulated"] };
+    const CATS = [
+      { name: "Finance", key: "finance", blurb: "Money, markets and mortgages", color: "#0b7a3e", dark: "#3ccf7f" },
+      { name: "Danish Christmas", key: "christmas", blurb: "Hygge, but make it statistical", color: "#c8102e", dark: "#ff5a6e" },
+      { name: "Free choice", key: "free", blurb: "Machine learning, climate and archery", color: "#5b3fd6", dark: "#a593ff" },
+    ];
+    const DATA_BADGE = { real: ["real", "real data"], simulated: ["sim", "simulated"], curated: ["", "curated"], mixed: ["real", "real + sim"] };
     let projects = [], active = "All";
-
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-
-    function card(p) {
-      const [cls, label] = DATA_BADGE[p.data] || ["", p.data];
-      return `<a class="pcard" href="projects/${p.slug}/">
-        <img src="${p.thumb}" alt="Screenshot of the ${esc(p.title)} dashboard" loading="lazy">
-        <div class="body">
-          <span class="num">#${String(p.order).padStart(2, "0")}</span>
-          <h3>${esc(p.title)}</h3>
-          <p>${esc(p.tagline)}</p>
-          <div class="meta"><span class="badge ${cls}">${label}</span>${(p.tags || []).slice(0, 3).map((t) => `<span class="badge">${esc(t)}</span>`).join("")}</div>
-        </div></a>`;
-    }
+    const catColor = (c) => (DS.isDark() ? c.dark : c.color);
 
     function render() {
       const q = document.getElementById("search").value.trim().toLowerCase();
-      const match = (p) => !q || [p.title, p.tagline, ...(p.tags || [])].join(" ").toLowerCase().includes(q);
-      document.getElementById("sections").innerHTML = CATS.filter((c) => active === "All" || active === c).map((c) => {
-        const list = projects.filter((p) => p.category === c && match(p));
+      const match = (p) => !q || [p.title, p.oneliner, p.tagline, ...(p.tags || [])].join(" ").toLowerCase().includes(q);
+      const html = CATS.filter((c) => active === "All" || active === c.name).map((c) => {
+        const list = projects.filter((p) => p.category === c.name && match(p));
         if (!list.length) return "";
-        return `<h2 class="section-title">${c} <span class="count">${CAT_BLURB[c]} · ${list.length}</span></h2><div class="cards">${list.map(card).join("")}</div>`;
-      }).join("") || `<p class="muted">No projects match “${esc(q)}”.</p>`;
+        return `<section class="group" style="--c:${catColor(c)}">
+          <div class="group-head"><span class="dot" style="background:${catColor(c)}"></span><h2>${c.name}</h2><span class="blurb">${c.blurb}</span><span class="n">${list.length} project${list.length > 1 ? "s" : ""}</span></div>
+          <ol class="list">${list.map((p) => {
+            const [cls, label] = DATA_BADGE[p.data] || ["", p.data];
+            return `<li><a href="projects/${p.slug}/" data-thumb="${p.thumb}">
+              <span class="num">${String(p.order).padStart(2, "0")}</span>
+              <span><span class="t">${esc(p.title)}</span><span class="tags"><span class="badge ${cls}">${label}</span></span><span class="o">${esc(p.oneliner || p.tagline)}</span></span>
+              <span class="arrow">→</span></a></li>`;
+          }).join("")}</ol></section>`;
+      }).join("");
+      document.getElementById("groups").innerHTML = html || `<p class="muted" style="margin-top:30px">Nothing matches “${esc(q)}”. Try “Christmas” or “regression”.</p>`;
+      wirePreview();
     }
 
+    // Floating screenshot preview that follows the cursor
+    const pv = document.getElementById("preview"), pvImg = pv.querySelector("img");
+    function wirePreview() {
+      document.querySelectorAll("ol.list a").forEach((a) => {
+        a.addEventListener("mouseenter", () => { pvImg.src = a.dataset.thumb; pv.classList.add("show"); });
+        a.addEventListener("mouseleave", () => pv.classList.remove("show"));
+      });
+    }
+    let px = 0, py = 0, tx = 0, ty = 0;
+    addEventListener("mousemove", (e) => { tx = e.clientX + 28; ty = e.clientY - 120; });
+    (function follow() {
+      px += (tx - px) * 0.18; py += (ty - py) * 0.18;
+      const x = Math.min(px, innerWidth - 360), y = Math.max(70, Math.min(py, innerHeight - 230));
+      pv.style.left = x + "px"; pv.style.top = y + "px";
+      requestAnimationFrame(follow);
+    })();
+
     function chips() {
-      const box = document.getElementById("filters");
-      ["All", ...CATS].reverse().forEach((c) => {
+      const bar = document.getElementById("bar"), search = document.getElementById("search");
+      ["All", ...CATS.map((c) => c.name)].forEach((c) => {
         const b = document.createElement("button");
         b.className = "chip"; b.textContent = c; b.setAttribute("aria-pressed", c === active);
-        b.onclick = () => { active = c; box.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", x.textContent === c)); render(); };
-        box.prepend(b);
+        b.onclick = () => { active = c; bar.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", x.textContent === c)); render(); };
+        bar.insertBefore(b, search);
       });
     }
 
+    // Typewriter ticker cycling through the one-liners
+    function ticker() {
+      const el = document.getElementById("ticker");
+      const lines = projects.map((p) => p.oneliner).filter(Boolean).sort(() => Math.random() - 0.5);
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.innerHTML = `<b>›</b> ${esc(lines[0])}`; return; }
+      let i = 0, j = 0, dir = 1;
+      (function tick() {
+        const s = lines[i];
+        j += dir;
+        el.innerHTML = `<b>›</b> ${esc(s.slice(0, j))}<span class="cursor"></span>`;
+        if (dir === 1 && j >= s.length) { dir = -1; return setTimeout(tick, 2600); }
+        if (dir === -1 && j <= 0) { dir = 1; i = (i + 1) % lines.length; return setTimeout(tick, 300); }
+        setTimeout(tick, dir === 1 ? 26 : 9);
+      })();
+    }
+
+    const surprise = () => { const p = projects[Math.floor(Math.random() * projects.length)]; location.href = `projects/${p.slug}/`; };
+    document.getElementById("surprise").onclick = surprise;
+    addEventListener("keydown", (e) => {
+      if (e.target.matches("input, textarea, select")) { if (e.key === "Escape") e.target.blur(); return; }
+      if (e.key === "/") { e.preventDefault(); document.getElementById("search").focus(); }
+      if (e.key === "r") surprise();
+      if (e.key === "d") { DS.toggleTheme(); render(); }
+    });
+    document.getElementById("theme-toggle").addEventListener("click", () => setTimeout(render, 0));
+
     DS.loadJSON("projects.json").then((d) => {
       projects = d;
-      const real = d.filter((p) => p.data === "real" || p.data === "mixed").length;
-      document.getElementById("stats").innerHTML =
-        `<div><b>${d.length}</b>projects</div><div><b>${real}</b>use real data</div><div><b>${CATS.length}</b>themes</div><div><b>1871–2026</b>years of data covered</div>`;
-      chips(); render();
+      chips(); render(); ticker();
       document.getElementById("search").addEventListener("input", render);
     });
   </script>

@@ -11,7 +11,20 @@
     .hero .kicker { color: #c8102e; }
     :root[data-theme="dark"] .hero .kicker { color: #ee6a7c; }
     .replay-bar { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:6px 0; }
-    .replay-bar input[type=range] { width: 320px; }
+    .replay-bar input[type=range] { flex: 1 1 200px; max-width: 420px; }
+    .toy-grid { display:grid; grid-template-columns: minmax(0,1fr) 250px; gap: 22px; align-items: start; }
+    .toy-grid > div { min-width: 0; }
+    .toy-side { display:flex; flex-direction:column; gap:14px; }
+    .toy-side .kpi.hero-kpi .value { font-size: 3.4rem; }
+    .toy h2#t3 { font-size: 1.25rem; margin: 4px 0 10px; }
+    .toy details.more-knobs { margin-top: 14px; }
+    .dice { display:inline-block; }
+    .dice.spin { animation: dicespin .6s cubic-bezier(.3,.7,.3,1); }
+    @keyframes dicespin { 0% { transform: rotate(0) scale(1); } 50% { transform: rotate(540deg) scale(1.5); } 100% { transform: rotate(720deg) scale(1); } }
+    @media (prefers-reduced-motion: reduce) { .dice.spin { animation: none; } }
+    :root[data-theme="dark"] body[data-cat] { --cat-soft: #2a2622; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body[data-cat] { --cat-soft: #2a2622; } }
+    @media (max-width: 860px) { .toy-grid { grid-template-columns: minmax(0,1fr); } .toy-side { order: -1; } .toy-side .kpi.hero-kpi .value { font-size: 2.6rem; } .toy { padding: 22px 16px; } }
   </style>
 </head>
 <body>
@@ -25,37 +38,44 @@
   <main class="page">
     <section class="hero">
       <div class="kicker">Danish Christmas · <span class="badge sim">Simulated</span></div>
-      <h1>Pakkeleg: who walks away empty-handed?</h1>
-      <p class="lede"><em>Pakkeleg</em> (gift play) is the Danish game where a six on the dice wins a present and the last minutes are pure plunder. With 5 players, 10 gifts and 8 minutes of stealing, phase 1 takes about 60 rolls (10 minutes) and roughly one player in five still ends with nothing, even though every roll is perfectly fair. Who the thieves pick matters even more: a table of richest-raiders keeps the Gini at 0.18, a table of poorest-raiders hits 0.56, and the one policy nobody can profitably invade is the humble neighbour rule.</p>
+      <h1>Who goes home <em>empty-handed</em> at the gift game?</h1>
+      <p class="lede">Pakkeleg, but every player is a robot with a stealing strategy. Every roll is perfectly fair, yet about <strong id="lede-zero">1 in 5</strong> players still ends with nothing.</p>
     </section>
 
-    <div class="controls">
+    <section class="toy">
+      <h2 id="t3">Replay one game</h2>
+      <div class="controls">
       <div class="control"><label for="players">Players</label><input type="range" id="players" min="2" max="10" value="5"><span class="val" id="players-val"></span></div>
-      <div class="control"><label for="gifts">Gifts in the middle</label><input type="range" id="gifts" min="3" max="30" value="10"><span class="val" id="gifts-val"></span></div>
-      <div class="control"><label for="minutes">Phase 2 (minutes)</label><input type="range" id="minutes" min="0" max="20" value="8"><span class="val" id="minutes-val"></span></div>
-      <div class="control"><label for="sec">Seconds per roll</label><input type="range" id="sec" min="3" max="30" value="10"><span class="val" id="sec-val"></span></div>
       <div class="control"><label for="variant">Rule variant</label>
         <select id="variant"><option value="six">Six only: six takes / steals</option><option value="give1">1 gives a gift away, 6 takes</option><option value="double">Double dice: double takes, 6-6 takes two</option></select></div>
       <div class="control"><label for="target">Thieves steal from</label>
         <select id="target"><option value="random">A random holder</option><option value="richest">The richest holder</option></select></div>
+      </div>
+      <div class="replay-bar"><button id="play">Play</button><button id="newgame"><span class="dice" id="dice">🎲</span> Roll a new game</button><input type="range" id="tpos" min="0" max="100" value="100"><span class="val" id="tpos-val" style="font-family:var(--mono)"></span></div>
+      <div class="toy-grid">
+        <div><div id="chart3" class="chart"></div>
+          <details class="table-view"><summary>Show data table</summary><div id="table3"></div></details></div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label">P(a player ends with zero)</div><div class="value" id="kpi-zero">–</div><div class="note" id="kpi-zero-n"></div></div>
+          <div class="small muted">Gifts held by each player after every roll; the top three finishers are coloured. Dashed line = the pile runs out and the stealing begins. Drag the slider or press play.</div>
+        </div>
+      </div>
+      <details class="more-knobs"><summary>More knobs</summary><div class="controls">
+      <div class="control"><label for="gifts">Gifts in the middle</label><input type="range" id="gifts" min="3" max="30" value="10"><span class="val" id="gifts-val"></span></div>
+      <div class="control"><label for="minutes">Phase 2 (minutes)</label><input type="range" id="minutes" min="0" max="20" value="8"><span class="val" id="minutes-val"></span></div>
+      <div class="control"><label for="sec">Seconds per roll</label><input type="range" id="sec" min="3" max="30" value="10"><span class="val" id="sec-val"></span></div>
       <div class="control"><label for="seed">Seed</label><input type="number" id="seed" value="42" min="1" max="99999" style="width:100px"></div>
-    </div>
+      </div></details>
+    </section>
 
-    <div class="grid cols-4">
+    <div class="section-label">What the data says</div>
+    <div class="grid cols-3">
       <div class="kpi"><div class="label">Expected phase 1</div><div class="value" id="kpi-p1">–</div><div class="note" id="kpi-p1-n"></div></div>
-      <div class="kpi"><div class="label">P(a player ends with zero)</div><div class="value" id="kpi-zero">–</div><div class="note" id="kpi-zero-n"></div></div>
       <div class="kpi"><div class="label">Expected max gifts</div><div class="value" id="kpi-max">–</div><div class="note" id="kpi-max-n"></div></div>
       <div class="kpi"><div class="label">Gini of final gifts</div><div class="value" id="kpi-gini">–</div><div class="note">0 = equal, 1 = one player has all</div></div>
     </div>
 
-    <div class="grid cols-2" style="margin-top:16px">
-      <div class="card span-2">
-        <h2 id="t3">Replay one game</h2>
-        <div class="sub">Gifts held by each player after every roll. The three players with the most gifts at the end are coloured, everybody else is grey. Dashed line = the middle pile runs out and the stealing begins. Drag the slider or press play.</div>
-        <div class="replay-bar"><button id="play">Play</button><button id="newgame">New game</button><input type="range" id="tpos" min="0" max="100" value="100"><span class="val" id="tpos-val" style="font-family:var(--mono)"></span></div>
-        <div id="chart3" class="chart tall"></div>
-        <details class="table-view"><summary>Show data table</summary><div id="table3"></div></details>
-      </div>
+    <div class="grid cols-2" style="margin-top:18px">
       <div class="card">
         <h2 id="t1">Game length</h2>
         <div class="sub">Histogram of total game length (phase 1 + timed phase 2) in minutes; hover for rolls.</div>
@@ -82,8 +102,9 @@
       </div>
     </div>
 
-    <section id="tourney" style="margin-top:32px">
-      <h2 style="font-size:1.5rem;margin:0 0 6px">The thieves' tournament: who should you steal from? <span class="badge sim">Simulated</span></h2>
+    <div class="section-label">Going deeper</div>
+    <section id="tourney">
+      <h2 style="margin:0 0 6px">The thieves' tournament: who should you steal from? <span class="badge sim">Simulated</span></h2>
       <p class="muted" style="margin:0 0 12px">Five victim-choice policies (richest, random, poorest, revenge, neighbour) play against each other at mixed tables. Reference run from Python (30,000 games per cell, 5 players, 10 gifts, 8 minutes at 10 s per roll, six variant); press the button to re-run it in your browser with the controls above.</p>
       <div class="replay-bar"><button id="trun">Re-run in browser with current controls (1,500 games per cell)</button><label class="muted" for="tmetric">Heatmap shows</label><select id="tmetric"><option value="mean">Mean gifts of the row player</option><option value="pz">P(row player ends with zero)</option></select><span class="val" id="tstatus" style="font-family:var(--mono)"></span></div>
       <div class="grid cols-2" style="margin-top:12px">
@@ -113,7 +134,8 @@
     <div class="insight card" style="margin-top:12px"><strong>Phase 2 decides the winners.</strong> With random victims, plundering <em>raises</em> the share of empty-handed players (a player holding one gift is one theft from zero, and thieves are as likely to be rich as poor). Switch the thieves to "the richest holder" and inequality collapses instead.</div>
     <div class="insight card" style="margin-top:12px"><strong>Seat position is a rounding error</strong> in phase 1 (the first seats have a slight head start) and vanishes in phase 2. Blame the dice, not the seating plan.</div>
 
-    <section class="card method" style="margin-top:16px">
+    <div class="section-label">How it works</div>
+    <section class="card method" style="margin-top:0">
       <h2>Method & data</h2>
       <p><strong>Simulated, no real data.</strong> Rules vary between families; this models the common version. Phase 1: players roll in seat order, a "take" moves one gift from the middle to the roller until the pile is empty. Phase 2: the timer allows floor(60 x minutes / seconds per roll) more rolls; a take steals from another player (random holder or richest). Variants: <em>1 gives away</em> (a one hands one of your gifts to the player on your left, in both phases); <em>double dice</em> (a double takes one gift, double-six takes two, giving 7/36 gifts per roll).</p>
       <p><strong>Engine.</strong> Browser: 3,000 seeded games (<code>DS.rng(seed)</code>) per update, all charts from the same games except the replay (one extra game). Python (<code>analysis/build.py</code>): 6,000 games per variant at the defaults plus an exact Markov-chain expectation for phase 1. Python at defaults: <span id="pycheck"></span></p>
@@ -183,13 +205,13 @@
       }
       const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
       const m1 = mean(p1s), pz = zeroPl / (NG * n);
-      $("kpi-p1").textContent = m1.toFixed(0) + " rolls";
+      DS.countUp($("kpi-p1"), m1, (v) => v.toFixed(0) + " rolls");
       $("kpi-p1-n").textContent = "≈ " + (m1 * P.sec / 60).toFixed(1) + " min at " + P.sec + " s/roll; Markov exact " + markov(P.variant, G).toFixed(1);
-      $("kpi-zero").textContent = DS.fmt.pct(pz);
+      DS.countUp($("kpi-zero"), pz, (v) => DS.fmt.pct(v)); $("lede-zero").textContent = "1 in " + Math.round(1 / pz);
       $("kpi-zero-n").textContent = "share of players holding nothing at the end (0% in a perfectly fair split)";
-      $("kpi-max").textContent = mean(mx).toFixed(2);
+      DS.countUp($("kpi-max"), mean(mx), (v) => v.toFixed(2));
       $("kpi-max-n").textContent = "of " + G + " gifts, vs " + (G / n).toFixed(1) + " if equal";
-      $("kpi-gini").textContent = mean(gin).toFixed(3);
+      DS.countUp($("kpi-gini"), mean(gin), (v) => v.toFixed(3));
 
       // chart 1: length histogram (total minutes)
       const rollsTot = totals, lo = Math.min(...rollsTot), hi = Math.max(...rollsTot);
@@ -256,7 +278,7 @@
     ["players", "gifts", "minutes", "sec", "seed"].forEach((id) => { const el = $(id); el.addEventListener("input", () => { const o = $(id + "-val"); if (o) o.textContent = id === "sec" ? el.value + " s" : id === "minutes" ? el.value + " min" : el.value; update(); }); const o = $(id + "-val"); if (o) o.textContent = id === "sec" ? el.value + " s" : id === "minutes" ? el.value + " min" : el.value; });
     $("variant").addEventListener("input", update); $("target").addEventListener("input", update);
     $("tpos").addEventListener("input", drawReplay);
-    $("newgame").addEventListener("click", () => newReplay(true));
+    $("newgame").addEventListener("click", () => { const d = $("dice"); d.classList.remove("spin"); void d.offsetWidth; d.classList.add("spin"); newReplay(true); });
     $("play").addEventListener("click", () => {
       if (timer) { clearInterval(timer); timer = null; $("play").textContent = "Play"; return; }
       const sl = $("tpos"); if (+sl.value >= +sl.max) sl.value = 0; $("play").textContent = "Pause";

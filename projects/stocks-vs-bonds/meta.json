@@ -1,1 +1,15 @@
-{"slug":"stocks-vs-bonds","title":"Stocks vs bonds through 150 years","category":"Finance","tagline":"Since 1871 stocks returned about 7.1% a year after inflation vs about 2.3% for a synthetic 10y bond; a 30-50% stock mix had the best risk-adjusted return and the shallowest drawdowns.","tags":["asset allocation","bonds","Sharpe","rebalancing"],"data":"real","order":3}
+{
+  "slug": "stocks-vs-bonds",
+  "title": "Stocks vs bonds through 150 years",
+  "category": "Finance",
+  "tagline": "Since 1871 stocks returned about 7.1% a year after inflation vs about 2.3% for a synthetic 10y bond; a 30-50% stock mix had the best risk-adjusted return and the shallowest drawdowns.",
+  "tags": [
+    "asset allocation",
+    "bonds",
+    "Sharpe",
+    "rebalancing"
+  ],
+  "data": "real",
+  "order": 3,
+  "oneliner": "Stocks, bonds, or 60/40? I rebalanced every month since 1871 to find out."
+}

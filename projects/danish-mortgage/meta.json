@@ -1,1 +1,18 @@
-{"slug": "danish-mortgage", "title": "Fixed or adjustable? Danish mortgage simulator", "category": "Finance", "tagline": "Real StatBank backtest of F-kort vs 30-year fixed since 2003 (incl. the 2022 shock), Vasicek calibrated to real rates, plus a simulator for your own assumptions.", "tags": ["mortgage", "realkredit", "Vasicek", "Monte Carlo", "amortization", "backtest", "Statistics Denmark"], "data": "mixed", "order": 5}
+{
+  "slug": "danish-mortgage",
+  "title": "Fixed or adjustable? Danish mortgage simulator",
+  "category": "Finance",
+  "tagline": "Real StatBank backtest of F-kort vs 30-year fixed since 2003 (incl. the 2022 shock), Vasicek calibrated to real rates, plus a simulator for your own assumptions.",
+  "tags": [
+    "mortgage",
+    "realkredit",
+    "Vasicek",
+    "Monte Carlo",
+    "amortization",
+    "backtest",
+    "Statistics Denmark"
+  ],
+  "data": "mixed",
+  "order": 5,
+  "oneliner": "Fixed or F-kort? I replayed every Danish mortgage since 2003, including 2022."
+}

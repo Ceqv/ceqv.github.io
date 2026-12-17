@@ -1,1 +1,17 @@
-{"slug": "white-christmas-odds", "title": "Will it be a white Christmas in Denmark?", "category": "Danish Christmas", "tagline": "Real DMI snow observations since 1971: station coverage on 24 Dec, Bayesian odds, waiting times and a station map, checked against the official list. Includes a walk-forward Brier/log-loss backtest of the Beta-Binomial model.", "tags": ["DMI open data", "Bayesian", "Beta-Binomial", "logistic", "climate", "map"], "data": "real", "order": 8}
+{
+  "slug": "white-christmas-odds",
+  "title": "Will it be a white Christmas in Denmark?",
+  "category": "Danish Christmas",
+  "tagline": "Real DMI snow observations since 1971: station coverage on 24 Dec, Bayesian odds, waiting times and a station map, checked against the official list. Includes a walk-forward Brier/log-loss backtest of the Beta-Binomial model.",
+  "tags": [
+    "DMI open data",
+    "Bayesian",
+    "Beta-Binomial",
+    "logistic",
+    "climate",
+    "map"
+  ],
+  "data": "real",
+  "order": 8,
+  "oneliner": "Will it snow on the 24th? DMI's weather stations since 1971 say probably not."
+}

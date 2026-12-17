@@ -1,1 +1,15 @@
-{"slug":"cape-valuation","title":"Is the market expensive? CAPE vs the next 10 years","category":"Finance","tagline":"CAPE explains about a quarter of the variation in the next decade's real S&P 500 return, but under 4% of next year's: valuations speak about decades, not years.","tags":["CAPE","Shiller","valuation","regression"],"data":"real","order":2}
+{
+  "slug": "cape-valuation",
+  "title": "Is the market expensive? CAPE vs the next 10 years",
+  "category": "Finance",
+  "tagline": "CAPE explains about a quarter of the variation in the next decade's real S&P 500 return, but under 4% of next year's: valuations speak about decades, not years.",
+  "tags": [
+    "CAPE",
+    "Shiller",
+    "valuation",
+    "regression"
+  ],
+  "data": "real",
+  "order": 2,
+  "oneliner": "The market looks expensive. I asked 150 years of data whether that has ever mattered."
+}

@@ -8,6 +8,8 @@
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
   <style>
+    :root[data-theme="dark"] body[data-cat] { --cat-soft: #2a2622; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body[data-cat] { --cat-soft: #2a2622; } }
     .picker { flex: 2 1 320px; } .picker input { width: 100%; }
     .recs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
     .rec { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; cursor: pointer; }
@@ -23,7 +25,18 @@
     .tag.all { border-color: var(--accent); font-weight: 700; }
     .rec .per { font-size: .76rem; color: var(--text-secondary); margin-top: 4px; }
     .rec.static { cursor: default; }
-    @media (max-width: 800px) { .grid.cols-4, .grid.cols-2 { grid-template-columns: 1fr; } .span-2 { grid-column: auto; } }
+    .toy-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; align-items: start; }
+    .toy-side { display: flex; flex-direction: column; gap: 14px; }
+    .hero-kpi { padding: 22px 24px; }
+    .hero-kpi .value { font-size: 4.2rem; line-height: 1; }
+    .hero-kpi .note strong { color: var(--bg); font-family: var(--display); font-size: 1.25rem; font-weight: 560; }
+    .toy .blend-picks { align-items: end; }
+    .dice.rolling .die { display: inline-block; animation: spin .55s ease-in-out; }
+    @keyframes spin { to { transform: rotate(540deg) scale(1.25); } }
+    .shuffling { opacity: .6; transition: opacity .1s; }
+    .rec { transition: transform .15s, border-color .15s; } .rec:hover { transform: translateY(-2px); }
+    @media (max-width: 860px) { .toy { padding: 22px 16px; } .toy-grid { grid-template-columns: 1fr; } .hero-kpi .value { font-size: 3.2rem; } }
+    @media (prefers-reduced-motion: reduce) { .dice.rolling .die { animation: none; } }
   </style>
 </head>
 <body>
@@ -37,54 +50,75 @@
   <main class="page">
     <section class="hero">
       <div class="kicker">Free choice · <span class="badge real">Real data</span></div>
-      <h1>What should you play after the game you love?</h1>
+      <h1>Pick two games you love. <em>Get a third.</em></h1>
       <p class="lede" id="lede">Loading…</p>
     </section>
 
-    <div class="controls">
-      <div class="control picker"><label for="pick">Pick a game (type to search)</label><input type="text" id="pick" list="games" autocomplete="off" placeholder="e.g. Pandemic"><datalist id="games"></datalist></div>
-      <div class="control"><button id="rand" type="button">Surprise me</button></div>
-      <div class="control"><label for="players">Players</label><select id="players"><option value="0">Any</option></select></div>
-      <div class="control"><label for="maxtime">Max playtime</label><input type="range" id="maxtime" min="15" max="300" step="15" value="300"><span class="val" id="maxtime-val"></span></div>
-      <div class="control"><label for="y0">Published from</label><input type="range" id="y0" min="1950" max="2023" value="1950"><span class="val" id="y0-val"></span></div>
-      <div class="control"><label for="y1">Published to</label><input type="range" id="y1" min="1950" max="2023" value="2023"><span class="val" id="y1-val"></span></div>
-    </div>
+    <section class="toy" id="blend">
+      <div class="blend-picks">
+        <div class="control"><label for="bp0">Favourite 1</label><input type="text" id="bp0" list="games" autocomplete="off"><datalist id="games"></datalist></div>
+        <div class="control"><label for="bp1">Favourite 2</label><input type="text" id="bp1" list="games" autocomplete="off"></div>
+        <div class="control"><label for="bp2">Favourite 3 (optional)</label><input type="text" id="bp2" list="games" autocomplete="off"></div>
+        <div class="control"><button type="button" class="dice primary" id="dice"><span class="die">🎲</span> Roll two favourites</button></div>
+      </div>
+      <details class="more-knobs"><summary>More knobs</summary>
+        <div class="controls">
+          <div class="control"><label style="text-transform:none;letter-spacing:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="bx" checked> Hide editions, expansions and spin-offs of the picks</label></div>
+          <div class="control"><label for="players">Players</label><select id="players"><option value="0">Any</option></select></div>
+          <div class="control"><label for="maxtime">Max playtime</label><input type="range" id="maxtime" min="15" max="300" step="15" value="300"><span class="val" id="maxtime-val"></span></div>
+          <div class="control"><label for="y0">Published from</label><input type="range" id="y0" min="1950" max="2023" value="1950"><span class="val" id="y0-val"></span></div>
+          <div class="control"><label for="y1">Published to</label><input type="range" id="y1" min="1950" max="2023" value="2023"><span class="val" id="y1-val"></span></div>
+        </div>
+      </details>
+      <h2 id="t-blend" style="margin-top:16px">Games like these</h2>
+      <div class="toy-grid">
+        <div>
+          <div class="sub" id="s-blend">Taste vectors (48-dimension SVD of mechanics, categories, weight and era) of your favourites are averaged; bars show each recommendation's similarity to each favourite.</div>
+          <div id="c-blend" class="chart"></div>
+          <details class="table-view"><summary>Show data table</summary><div id="table-blend"></div></details>
+        </div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label">Best blend match</div><div class="value" id="k-bm">–</div><div class="note" id="k-bmn">–</div></div>
+          <div class="insight" id="ins4" style="margin:0"></div>
+        </div>
+      </div>
+    </section>
 
-    <div class="grid cols-4">
+    <div class="section-label">What the data says</div>
+    <div id="blend-recs" class="recs"></div>
+
+    <div class="grid cols-4" style="margin-top:18px">
       <div class="kpi"><div class="label">Games in index</div><div class="value" id="k-n">–</div><div class="note" id="k-nn">–</div></div>
       <div class="kpi"><div class="label">Picked game rating</div><div class="value" id="k-r">–</div><div class="note" id="k-rn">–</div></div>
       <div class="kpi"><div class="label">BGG rank (of all games)</div><div class="value" id="k-rank">–</div><div class="note" id="k-rankn">–</div></div>
       <div class="kpi"><div class="label">Avg similarity of recs</div><div class="value" id="k-sim">–</div><div class="note" id="k-simn">–</div></div>
     </div>
 
-    <div class="card" style="margin-top:16px">
+    <div class="card" style="margin-top:18px">
       <h2 id="t-recs">Recommendations</h2>
-      <div class="sub">Cosine similarity on mechanics, categories, playtime, age, player count and year. Click a card to jump to that game.</div>
+      <div class="sub">Just one game? Cosine similarity on mechanics, categories, playtime, age, player count and year. Click a card to jump to that game.</div>
+      <div class="controls" style="margin-bottom:12px">
+        <div class="control picker"><label for="pick">Pick a game (type to search)</label><input type="text" id="pick" list="games" autocomplete="off" placeholder="e.g. Pandemic"></div>
+        <div class="control"><button id="rand" type="button">Surprise me</button></div>
+      </div>
       <div id="recs" class="recs"></div>
       <details class="table-view"><summary>Show data table</summary><div id="table-recs"></div></details>
     </div>
 
-    <div class="card" style="margin-top:16px" id="blend">
-      <h2 id="t-blend">Games like these</h2>
-      <div class="sub" id="s-blend">Pick 2 or 3 favourites: their taste vectors (48-dimension SVD of mechanics, categories, weight and era) are averaged and the nearest games to that blend are recommended.</div>
-      <div class="blend-picks">
-        <div class="control"><label for="bp0">Favourite 1</label><input type="text" id="bp0" list="games" autocomplete="off"></div>
-        <div class="control"><label for="bp1">Favourite 2</label><input type="text" id="bp1" list="games" autocomplete="off"></div>
-        <div class="control"><label for="bp2">Favourite 3 (optional)</label><input type="text" id="bp2" list="games" autocomplete="off"></div>
-        <div class="control"><label style="text-transform:none;letter-spacing:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="bx" checked> Hide editions, expansions and spin-offs of the picks</label></div>
-      </div>
-      <div id="blend-recs" class="recs"></div>
-      <div id="c-blend" class="chart" style="margin-top:12px"></div>
-      <details class="table-view"><summary>Show data table</summary><div id="table-blend"></div></details>
-      <div class="insight" id="ins4" style="margin-top:12px"></div>
-    </div>
-
-    <div class="grid cols-2" style="margin-top:16px">
+    <div class="grid cols-2" style="margin-top:18px">
       <div class="card span-2">
         <h2 id="t-sc">Where the recommendations sit</h2>
         <div class="sub">Average BGG rating vs publication year for a random 1,500-game sample (grey); the picked game and its (filtered) recommendations are highlighted. Hover for names.</div>
         <div id="c-sc" class="chart tall"></div>
       </div>
+    </div>
+
+    <div class="grid cols-3" style="margin-top:18px">
+      <div class="insight" id="ins1"></div><div class="insight" id="ins2"></div><div class="insight" id="ins3"></div>
+    </div>
+
+    <div class="section-label">Going deeper</div>
+    <div class="grid cols-2">
       <div class="card">
         <h2>Economy and engine-building mechanics earn the highest ratings</h2>
         <div class="sub">Mean rating of the 15 best mechanics with 30+ games, as distance from the all-game mean (dashed). Caveat: mechanics correlate with game weight and age, so this is association.</div>
@@ -104,11 +138,8 @@
       </div>
     </div>
 
-    <div class="grid cols-3" style="margin-top:16px">
-      <div class="insight" id="ins1"></div><div class="insight" id="ins2"></div><div class="insight" id="ins3"></div>
-    </div>
-
-    <section class="card method" style="margin-top:16px">
+    <div class="section-label">How it works</div>
+    <section class="card method">
       <h2>Method & data</h2>
       <p><b>Data.</b> <a href="https://github.com/rfordatascience/tidytuesday/tree/master/data/2022/2022-01-25">TidyTuesday 2022-01-25</a> (BoardGameGeek <code>details.csv</code> and <code>ratings.csv</code>, <span id="m-raw"></span> games). Real data. I keep games with at least 500 ratings and a publication year from 1950: <span id="m-n"></span> games.</p>
       <p><b>Recommender.</b> Mechanics and categories become a multi-hot matrix weighted with sublinear TF-IDF (rare tags count more), joined with scaled numeric features (log playtime, minimum age, average player count, year) at reduced weight. Cosine similarity of the combined vectors; the 10 nearest neighbours of each game are precomputed. Ratings are not used, so a recommendation is "similar", not "better". The filters in the controls are applied to those 10 neighbours, so strict filters can leave few results.</p>
@@ -127,8 +158,8 @@
     const byLabel = new Map(GAMES.map((g) => [label(g), g]));
     document.getElementById("games").innerHTML = GAMES.map((g) => `<option value="${esc(label(g))}"></option>`).join("");
     const ng = GAMES.length;
-    document.getElementById("lede").innerHTML = `Pick a board game, or blend two or three favourites, and get the closest relatives among <b>${DS.fmt.num(ng)}</b> BoardGameGeek titles, by mechanics, theme and weight. A rating model on the same features explains <b>${(D.cv.gboost*100).toFixed(0)}%</b> of the variation in BGG ratings, mostly through publication year, number of mechanics and playtime.`;
-    document.getElementById("k-n").textContent = DS.fmt.num(ng); document.getElementById("k-nn").textContent = `of ${DS.fmt.num(D.n_raw)} games; 500+ ratings`;
+    document.getElementById("lede").innerHTML = `I averaged the taste vectors of your favourites and searched <strong>${DS.fmt.num(ng)}</strong> BoardGameGeek titles for whatever sits closest. Ratings are a separate story: a model on the same features explains <strong>${(D.cv.gboost*100).toFixed(0)}%</strong> of their variation.`;
+    DS.countUp("k-n", ng, (v) => DS.fmt.num(v)); document.getElementById("k-nn").textContent = `of ${DS.fmt.num(D.n_raw)} games; 500+ ratings`;
     document.getElementById("m-k").textContent = D.vec_dim; document.getElementById("m-var").textContent = (D.vec_var * 100).toFixed(0) + "%"; document.getElementById("m-ov").textContent = (D.vec_overlap * 100).toFixed(0) + "%";
     document.getElementById("m-raw").textContent = DS.fmt.num(D.n_raw); document.getElementById("m-n").textContent = DS.fmt.num(ng);
     document.getElementById("cv").textContent = `boosting ${D.cv.gboost.toFixed(2)}, ridge ${D.cv.ridge.toFixed(2)}`;
@@ -155,13 +186,13 @@
     }
     function update() {
       recs = cur.nb.map((j, k) => ({ g: GAMES[j], s: cur.sims[k] })).filter((x) => filt(x.g));
-      document.getElementById("k-r").textContent = cur.avg.toFixed(2);
+      DS.countUp("k-r", cur.avg, (v) => v.toFixed(2));
       document.getElementById("k-rn").textContent = `${DS.fmt.num(cur.nr)} ratings · ${cur.year}`;
-      document.getElementById("k-rank").textContent = cur.rank ? "#" + DS.fmt.num(cur.rank) : "n/a";
+      if (cur.rank) DS.countUp("k-rank", cur.rank, (v) => "#" + DS.fmt.num(v)); else { document.getElementById("k-rank").textContent = "n/a"; document.getElementById("k-rank").dataset.v = 0; }
       const better = GAMES.filter((g) => g.avg > cur.avg).length;
       document.getElementById("k-rankn").textContent = `#${better + 1} of ${DS.fmt.num(ng)} by raw rating in this index`;
       const avgs = recs.length ? recs.reduce((a, x) => a + x.s, 0) / recs.length : NaN;
-      document.getElementById("k-sim").textContent = recs.length ? avgs.toFixed(0) + "%" : "–";
+      if (recs.length) DS.countUp("k-sim", avgs, (v) => v.toFixed(0) + "%"); else document.getElementById("k-sim").textContent = "–";
       document.getElementById("k-simn").textContent = `${recs.length} of 10 neighbours pass filters; index avg ${(D.mean_sim * 100).toFixed(0)}%`;
       document.getElementById("t-recs").textContent = `If you like ${cur.name}, try…`;
       const ctags = new Set(cur.tags.filter((t) => V[t].kind === "m"));
@@ -230,7 +261,7 @@
     function renderBlend() {
       blendPicks = bp.map((el) => byLabel.get(el.value)).filter(Boolean).filter((g, i, a) => a.indexOf(g) === i);
       const box = document.getElementById("blend-recs");
-      if (blendPicks.length < 2) { blendRecs = []; box.innerHTML = `<p class="muted">Pick at least two different games above.</p>`; document.getElementById("t-blend").textContent = "Games like these"; document.getElementById("ins4").innerHTML = ""; document.getElementById("c-blend").innerHTML = ""; return; }
+      if (blendPicks.length < 2) { blendRecs = []; box.innerHTML = `<p class="muted">Pick at least two different games above.</p>`; document.getElementById("t-blend").textContent = "Games like these"; document.getElementById("ins4").innerHTML = ""; document.getElementById("c-blend").innerHTML = ""; document.getElementById("k-bm").textContent = "–"; document.getElementById("k-bmn").textContent = "pick two games"; return; }
       const m = new Array(KD).fill(0); blendPicks.forEach((g) => VEC[g.id].forEach((v, d) => m[d] += v));
       const nm = Math.hypot(...m) || 1; for (let d = 0; d < KD; d++) m[d] /= nm;
       const dot = (a, b) => { let s = 0; for (let d = 0; d < KD; d++) s += a[d] * b[d]; return s; };
@@ -247,6 +278,7 @@
       blendRecs = sc.slice(0, 9).map(([i, s]) => ({ g: GAMES[i], s, per: blendPicks.map((p) => dot(VEC[p.id], VEC[i])) }));
       const cnt = new Map(); blendPicks.forEach((p) => p.tags.forEach((t) => cnt.set(t, (cnt.get(t) || 0) + 1)));
       const np = blendPicks.length;
+      if (blendRecs[0]) { DS.countUp("k-bm", blendRecs[0].s * 100, (v) => v.toFixed(0) + "%"); document.getElementById("k-bmn").innerHTML = `<strong>${esc(blendRecs[0].g.name)}</strong><br>${blendRecs[0].g.year} · ★ ${blendRecs[0].g.avg.toFixed(2)}`; }
       document.getElementById("t-blend").textContent = `Blend of ${blendPicks.map((g) => g.name).join(" + ")}: ${blendRecs[0] ? blendRecs[0].g.name : "no match"} fits best`;
       box.innerHTML = blendRecs.map((x, r) => {
         const sh = x.g.tags.filter((t) => cnt.has(t)).sort((a, b) => cnt.get(b) - cnt.get(a));
@@ -262,10 +294,23 @@
     }
     function drawBlend() {
       if (!blendRecs.length) return; const c = DS.colors(), rv = blendRecs.slice().reverse();
+      document.getElementById("c-blend").style.height = Math.max(440, 90 + rv.length * blendPicks.length * 16) + "px";
       Plotly.react("c-blend", blendPicks.map((p, k) => ({ type: "bar", orientation: "h", name: "Similarity to " + p.name, x: rv.map((x) => x.per[k] * 100), y: rv.map((x) => x.g.name), marker: { color: DS.series(k) }, hovertemplate: "<b>%{y}</b><br>" + esc(p.name) + ": %{x:.0f}%<extra></extra>" })),
-        DS.layout({ barmode: "group", bargap: .3, xaxis: { title: "Cosine similarity to each favourite (%)" }, margin: { l: 220, t: 30 }, legend: { y: 1.08 }, height: 60 + rv.length * blendPicks.length * 14 + 80 }), DS.config);
+        DS.layout({ barmode: "group", bargap: .3, xaxis: { title: "Cosine similarity to each favourite (%)" }, margin: { l: 220, t: 30 }, legend: { y: 1.08 } }), DS.config);
     }
     DS.onRender(drawBlend);
+    // Delight: slot-machine roll of two favourites from the 1,500 most-rated games
+    const dice = document.getElementById("dice"), blendBox = document.getElementById("blend");
+    dice.addEventListener("click", () => {
+      const pool = GAMES.slice(0, Math.min(ng, 1500));
+      const pickTwo = () => { const a = pool[Math.floor(Math.random() * pool.length)]; let b; do { b = pool[Math.floor(Math.random() * pool.length)]; } while (b === a); return [a, b]; };
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const set = ([a, b], last) => { bp[0].value = label(a); bp[1].value = label(b); bp[2].value = ""; if (last) renderBlend(); };
+      if (reduce) { set(pickTwo(), true); return; }
+      dice.classList.remove("rolling"); void dice.offsetWidth; dice.classList.add("rolling");
+      let n = 0; blendBox.classList.add("shuffling");
+      const t = setInterval(() => { const last = ++n >= 6; set(pickTwo(), last); if (last) { clearInterval(t); blendBox.classList.remove("shuffling"); } }, 80);
+    });
     renderBlend();
     DS.table(document.getElementById("table-imp"), ["Feature", "Importance", "Ridge coef (std)"], D.importance.map((d) => [esc(d.name), d.imp.toFixed(3), d.ridge.toFixed(2)]));
 

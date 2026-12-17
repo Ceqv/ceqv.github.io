@@ -12,7 +12,16 @@
     .controls select { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
     .grid.k5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     @media (max-width: 860px) { .grid.k5 { grid-template-columns: 1fr; } }
-    .kpi .value { font-size: 1.6rem; }
+    .toy-grid { display: grid; grid-template-columns: minmax(0,1fr) 250px; gap: 22px; align-items: start; }
+    .toy-side { display: grid; gap: 12px; }
+    .toy .kpi .value { font-size: 1.9rem; }
+    .toy .kpi.hero-kpi .value { font-size: 3rem; }
+    .insights .insight { margin: 10px 0; }
+    .toy .caveat { margin: 0 0 14px; }
+    #tune.go .ico { animation: thunk .5s ease infinite; display: inline-block; }
+    @keyframes thunk { 0%,100% { transform: scale(1); } 50% { transform: scale(1.35) rotate(15deg); } }
+    @media (prefers-reduced-motion: reduce) { #tune.go .ico { animation: none; } }
+    @media (max-width: 860px) { .toy-grid { grid-template-columns: 1fr; } .toy-side { grid-template-columns: repeat(2, minmax(0,1fr)); } .toy .chart { height: 340px; } .toy { padding: 22px 16px; } }
     .caveat { border: 1px solid var(--border); border-left: 3px solid var(--warning); background: var(--surface-1); border-radius: var(--radius); padding: 10px 16px; margin-top: 16px; font-size: .9rem; color: var(--text-secondary); }
     .caveat strong { color: var(--text-primary); }
     .caveat[hidden] { display: none; }
@@ -29,35 +38,43 @@
   <main class="page">
     <section class="hero">
       <div class="kicker">Finance · <span class="badge real">Real data</span> <span class="badge">Bond series modelled</span> <span class="badge">+ Danish leg (StatBank)</span></div>
-      <h1>Stocks vs bonds through 150 years</h1>
-      <p class="lede">Since 1871, US stocks returned about 7.1% a year after inflation against about 2.3% for a 10-year government bond, but with a 77% worst drawdown. A mix of 30 to 50% stocks delivered the best return per unit of risk (Sharpe about 0.65) and the shallowest worst drawdown (about -43%). Bonds are not safe in real terms: they lost 64% from the 1940s to 1981. New: switch to Danish government bonds and Danish CPI (1987 onwards) and the bond leg returns about 3.5% a year instead of 2.0%.</p>
+      <h1>Stocks, bonds, or <em>60/40</em>?</h1>
+      <p class="lede">I rebalanced every month since 1871 to find out: stocks returned about <strong>7.1% a year</strong> after inflation against 2.3% for bonds, but a 30 to 50% stock mix had the best return per unit of risk. Bonds are not safe either, they lost 64% in real terms from the 1940s to 1981.</p>
     </section>
 
-    <div class="controls">
-      <div class="control"><label for="w">Stock weight</label><input type="range" id="w" min="0" max="100" step="5" value="60"><span class="val" id="w-val"></span></div>
-      <div class="control"><label for="start">Start year</label><input type="range" id="start" min="1871" max="2015" value="1871"><span class="val" id="start-val"></span></div>
-      <div class="control"><label for="end">End year</label><input type="range" id="end" min="1880" max="2026" value="2026"><span class="val" id="end-val"></span></div>
-      <div class="control"><label for="ds">Bond + CPI leg</label><select id="ds"><option value="us">US bonds + US CPI (1871-)</option><option value="dk">Danish bonds + Danish CPI (1987-)</option></select></div>
-      <div class="control"><label for="reb">Rebalancing</label><select id="reb"><option value="monthly">Monthly</option><option value="yearly">Yearly</option><option value="never">Never (buy and hold)</option></select></div>
-    </div>
-
-    <div class="caveat" id="dk-note" hidden><strong>Danish leg (stocks still S&amp;P 500 in USD).</strong> Bonds: Danish 10-year government bond yield (Statistics Denmark MPK3) through the same duration model; both legs deflated with Danish CPI (PRIS113/PRIS01). The stocks are <em>not</em> converted to DKK, so DKK/USD moves are ignored: this is a Danish-inflation view of the US stock index, not a Danish investor's FX-exposed return. Available 1987 onwards.</div>
-
-    <div class="grid cols-4 k5" style="margin-top:16px">
-      <div class="kpi"><div class="label">Real CAGR</div><div class="value" id="k-cagr">–</div><div class="note" id="n-cagr"></div></div>
-      <div class="kpi"><div class="label">Volatility</div><div class="value" id="k-vol">–</div><div class="note">annualized, monthly data</div></div>
-      <div class="kpi"><div class="label">Max drawdown</div><div class="value" id="k-dd">–</div><div class="note">real, peak to trough</div></div>
-      <div class="kpi"><div class="label">Sharpe (real)</div><div class="value" id="k-sh">–</div><div class="note">real return / volatility, i.e. excess over CPI</div></div>
-      <div class="kpi"><div class="label">Worst 10 years</div><div class="value" id="k-w10">–</div><div class="note" id="n-w10">annualized real</div></div>
-    </div>
-
-    <div class="grid cols-2" style="margin-top:16px">
-      <div class="card span-2">
-        <h2 id="t1">Growth of 1</h2>
-        <div class="sub">Real value of 1 (log scale), dividends and coupons reinvested, after inflation. Chosen mix against all-stocks and all-bonds.</div>
-        <div id="c-growth" class="chart tall"></div>
-        <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
+    <section class="toy" id="toy">
+      <h2 id="t1">Growth of 1</h2>
+      <div class="sub muted small">Real value of 1 (log scale), dividends and coupons reinvested, after inflation. Chosen mix against all-stocks and all-bonds.</div>
+      <div class="controls">
+        <div class="control" style="min-width:260px"><label for="w">Stock weight</label><input type="range" id="w" min="0" max="100" step="5" value="60"><span class="val" id="w-val"></span></div>
+        <div class="control"><label for="ds">Bond + CPI leg</label><select id="ds"><option value="us">US bonds + US CPI (1871-)</option><option value="dk">Danish bonds + Danish CPI (1987-)</option></select></div>
+        <div class="control"><label for="reb">Rebalancing</label><select id="reb"><option value="monthly">Monthly</option><option value="yearly">Yearly</option><option value="never">Never (buy and hold)</option></select></div>
+        <div class="control"><label>&nbsp;</label><button id="tune" class="primary" type="button"><span class="ico" id="tune-ico">&#127919;</span> <span id="tune-txt">Find the sweet spot</span></button></div>
       </div>
+      <div class="caveat" id="dk-note" hidden><strong>Danish leg (stocks still S&amp;P 500 in USD).</strong> Bonds: Danish 10-year government bond yield (Statistics Denmark MPK3) through the same duration model; both legs deflated with Danish CPI (PRIS113/PRIS01). The stocks are <em>not</em> converted to DKK, so DKK/USD moves are ignored: this is a Danish-inflation view of the US stock index, not a Danish investor's FX-exposed return. Available 1987 onwards.</div>
+      <div class="toy-grid">
+        <div>
+          <div id="c-growth" class="chart"></div>
+          <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
+        </div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label">Real CAGR</div><div class="value" id="k-cagr">–</div><div class="note" id="n-cagr"></div></div>
+          <div class="kpi"><div class="label">Volatility</div><div class="value" id="k-vol">–</div><div class="note">annualized, monthly data</div></div>
+          <div class="kpi"><div class="label">Max drawdown</div><div class="value" id="k-dd">–</div><div class="note">real, peak to trough</div></div>
+          <div class="kpi"><div class="label">Sharpe (real)</div><div class="value" id="k-sh">–</div><div class="note">real return / volatility</div></div>
+          <div class="kpi"><div class="label">Worst 10 years</div><div class="value" id="k-w10">–</div><div class="note" id="n-w10">annualized real</div></div>
+        </div>
+      </div>
+      <details class="more-knobs" style="margin-top:14px"><summary>More knobs</summary>
+        <div class="controls">
+          <div class="control"><label for="start">Start year</label><input type="range" id="start" min="1871" max="2015" value="1871"><span class="val" id="start-val"></span></div>
+          <div class="control"><label for="end">End year</label><input type="range" id="end" min="1880" max="2026" value="2026"><span class="val" id="end-val"></span></div>
+        </div>
+      </details>
+    </section>
+
+    <div class="section-label">What the data says</div>
+    <div class="grid cols-2">
       <div class="card">
         <h2 id="t2">Risk and return across stock weights</h2>
         <div class="sub">Each dot is a mix from 0% to 100% stocks (labels: % stocks), selected period and rebalancing rule (try "Never": the curve shifts right as the mix drifts to stocks). x: volatility, y: real CAGR.</div>
@@ -75,7 +92,8 @@
       </div>
     </div>
 
-    <div class="grid cols-2" style="margin-top:16px">
+    <div class="section-label">Going deeper</div>
+    <div class="grid cols-2" >
       <div class="card">
         <h2 id="t-dky">Danish yields fell further than US yields: from 12% in 1987 to below zero in 2020</h2>
         <div class="sub">10-year government bond yield, monthly, Statistics Denmark (MPK3) vs Shiller long rate. Same duration model applied to both.</div>
@@ -89,14 +107,16 @@
       </div>
     </div>
 
-    <div class="card" style="margin-top:16px">
+
+    <div class="insights" style="margin-top:22px">
       <div class="insight"><strong>Insight 1.</strong> The risk-return curve bends back at the bottom: the first 10 to 20% in stocks <em>lowers</em> volatility versus all-bonds (5.8% vs 6.0%) and raises return. Sharpe peaks at 40% stocks and worst drawdown bottoms at 40 to 50%; beyond that each extra point of return costs a lot of volatility.</div>
       <div class="insight"><strong>Insight 2.</strong> In real terms the worst 10-year stretches were negative for every mix (about -4% to -7% a year), which hit bonds in the 1940s to 1981 and stocks in the 1930s and 1970s. Diversification helped but did not eliminate it.</div>
       <div class="insight"><strong>Insight 3.</strong> Monthly and yearly rebalancing give nearly the same result (60% stocks: 5.4% vs 5.6% real CAGR), but never rebalancing is a different portfolio: stocks grow faster, the mix drifts towards all-stocks, and a 60/40 start ends with 6.7% CAGR at 12.7% volatility instead of 9.1%. Switch the rebalancing control and watch the risk-return dot move right.</div>
       <div class="insight"><strong>Insight 4.</strong> Swap the US leg for a Danish one (selector above, 1987 onwards): 100% Danish government bonds returned about 3.5% a year after Danish inflation vs about 2.0% for US bonds after US inflation over the same 39 years, and a 60/40 mix about 6.8% vs 5.8%. Most of that gap is the starting point: Danish yields were far higher in 1987 and fell further, so the capital gain was larger. It is not a forecast, and the stocks are the same USD index in both views.</div>
     </div>
 
-    <section class="card method" style="margin-top:16px">
+    <div class="section-label">How it works</div>
+    <section class="card method">
       <h2>Method &amp; data</h2>
       <p><strong>Data:</strong> Robert Shiller's monthly S&amp;P 500 price, dividend, CPI and 10-year long interest rate, from <a href="https://github.com/datasets/s-and-p-500">datasets/s-and-p-500</a>. Real data, 1871 to present.</p>
       <p><strong>Stocks:</strong> monthly return = (price + dividend/12) / previous price - 1 (dividends reinvested). The latest months lack a dividend and carry the last one forward.</p>
@@ -161,10 +181,10 @@
       const mine = stats(portfolio(w, mode, s, e)), st = stats(portfolio(1, mode, s, e)), bd = stats(portfolio(0, mode, s, e));
       const mixes = MIXES.map((k) => ({ k, ...stats(portfolio(k / 100, mode, s, e)) }));
       sim = { w, mode, s, e, mine, st, bd, mixes };
-      $("k-cagr").textContent = pc(mine.cagr); $("n-cagr").textContent = `stocks ${pc(st.cagr)}, bonds ${pc(bd.cagr)}`;
-      $("k-vol").textContent = pc(mine.vol); $("k-dd").textContent = pc(mine.maxdd, 0);
-      $("k-sh").textContent = mine.sharpe.toFixed(2);
-      $("k-w10").textContent = mine.worst10 === null ? "n/a" : pc(mine.worst10); $("n-w10").textContent = mine.worst10 === null ? "period under 10 years" : "annualized real";
+      DS.countUp($("k-cagr"), mine.cagr, pc); $("n-cagr").textContent = `stocks ${pc(st.cagr)}, bonds ${pc(bd.cagr)}`;
+      DS.countUp($("k-vol"), mine.vol, pc); DS.countUp($("k-dd"), mine.maxdd, (v) => pc(v, 0));
+      DS.countUp($("k-sh"), mine.sharpe, (v) => v.toFixed(2));
+      if (mine.worst10 === null) $("k-w10").textContent = "n/a"; else DS.countUp($("k-w10"), mine.worst10, pc); $("n-w10").textContent = mine.worst10 === null ? "period under 10 years" : "annualized real";
       const best = mixes.reduce((a, b) => (b.sharpe > a.sharpe ? b : a));
       $("t1").textContent = `Real growth of 1: ${pc(w, 0)} stocks ends at ${mine.idx[mine.idx.length - 1].toFixed(mine.idx[mine.idx.length - 1] > 20 ? 0 : 1)}, all stocks ${st.idx[st.idx.length - 1].toFixed(0)}, all bonds ${bd.idx[bd.idx.length - 1].toFixed(1)}`;
       $("t2").textContent = `Best risk-adjusted mix in this period: ${best.k}% stocks (Sharpe ${best.sharpe.toFixed(2)})`;
@@ -181,7 +201,7 @@
       const lab = []; for (let i = 0; i <= e - s + 1; i++) lab.push(label(s + i - 1));
       const line = (y, name, color, extra = {}) => ({ x, y, customdata: lab, type: "scatter", mode: "lines", name, opacity: extra.op || 1, line: { width: 2, color, ...(extra.line || {}) }, hovertemplate: "%{customdata}<br>" + name + ": %{y:.2f}<extra></extra>" });
       Plotly.react("c-growth", [line(st.idx, "100% stocks", DS.series(0), { op: 0.55 }), line(bd.idx, "100% bonds", DS.series(1), { op: 0.55 }), line(mine.idx, `${pcw}% stocks`, DS.series(2), { line: { dash: "solid" } })],
-        DS.layout({ yaxis: { type: "log", title: "Real value of 1 (log)", tickformat: ",~g" } }), DS.config);
+        DS.layout({ yaxis: { type: "log", title: "Real value of 1 (log)", tickformat: ",~g" }, transition: { duration: 0 } }), DS.config);
 
       // risk-return
       const mark = mixes.find((m) => m.k === pcw);
@@ -232,6 +252,22 @@
       if (+b.value - +a.value < 5) { if (id === "start") b.value = Math.min(2026, +a.value + 5); else a.value = Math.max(+a.min, +b.value - 5); }
       update();
     }));
+    // delight: sweep the stock weight 0 -> 100, then glide back to the best Sharpe mix
+    let timer = null;
+    const tune = $("tune"), stopTune = () => { clearInterval(timer); timer = null; tune.classList.remove("go"); $("tune-ico").innerHTML = "&#127919;"; $("tune-txt").textContent = "Find the sweet spot"; };
+    tune.addEventListener("click", () => {
+      if (timer) { stopTune(); return; }
+      if (!sim.mixes) return;
+      const best = sim.mixes.reduce((a, b) => (b.sharpe > a.sharpe ? b : a)).k;
+      const seq = []; for (let k = 0; k <= 100; k += 5) seq.push(k);
+      for (let k = 95; k >= best; k -= 5) seq.push(k);
+      if (best % 5 === 0 && seq[seq.length - 1] !== best) seq.push(best);
+      const fast = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const path = fast ? [0, 50, 100, best] : seq; let n = 0;
+      tune.classList.add("go"); $("tune-ico").innerHTML = "&#9632;"; $("tune-txt").textContent = "Stop";
+      timer = setInterval(() => { $("w").value = path[n]; update(); n++; if (n >= path.length) stopTune(); }, 120);
+    });
+    $("w").addEventListener("pointerdown", () => { if (timer) stopTune(); });
     $("reb").addEventListener("change", update);
     $("ds").addEventListener("change", () => { useSet($("ds").value); update(); });
     update();

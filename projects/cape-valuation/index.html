@@ -11,6 +11,15 @@
     .controls select { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
     .caveat { border: 1px solid var(--border); border-left: 3px solid var(--warning); background: var(--surface-1); border-radius: var(--radius); padding: 10px 16px; margin-top: 16px; font-size: .9rem; color: var(--text-secondary); }
     .caveat strong { color: var(--text-primary); }
+    .toy-grid { display: grid; grid-template-columns: minmax(0,1fr) 250px; gap: 22px; align-items: start; }
+    .toy-side { display: grid; gap: 12px; }
+    .toy .kpi .value { font-size: 2rem; }
+    .toy .kpi.hero-kpi .value { font-size: 3rem; }
+    .insights .insight { margin: 10px 0; }
+    #stretch.go .ico { animation: thunk .6s ease infinite; display: inline-block; }
+    @keyframes thunk { 0%,100% { transform: scale(1); } 50% { transform: scale(1.35); } }
+    @media (prefers-reduced-motion: reduce) { #stretch.go .ico { animation: none; } }
+    @media (max-width: 860px) { .toy-grid { grid-template-columns: 1fr; } .toy-side { grid-template-columns: repeat(2, minmax(0,1fr)); } .toy .chart { height: 340px; } .toy { padding: 22px 16px; } }
   </style>
 </head>
 <body>
@@ -24,33 +33,38 @@
   <main class="page">
     <section class="hero">
       <div class="kicker">Finance · <span class="badge real">Real data</span></div>
-      <h1>Is the market expensive? CAPE vs the next 10 years</h1>
-      <p class="lede">Out of sample, the story is humbler: refitting each month on only the data known then, the 10-year CAPE model beats a plain historical-mean forecast by just 2% of squared error (R²<sub>OS</sub> +0.02, vs 0.25 in-sample). The cyclically adjusted P/E (CAPE) explains about 25% of the variation in the next decade's real S&amp;P 500 return (and 37% over 15 years), but only 4% of next year's. At a CAPE of 38.3, higher than 98% of all months since 1881, the historical relationship implies a real return near 1% a year for the next decade, with a very wide uncertainty band.</p>
+      <h1>Is the market <em>too expensive</em>?</h1>
+      <p class="lede">I asked 150 years of data whether a high CAPE has ever mattered. At a CAPE of 38.3, higher than 98% of months since 1881, history implies a real return near <strong>1% a year</strong> for the next decade, though out of sample the model beats a plain average by just 2% of squared error.</p>
+    </section>
+
+    <section class="toy" id="toy">
+      <h2 id="t1">Valuations predict the next decade, not the next year</h2>
+      <div class="sub muted small" id="s1"></div>
+      <div class="controls">
+        <div class="control"><label for="h">Forward horizon</label>
+          <select id="h"><option value="1">1 year</option><option value="3">3 years</option><option value="5">5 years</option><option value="10" selected>10 years</option><option value="15">15 years</option></select></div>
+        <div class="control"><label for="era">Sample starts</label>
+          <select id="era"><option value="1881" selected>1881 (all data)</option><option value="1920">1920</option><option value="1950">1950</option><option value="1980">1980</option></select></div>
+        <div class="control"><label>&nbsp;</label><button id="stretch" class="primary" type="button"><span class="ico" id="stretch-ico">&#9654;</span> <span id="stretch-txt">Stretch the horizon</span></button></div>
+      </div>
+      <div class="toy-grid">
+        <div>
+          <div id="c-scatter" class="chart"></div>
+          <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
+        </div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label">Model-implied real return, next <span id="hh">10</span>y</div><div class="value" id="k-imp">–</div><div class="note" id="n-imp"></div></div>
+          <div class="kpi"><div class="label">R² of the fit</div><div class="value" id="k-r2">–</div><div class="note" id="n-r2"></div></div>
+          <div class="kpi"><div class="label">Current CAPE</div><div class="value" id="k-cape">–</div><div class="note" id="n-cape"></div></div>
+          <div class="kpi"><div class="label">Historical percentile</div><div class="value" id="k-pct">–</div><div class="note" id="n-pct"></div></div>
+        </div>
+      </div>
     </section>
 
     <div class="caveat"><strong>Not investment advice.</strong> This is a descriptive statistical exercise on overlapping historical windows. A valuation model is not a forecast, says nothing about timing, and can stay "wrong" for years. Do not make decisions based on this page.</div>
 
-    <div class="controls" style="margin-top:16px">
-      <div class="control"><label for="h">Forward horizon</label>
-        <select id="h"><option value="1">1 year</option><option value="3">3 years</option><option value="5">5 years</option><option value="10" selected>10 years</option><option value="15">15 years</option></select></div>
-      <div class="control"><label for="era">Sample starts</label>
-        <select id="era"><option value="1881" selected>1881 (all data)</option><option value="1920">1920</option><option value="1950">1950</option><option value="1980">1980</option></select></div>
-    </div>
-
-    <div class="grid cols-4" style="margin-top:16px">
-      <div class="kpi"><div class="label">Current CAPE</div><div class="value" id="k-cape">–</div><div class="note" id="n-cape"></div></div>
-      <div class="kpi"><div class="label">Historical percentile</div><div class="value" id="k-pct">–</div><div class="note" id="n-pct"></div></div>
-      <div class="kpi"><div class="label">Model-implied real return, next <span id="hh">10</span>y</div><div class="value" id="k-imp">–</div><div class="note" id="n-imp"></div></div>
-      <div class="kpi"><div class="label">R² of the fit</div><div class="value" id="k-r2">–</div><div class="note" id="n-r2"></div></div>
-    </div>
-
-    <div class="grid cols-2" style="margin-top:16px">
-      <div class="card span-2">
-        <h2 id="t1">Valuations predict the next decade, not the next year</h2>
-        <div class="sub" id="s1"></div>
-        <div id="c-scatter" class="chart tall"></div>
-        <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
-      </div>
+    <div class="section-label">What the data says</div>
+    <div class="grid cols-2">
       <div class="card">
         <h2>CAPE is currently far above its historical range</h2>
         <div class="sub">Shiller CAPE (price / 10-year average real earnings), with the median and 10th to 90th percentile band of the selected sample.</div>
@@ -63,7 +77,8 @@
       </div>
     </div>
 
-    <div class="grid cols-2" style="margin-top:16px" id="oos">
+    <div class="section-label">Going deeper</div>
+    <div class="grid cols-2" style="margin-top:6px" id="oos">
       <div class="card span-2">
         <h2 id="t-oos">Out-of-sample, the valuation signal is much weaker than the in-sample fit suggests</h2>
         <div class="sub" id="s-oos"></div>
@@ -91,14 +106,16 @@
       </div>
     </div>
 
-    <div class="card" style="margin-top:16px">
+
+    <div class="insights" style="margin-top:22px">
       <div class="insight"><strong>Insight 1.</strong> Over one year, valuation is almost noise (R² about 4%): markets have risen from high CAPE and fallen from low CAPE many times. Over 15 years, R² reaches 37%.</div>
       <div class="insight"><strong>Insight 2.</strong> The slope is negative at every horizon: each doubling of CAPE is associated with roughly 4.5 percentage points lower annualized real return over the next decade (full sample).</div>
       <div class="insight"><strong>Insight 3.</strong> The prediction interval is wide: even a model with R² of 0.25 leaves a standard deviation of about 4.4 percentage points a year in the residuals (95% interval for the next decade today: about -8% to +10% a year). Use the era filter to see how fragile the point estimate is.</div>
       <div class="insight"><strong>Insight 4.</strong> The honest test: refitting every month using only outcomes already known then (from 1920), the 10-year model has R²<sub>OS</sub> of only about +0.02 against a simple historical-mean forecast, versus 0.25 in-sample. At 3 and 5 years it is slightly <em>worse</em> than the mean (-0.03, -0.10); only the 15-year horizon holds up (+0.25). The in-sample fit flatters, because decades of data (including the future) shaped the line.</div>
     </div>
 
-    <section class="card method" style="margin-top:16px">
+    <div class="section-label">How it works</div>
+    <section class="card method">
       <h2>Method &amp; data</h2>
       <p><strong>Data:</strong> Robert Shiller's monthly S&amp;P 500 series (price, dividends, CPI, PE10) from <a href="https://github.com/datasets/s-and-p-500">datasets/s-and-p-500</a>. Real data. PE10 starts in 1881.</p>
       <p><strong>Forward return:</strong> annualized real total return over the next h years, with dividends reinvested (monthly return = (price + dividend/12) / previous price) deflated by CPI. The last 12h months have no forward value and are excluded; the most recent months lack a dividend and use the latest known one.</p>
@@ -145,11 +162,11 @@
       const r2s = H.map((k) => { const s = sample(k, from); const f = ols(s.c.map(Math.log), s.y); return f ? f.r2 : null; });
       st = { h, from, smp, fit, allC, pct, fit10, r2s };
       $("hh").textContent = h;
-      $("k-cape").textContent = cur.toFixed(1); $("n-cape").textContent = "as of " + curT;
-      $("k-pct").textContent = Math.round(pct * 100) + "th"; $("n-pct").textContent = `of all months since ${from}`;
-      if (fit10) { $("k-imp").textContent = pc(fit10.yhat); $("n-imp").textContent = `95% interval ${pc(fit10.lo)} to ${pc(fit10.hi)} a year (today's CAPE)`; }
+      DS.countUp($("k-cape"), cur, (v) => v.toFixed(1)); $("n-cape").textContent = "as of " + curT;
+      DS.countUp($("k-pct"), pct * 100, (v) => Math.round(v) + "th"); $("n-pct").textContent = `of all months since ${from}`;
+      if (fit10) { DS.countUp($("k-imp"), fit10.yhat, pc); $("n-imp").textContent = `95% interval ${pc(fit10.lo)} to ${pc(fit10.hi)} a year (today's CAPE)`; }
       else { $("k-imp").textContent = "n/a"; $("n-imp").textContent = ""; }
-      $("k-r2").textContent = fit ? fit.r2.toFixed(2) : "n/a"; $("n-r2").textContent = fit ? `${h}-year horizon, n = ${DS.fmt.num(fit.n)} overlapping months` : "";
+      if (fit) DS.countUp($("k-r2"), fit.r2, (v) => v.toFixed(2)); else $("k-r2").textContent = "n/a"; $("n-r2").textContent = fit ? `${h}-year horizon, n = ${DS.fmt.num(fit.n)} overlapping months` : "";
       $("t1").textContent = h >= 10 ? `At ${h} years, valuation explains ${fit ? Math.round(fit.r2 * 100) : "?"}% of what the market returns` : `At just ${h} year${h > 1 ? "s" : ""}, valuation explains only ${fit ? Math.round(fit.r2 * 100) : "?"}% of what the market returns`;
       $("s1").textContent = `Each dot is a month. x: CAPE at the start (log scale); y: annualized real total return over the following ${h} year${h > 1 ? "s" : ""}. Line: OLS on ln(CAPE)` + (fit ? `, R² = ${fit.r2.toFixed(2)}.` : ".");
       // table
@@ -224,11 +241,11 @@
       const scale = cb; for (let i = 0; i < cumv.length; i++) if (cumv[i] !== null) cumv[i] /= scale;
       const is = D.models[h].r2;
       ost = { h, from, t, pr, be, re, ok, em, eb, cumv, r2 };
-      $("o-r2").textContent = (r2 >= 0 ? "+" : "-") + Math.abs(r2).toFixed(2);
+      DS.countUp($("o-r2"), r2, (v) => (v >= 0 ? "+" : "-") + Math.abs(v).toFixed(2));
       $("o-r2n").textContent = r2 > 0 ? `beats the mean, n = ${DS.fmt.num(n)} months` : `worse than the mean, n = ${DS.fmt.num(n)} months`;
-      $("o-is").textContent = is.toFixed(2); $("o-isn").textContent = `${h}-year, full sample, in-sample`;
-      $("o-rm").textContent = (rm * 100).toFixed(1) + " pp"; $("o-rmn").textContent = `model wins ${Math.round(wins / n * 100)}% of months`;
-      $("o-rb").textContent = (rb * 100).toFixed(1) + " pp"; $("o-rbn").textContent = "expanding-mean forecast";
+      DS.countUp($("o-is"), is, (v) => v.toFixed(2)); $("o-isn").textContent = `${h}-year, full sample, in-sample`;
+      DS.countUp($("o-rm"), rm * 100, (v) => v.toFixed(1) + " pp"); $("o-rmn").textContent = `model wins ${Math.round(wins / n * 100)}% of months`;
+      DS.countUp($("o-rb"), rb * 100, (v) => v.toFixed(1) + " pp"); $("o-rbn").textContent = "expanding-mean forecast";
       $("t-oos").textContent = r2 > 0.1 ? `Out of sample at ${h} years, valuation still beats the historical mean (R²OS ${r2.toFixed(2)})`
         : r2 > 0 ? `Out of sample at ${h} years, valuation barely beats the mean (R²OS ${r2.toFixed(2)} vs ${is.toFixed(2)} in-sample)` : `Out of sample at ${h} years, valuation does worse than the mean (R²OS ${r2.toFixed(2)} vs ${is.toFixed(2)} in-sample)`;
       $("s-oos").textContent = `Each month from ${from}, the model is refit on outcomes already known then; lines show the ${h}-year annualized real return it predicted at that date vs what followed. Realized values stop ${h} years before today.`;
@@ -258,6 +275,16 @@
     $("oos-from").addEventListener("input", oosUpdate); $("h").addEventListener("change", oosUpdate);
     oosUpdate();
     DS.onRender(draw);
+    // delight: sweep the horizon 1 -> 15 years and watch the cloud tighten around the line
+    let timer = null;
+    const btn = $("stretch"), stop = () => { clearInterval(timer); timer = null; btn.classList.remove("go"); $("stretch-ico").innerHTML = "&#9654;"; $("stretch-txt").textContent = "Stretch the horizon"; };
+    btn.addEventListener("click", () => {
+      if (timer) { stop(); return; }
+      const hs = ["1", "3", "5", "10", "15"]; let k = 0;
+      btn.classList.add("go"); $("stretch-ico").innerHTML = "&#9632;"; $("stretch-txt").textContent = "Stop";
+      const go = () => { $("h").value = hs[k]; $("h").dispatchEvent(new Event("change")); k++; if (k >= hs.length) stop(); };
+      go(); if (timer === null && k < hs.length) timer = setInterval(go, 1500);
+    });
     $("h").addEventListener("change", update); $("era").addEventListener("change", update);
     update();
   })();
