@@ -8,14 +8,10 @@
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
   <style>.controls .control select{width:100%}
-.toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:22px;align-items:start}
-.toy-side{display:flex;flex-direction:column;gap:14px}
 .toy .kpi.hero-kpi .value{font-size:3.2rem}
 .playrow{display:flex;gap:12px;align-items:center;flex:1;min-width:260px}
 #play{width:44px;height:44px;border-radius:50%;justify-content:center;padding:0;font-size:1rem}
-.yr-big{font-family:var(--display);font-size:2.6rem;font-variant-numeric:tabular-nums;line-height:1;color:var(--text)}
-.verdict{font-family:var(--display);font-style:italic;font-size:1.05rem;min-height:2.6em;color:var(--text-secondary)}
-@media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 16px}}
+@media (max-width:860px){.toy{padding:22px 16px}}
 </style>
 </head>
 <body>
@@ -47,9 +43,10 @@
       <div class="toy-grid">
         <div>
           <h2 id="t1" style="font-size:1.05rem;margin:0 0 4px">Tug of war</h2>
-          <div class="sub">Sales in each month relative to a normal month of that year (1,00 = average of the 12 months). The longer bar wins the year.</div>
-          <div id="tug" class="chart" style="height:250px"></div>
-          <div class="yr-big" id="yr-big" style="margin-top:6px">2025</div>
+          <div class="sub">The bar shows December minus November sales, each measured against a normal month of that year (1,00 = average of the 12 months), in percentage points. It points toward the winner.</div>
+          <div id="tug" class="chart" style="height:190px"></div>
+          <div class="sub" style="margin:6px 0 0">December lead over the years, for the shop type chosen. The dot is the Christmas you are looking at.</div>
+          <div id="spark" class="chart" style="height:150px"></div>
           <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
         </div>
         <div class="toy-side">
@@ -159,12 +156,25 @@
     }
     function renderTug(dur) {
       const c = DS.colors(), n = nov(S.shop, S.yr), d = dec(S.shop, S.yr), c0 = DS.series(0), c1 = DS.series(1);
-      $("yr-big").textContent = S.yr;
-      $("t1").textContent = `${lname(S.shop).charAt(0).toUpperCase() + lname(S.shop).slice(1)}: ${S.yr} November was ${f2(n)}, December ${f2(d)}`;
-      Plotly.react("tug", [{ type: "bar", orientation: "h", y: ["November", "December"], x: [n, d], marker: { color: [c0, c1] }, text: [f2(n), f2(d)], textposition: "outside", cliponaxis: false, hovertemplate: "%{y} " + S.yr + ": %{x:.2f} times a normal month<extra></extra>" }],
-        DS.layout({ transition: { duration: dur, easing: "cubic-in-out" }, showlegend: false, bargap: .35, margin: { l: 90, r: 40, t: 10, b: 40 },
-          xaxis: { title: "Sales relative to a normal month (1,00 = average month)", range: [0, 1.9], dtick: .25 }, yaxis: { autorange: "reversed" },
-          shapes: [{ type: "line", xref: "x", yref: "paper", x0: 1, x1: 1, y0: 0, y1: 1, line: { color: c.text2, width: 1.5, dash: "dash" } }] }), DS.config);
+      const g = (d - n) * 100, gs = Y.map(y => gap(S.shop, y) * 100);
+      const m = Math.max(12, Math.ceil(Math.max(...gs.map(Math.abs)) * 1.15 / 5) * 5), col = g > 0 ? c1 : c0;
+      const L = lname(S.shop);
+      $("t1").textContent = `${L.charAt(0).toUpperCase() + L.slice(1)}: ${S.yr} November was ${f2(n)}, December ${f2(d)}`;
+      const wm = { text: String(S.yr), xref: "paper", yref: "paper", x: .99, y: .04, xanchor: "right", yanchor: "bottom", showarrow: false, font: { family: DS.css("--display"), size: 54, color: c.border } };
+      Plotly.react("tug", [{ type: "bar", orientation: "h", y: [""], x: [g], width: [.5], marker: { color: col },
+        text: [(g > 0 ? "December +" : g < 0 ? "November +" : "") + Math.abs(Math.round(g)) + " pts"], textposition: "outside", cliponaxis: false, textfont: { size: 14, color: col },
+        hovertemplate: "December minus November, " + S.yr + ": %{x:+.1f} points<extra></extra>" }],
+        DS.layout({ transition: { duration: dur, easing: "cubic-in-out" }, showlegend: false, margin: { l: 8, r: 8, t: 8, b: 30 }, separators: ",.",
+          xaxis: { range: [-m, m], zeroline: true, zerolinewidth: 2, zerolinecolor: c.text, showgrid: false, showline: false, ticksuffix: " pts", tickfont: { size: 10 }, title: { text: "" } }, yaxis: { visible: false },
+          annotations: [wm,
+            { text: "\u2190 November wins", xref: "paper", yref: "paper", x: 0, y: 1, xanchor: "left", yanchor: "top", showarrow: false, font: { size: 12, color: c0 } },
+            { text: "December wins \u2192", xref: "paper", yref: "paper", x: 1, y: 1, xanchor: "right", yanchor: "top", showarrow: false, font: { size: 12, color: c1 } }],
+          shapes: [{ type: "rect", xref: "x", yref: "paper", x0: -m, x1: 0, y0: 0, y1: 1, fillcolor: c0, opacity: .06, line: { width: 0 }, layer: "below" }, { type: "rect", xref: "x", yref: "paper", x0: 0, x1: m, y0: 0, y1: 1, fillcolor: c1, opacity: .06, line: { width: 0 }, layer: "below" }] }), DS.config);
+      Plotly.react("spark", [
+        { x: Y, y: gs, mode: "lines", line: { color: c.text2, width: 2, shape: "spline" }, hoverinfo: "skip" },
+        { x: [S.yr], y: [g], mode: "markers", marker: { size: 13, color: col, line: { color: c.surface, width: 2 } }, hovertemplate: S.yr + ": %{y:+.0f} points<extra></extra>" }],
+        DS.layout({ transition: { duration: dur, easing: "cubic-in-out" }, showlegend: false, margin: { l: 36, r: 8, t: 6, b: 24 }, separators: ",.",
+          xaxis: { dtick: 2, tickfont: { size: 10 } }, yaxis: { zeroline: true, zerolinecolor: c.text, zerolinewidth: 1.5, showgrid: false, ticksuffix: "", tickfont: { size: 10 }, rangemode: "normal" } }), DS.config);
       verdict();
     }
     function renderAll() {
@@ -185,7 +195,7 @@
       Plotly.react("lines", [
         { x: Y, y: Y.map(y => nov(S.shop, y)), mode: "lines+markers", line: { color: c0, width: 2 }, marker: { size: 8 }, name: "November", hovertemplate: "%{x}: November %{y:.2f}<extra></extra>" },
         { x: Y, y: Y.map(y => dec(S.shop, y)), mode: "lines+markers", line: { color: c1, width: 2 }, marker: { size: 8 }, name: "December", hovertemplate: "%{x}: December %{y:.2f}<extra></extra>" }],
-        DS.layout({ xaxis: { title: "Year", dtick: 1 }, yaxis: { title: "Sales relative to a normal month", range: [.8, 1.8] },
+        DS.layout({ separators: ",.", xaxis: { title: "Year", dtick: 1 }, yaxis: { title: "Sales relative to a normal month", range: [.8, 1.8] },
           shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: 1, y1: 1, line: { color: col.text2, width: 1, dash: "dot" } }] }), DS.config);
       DS.table($("table2"), ["Year", "November", "December", "December lead (points)"], Y.map(y => [y, f2(nov(S.shop, y)), f2(dec(S.shop, y)), pts(gap(S.shop, y))]));
       DS.table($("table1"), ["Month", `${S.yr} index (${bl})`], [["November", f2(nov(S.shop, S.yr))], ["December", f2(dec(S.shop, S.yr))]]);
@@ -199,7 +209,7 @@
         { x: xl, y: yl, mode: "lines", line: { color: col.text2, width: 2 }, hoverinfo: "skip", showlegend: false },
         { x: order.map(id => gap(id, Y0) * 100), y: labels, mode: "markers", marker: { size: 10, color: c0 }, name: String(Y0), hovertemplate: "%{y}, " + Y0 + ": %{x:+.0f} points<extra></extra>" },
         { x: order.map(id => gap(id, Y1) * 100), y: labels, mode: "markers", marker: { size: 10, color: c1 }, name: String(Y1), hovertemplate: "%{y}, " + Y1 + ": %{x:+.0f} points<extra></extra>" }],
-        DS.layout({ margin: { l: 190, r: 14, t: 10, b: 50 }, xaxis: { title: "December minus November (percentage points)", zeroline: false }, yaxis: { automargin: true, categoryorder: "array", categoryarray: labels },
+        DS.layout({ separators: ",.", margin: { l: 190, r: 14, t: 10, b: 50 }, xaxis: { title: "December minus November (percentage points)", zeroline: false }, yaxis: { automargin: true, categoryorder: "array", categoryarray: labels },
           shapes: [{ type: "line", xref: "x", yref: "paper", x0: 0, x1: 0, y0: 0, y1: 1, line: { color: col.text, width: 1.5, dash: "dash" } }] }), DS.config);
       DS.table($("table3"), ["Shop type", `Nov ${Y0}`, `Dec ${Y0}`, `Nov ${Y1}`, `Dec ${Y1}`, `Lead ${Y0}`, `Lead ${Y1}`], order.slice().reverse().map(id => [name(id), f2(nov(id, Y0)), f2(dec(id, Y0)), f2(nov(id, Y1)), f2(dec(id, Y1)), pts(gap(id, Y0)), pts(gap(id, Y1))]));
 
@@ -210,7 +220,7 @@
       Plotly.react("prof", [
         { x: mo, y: idx()[Y0], mode: "lines+markers", line: { color: c0, width: 2 }, marker: { size: 8 }, name: String(Y0), hovertemplate: "%{x} " + Y0 + ": %{y:.2f}<extra></extra>" },
         { x: mo, y: idx()[ref], mode: "lines+markers", line: { color: c1, width: 2 }, marker: { size: 8 }, name: String(ref), hovertemplate: "%{x} " + ref + ": %{y:.2f}<extra></extra>" }],
-        DS.layout({ xaxis: { title: "Month" }, yaxis: { title: "Sales relative to a normal month", range: [.6, 1.8] },
+        DS.layout({ separators: ",.", xaxis: { title: "Month" }, yaxis: { title: "Sales relative to a normal month", range: [.6, 1.8] },
           shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: 1, y1: 1, line: { color: col.text2, width: 1, dash: "dot" } }] }), DS.config);
       DS.table($("table4"), ["Month", String(Y0), String(ref)], mo.map((m, i) => [m, f2(idx()[Y0][i]), f2(idx()[ref][i])]));
 

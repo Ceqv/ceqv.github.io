@@ -11,16 +11,20 @@
     .controls select { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
     .caveat { border: 1px solid var(--border); border-left: 3px solid var(--warning); background: var(--surface-1); border-radius: var(--radius); padding: 10px 16px; margin-top: 16px; font-size: .9rem; color: var(--text-secondary); }
     .caveat strong { color: var(--text-primary); }
-    .toy-grid { display: grid; grid-template-columns: minmax(0,1fr) 250px; gap: 22px; align-items: start; }
-    .toy-side { display: grid; gap: 12px; }
     .toy .kpi .value { font-size: 2rem; }
     .toy .kpi.hero-kpi .value { font-size: 3rem; }
     .insights .insight { margin: 10px 0; }
-    .verdict { margin: 14px 0 0; padding: 10px 16px; border-left: 3px solid var(--cat); background: var(--surface-2, var(--surface-1)); border-radius: 0 var(--radius) var(--radius) 0; font-size: .98rem; }
+    .toy .verdict { margin-top: 14px; }
+    .leg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .78rem; color: var(--text-secondary); margin: 2px 0 4px; }
+    .leg i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+    .leg i.ln { width: 14px; height: 3px; border-radius: 0; vertical-align: 2px; }
+    .leg i.dm { border-radius: 0; transform: rotate(45deg) scale(.85); background: var(--surface-1); border: 2px solid var(--text-primary); }
+    @media (max-width: 600px) { #s1 { display: none; } .toy .controls { gap: 10px 12px; padding-bottom: 6px; } .toy .controls .control { min-width: 0; flex: 1 1 120px; } .toy .controls .control select { width: 100%; } }
+    .leg i.bd { width: 14px; height: 9px; border-radius: 2px; background: color-mix(in srgb, var(--text-secondary) 22%, transparent); }
     #stretch.go .ico { animation: thunk .6s ease infinite; display: inline-block; }
     @keyframes thunk { 0%,100% { transform: scale(1); } 50% { transform: scale(1.35); } }
     @media (prefers-reduced-motion: reduce) { #stretch.go .ico { animation: none; } }
-    @media (max-width: 860px) { .toy-grid { grid-template-columns: 1fr; } .toy-side { grid-template-columns: repeat(2, minmax(0,1fr)); } .toy .chart { height: 340px; } .toy { padding: 22px 16px; } }
+    @media (max-width: 860px) { .toy-grid { grid-template-columns: 1fr; } .toy-side { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); } .toy .chart { height: 360px; } .toy { padding: 22px 16px; } }
   </style>
 </head>
 <body>
@@ -51,6 +55,7 @@
       </div>
       <div class="toy-grid">
         <div>
+          <div class="leg" id="leg-scatter"></div>
           <div id="c-scatter" class="chart"></div>
           <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
         </div>
@@ -211,7 +216,8 @@
       }
       shapes.push({ type: "line", xref: "x", yref: "paper", x0: cur, x1: cur, y0: 0, y1: 1, line: { color: c.text2, width: 1, dash: "dot" } });
       shapes.push({ type: "line", xref: "paper", yref: "y", x0: 0, x1: 1, y0: 0, y1: 0, line: { color: c.border, width: 1 } });
-      Plotly.react("c-scatter", traces, DS.layout({ shapes, xaxis: { type: "log", title: "CAPE at start (log scale)", tickvals: [5, 8, 12, 16, 20, 30, 40], ticktext: ["5", "8", "12", "16", "20", "30", "40"] },
+      $("leg-scatter").innerHTML = ERA.map(([nm], k) => `<span><i style="background:${eraColor(k)}"></i>${nm}</span>`).join("") + (fit ? `<span><i class="ln" style="background:${c.text}"></i>OLS fit</span><span><i class="dm"></i>Today's CAPE</span><span><i class="bd"></i>95% band (naive)</span>` : "");
+      Plotly.react("c-scatter", traces, DS.layout({ shapes, showlegend: false, xaxis: { type: "log", title: "CAPE at start (log scale)", tickvals: [5, 8, 12, 16, 20, 30, 40], ticktext: ["5", "8", "12", "16", "20", "30", "40"] },
         yaxis: { title: `Next ${h}y annualized real return`, ticksuffix: "%" }, margin: { r: 20 },
         annotations: fit ? [] : [{ xref: "paper", yref: "paper", x: 0.5, y: 0.5, showarrow: false, text: `Not enough ${h}-year outcomes from ${from} onwards.<br>Pick an earlier sample start or a shorter horizon.`, font: { size: 14, color: c.text2 } }] }), DS.config);
 

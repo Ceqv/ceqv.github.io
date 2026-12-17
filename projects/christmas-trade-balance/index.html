@@ -9,17 +9,15 @@
   <script src="../../assets/common.js"></script>
   <style>
 .controls .control select{width:100%}
-.toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:22px;align-items:start}
-.toy-side{display:flex;flex-direction:column;gap:14px}
 .toy .kpi.hero-kpi .value{font-size:2.4rem;white-space:nowrap}
-.verdict{font-family:var(--display);font-style:italic;font-size:1.05rem;min-height:3.9em;color:var(--text-secondary)}
+.verdict{min-height:5.6em}
 .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:99px;padding:6px 12px;cursor:pointer;font-size:.88rem;background:var(--surface-1);user-select:none;transition:background .15s,border-color .15s}
 .chip input{accent-color:var(--cat);margin:0}
 .chip:has(input:checked){border-color:var(--cat);background:color-mix(in srgb,var(--cat) 12%,var(--surface-1))}
 #load{padding:6px 14px}
 .tag{font-family:var(--mono);font-size:.7rem;color:var(--text-secondary)}
-@media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 16px}}
+@media (max-width:860px){.toy{padding:22px 16px}.verdict{min-height:0}}
 </style>
 </head>
 <body>
@@ -48,8 +46,10 @@
       <div class="toy-grid">
         <div>
           <h2 id="t1" style="font-size:1.05rem;margin:0 0 4px">Christmas exports and imports</h2>
-          <div class="sub">Value at the border, mio. kr., for the goods you ticked. Unticked goods fade out. Hover for pieces and kilos.</div>
-          <div id="bars" class="chart" style="height:380px"></div>
+          <div class="sub">Net trade per good, exports minus imports at the border, mio. kr. Green means Denmark earns, red means Denmark pays. Unticked goods fade out. Hover for exports, imports, pieces and kilos.</div>
+          <div id="bars" class="chart" style="height:290px"></div>
+          <div class="sub" style="margin:4px 0 0"><b>The sleigh:</b> everything you ticked, stacked into one load. The diamond is the net total.</div>
+          <div id="sleigh" class="chart" style="height:120px"></div>
           <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
         </div>
         <div class="toy-side">
@@ -161,11 +161,19 @@
       const perDane = n / (S.year === 2025 ? D.dk_pop : D.dk_pop);
       const names = IT.map(t => t.short);
       const op = IT.map(t => on.has(t.id) ? 1 : .18);
-      const mk = (d, c, nm) => ({ type: "bar", orientation: "h", y: names, x: IT.map(t => v(t[d + "_dkk"], i) / 1e6), name: nm, marker: { color: c, opacity: op },
-        customdata: IT.map(t => [nf(v(t[d + "_dkk"], i) / 1e6, 1), nf(v(t[d + "_kg"], i) / 1000), t[d + "_pcs"][i] ? nf(t[d + "_pcs"][i]) + " pieces" : "no piece count"]),
-        hovertemplate: "%{y}, " + nm.toLowerCase() + ": %{customdata[0]} mio. kr.<br>%{customdata[1]} tonnes, %{customdata[2]}<extra></extra>" });
-      Plotly.react("bars", [mk("exp", c0, "Exports"), mk("imp", c1, "Imports")],
-        DS.layout({ separators: ",.", barmode: "group", bargap: .35, margin: { l: 110, r: 20, t: 10, b: 50 }, xaxis: { title: "mio. kr. at the border", rangemode: "tozero" }, yaxis: { autorange: "reversed", title: "" }, legend: { orientation: "h", y: 1.1 } }), DS.config);
+      const nets = IT.map(t => (v(t.exp_dkk, i) - v(t.imp_dkk, i)) / 1e6);
+      const hv = IT.map(t => [nf(v(t.exp_dkk, i) / 1e6, 1), nf(v(t.imp_dkk, i) / 1e6, 1), nf(v(t.exp_kg, i) / 1000), t.exp_pcs[i] ? nf(t.exp_pcs[i]) + " pieces exported" : "no piece count"]);
+      const good = col.good, bad = col.critical, ZL = col.text;
+      if (!S.rng) { let L = 0, R = 0; Y.forEach((_, k) => { let p = 0, q = 0; IT.forEach(t => { const d = (v(t.exp_dkk, k) - v(t.imp_dkk, k)) / 1e6; if (d >= 0) p += d; else q += d; }); R = Math.max(R, p); L = Math.min(L, q); }); S.rng = [Math.floor(L / 200 - 1) * 200 - 100, Math.ceil(R / 200) * 200 + 250]; }
+      const ax = { range: S.rng, zeroline: true, zerolinewidth: 2, zerolinecolor: ZL, showgrid: true, gridcolor: col.grid, showline: false };
+      Plotly.react("bars", [{ type: "bar", orientation: "h", y: names, x: nets, marker: { color: nets.map(x => x >= 0 ? good : bad), opacity: op }, customdata: hv,
+        text: nets.map(x => sg(x)), textposition: "outside", cliponaxis: false, textfont: { size: 11, color: col.text2 },
+        hovertemplate: "%{y}: net %{x:+,.1f} mio. kr.<br>exports %{customdata[0]}, imports %{customdata[1]} mio. kr.<br>%{customdata[2]} tonnes exported, %{customdata[3]}<extra></extra>" }],
+        DS.layout({ separators: ",.", showlegend: false, bargap: .3, margin: { l: 110, r: 30, t: 24, b: 8 }, xaxis: { ...ax, showticklabels: false, title: { text: "" } }, yaxis: { autorange: "reversed", title: "" },
+          annotations: [{ text: "\u2190 Denmark pays", xref: "paper", yref: "paper", x: 0, y: 1.02, xanchor: "left", yanchor: "bottom", showarrow: false, font: { size: 11, color: bad } }, { text: "Denmark earns \u2192", xref: "paper", yref: "paper", x: 1, y: 1.02, xanchor: "right", yanchor: "bottom", showarrow: false, font: { size: 11, color: good } }] }), DS.config);
+      const seg = IT.map((t, k) => on.has(t.id) ? { type: "bar", orientation: "h", y: ["Sleigh"], x: [nets[k]], name: t.short, marker: { color: nets[k] >= 0 ? good : bad, line: { color: col.surface, width: 2 } }, text: Math.abs(nets[k]) > 300 ? [t.short] : [""], textposition: "inside", insidetextanchor: "middle", textangle: 0, textfont: { color: "#fff", size: 11 }, hovertemplate: t.short + ": %{x:+,.1f} mio. kr.<extra></extra>", showlegend: false } : null).filter(Boolean);
+      Plotly.react("sleigh", [...seg, { type: "scatter", mode: "markers+text", x: [n / 1e6], y: ["Sleigh"], marker: { symbol: "diamond", size: 16, color: col.text, line: { color: col.surface, width: 2 } }, text: [on.size ? sg(n / 1e6) + " mio." : ""], textposition: n >= 0 ? "middle right" : "middle left", textfont: { size: 12, color: col.text }, hoverinfo: "skip", showlegend: false }],
+        DS.layout({ separators: ",.", barmode: "relative", showlegend: false, bargap: .15, margin: { l: 110, r: 30, t: 6, b: 24 }, xaxis: { ...ax, title: { text: "" }, ticksuffix: "", tickfont: { size: 10 } }, yaxis: { title: "", tickfont: { size: 12 } } }), DS.config);
       DS.table($("table1"), ["Good", "Exports (mio. kr.)", "Imports (mio. kr.)", "Net (mio. kr.)", "Ticked"],
         IT.map(t => [t.name, nf((v(t.exp_dkk, i)) / 1e6, 1), nf(v(t.imp_dkk, i) / 1e6, 1), sg((v(t.exp_dkk, i) - v(t.imp_dkk, i)) / 1e6, 1), on.has(t.id) ? "yes" : ""]));
       let msg;

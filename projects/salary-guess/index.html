@@ -8,16 +8,16 @@
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
   <style>.controls .control select{width:100%}
-.toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:22px;align-items:start}
-.toy-side{display:flex;flex-direction:column;gap:14px}
 .toy .kpi.hero-kpi .value{font-size:3.2rem}
 .job{font-family:var(--display);font-size:clamp(1.3rem,2.6vw,1.8rem);line-height:1.2;margin:2px 0 2px;min-height:2.4em}
 .job small{display:block;font-family:var(--mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text-secondary);margin-bottom:4px}
-.guessrow{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:8px 0 4px}
-.guessrow .control{flex:1;min-width:240px}
-.bigguess{font-family:var(--display);font-size:2.2rem;font-variant-numeric:tabular-nums;line-height:1;color:var(--cat);min-width:7.5ch}
+.guessrow{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:4px 0 0}
+.slidewrap{margin:-2px 14px 6px 44px}
+.slidewrap input{display:block}
+.slidewrap .ends{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.68rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.07em}
+@media (max-width:560px){.slidewrap{margin-left:40px;margin-right:8px}}
+.bigguess{font-family:var(--display);font-size:2.6rem;font-variant-numeric:tabular-nums;line-height:1;color:var(--cat);min-width:7.5ch}
 .bigguess small{font-size:.9rem;color:var(--text-secondary)}
-.verdict{font-family:var(--display);font-style:italic;font-size:1.05rem;min-height:2.6em;color:var(--text-secondary)}
 .btnrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 #dice{font-size:1rem}
 .pop-emoji{display:inline-block;animation:pope .9s ease-out}
@@ -28,7 +28,7 @@
 .rounds td:first-child,.rounds th:first-child{text-align:left}
 .lookup{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
 .lookup input{flex:1;min-width:260px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-1);color:var(--text-primary);font:inherit}
-@media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 16px}.toy .kpi.hero-kpi .value{font-size:2.6rem}}
+@media (max-width:860px){.toy{padding:22px 16px}.toy .kpi.hero-kpi .value{font-size:2.6rem}}
 </style>
 </head>
 <body>
@@ -56,12 +56,12 @@
         <div>
           <div class="job" id="job"><small>Job 1 of 5</small>…</div>
           <div class="guessrow">
-            <div class="bigguess" id="bg">316 <small>kr./h</small></div>
-            <div class="control"><label for="g">Your guess: hourly earnings, kr. per hour worked</label><input type="range" id="g" min="0" max="1000" value="500" step="1"></div>
+            <div class="bigguess" id="bg">400 <small>kr./h</small></div>
             <button id="lock" class="primary">Lock in guess</button>
           </div>
-          <div class="sub" style="margin:6px 0 4px">Bars: how many of the 230 occupations pay each hourly wage. Dashed line: the average Danish full-time employee (<span id="avg">396</span> kr./h). The slider is on a log scale, so each step is a percentage change.</div>
           <div id="dist" class="chart" style="height:300px"></div>
+          <div class="slidewrap"><input type="range" id="g" min="0" max="1000" value="500" step="1" aria-label="Your guess: hourly earnings, kr. per hour worked"></div>
+          <div class="sub" style="margin:2px 0 4px">Drag the handle along the bottom: it sits on the axis of the chart. Bars: how many of the 230 occupations pay each hourly wage. Dashed line: the average Danish full-time employee (<span id="avg">396</span> kr./h). The scale is logarithmic, so each step is a percentage change.</div>
           <details class="table-view"><summary>Show data table</summary><div id="table-dist"></div></details>
         </div>
         <div class="toy-side">
@@ -128,7 +128,7 @@
       <h2>Method &amp; data</h2>
       <p><b>Source:</b> <a href="https://www.statbank.dk/LONS20">Statistics Denmark, table LONS20</a> (earnings by occupation, DISCO-08, 2025): all sectors, all forms of pay (hourly and salaried), employee group total, measures "earnings in DKK per hour worked" (<code>FORINKL</code>) and "number of full-time employees in the earnings statistics" (<code>ANTAL</code>), for both sexes, men and women. Fetched from the StatBank API (<a href="https://api.statbank.dk/v1/documentation">documentation</a>); <code>analysis/build.py</code> regenerates <code>data/salary.json</code>.</p>
       <p><b>What "hourly earnings" means:</b> Statistics Denmark's "earnings per hour worked" is the total pay including pension contributions paid by the employer, fringe benefits and irregular payments (bonuses, holiday supplements), divided by hours worked. It is higher than the base hourly rate on your payslip. It covers full-time employees only, public and private.</p>
-      <p><b>Game rules:</b> each round draws five occupations from the 139 with at least 3,000 full-time employees, at least two from office, managerial and professional work (DISCO groups 1-4) and two from service and manual work (groups 5-9). Score = mean absolute percentage miss, |guess / actual - 1|. The "blind guesser" is the single best constant wage (the one that minimises the average miss over those 139 jobs). The over- or under-estimation diagnosis compares your average signed error on the two kinds of work and needs at least one guess of each; with five guesses it is a hint, not a statistic. The slider spans 100 to 1,000 kr./h on a log scale.</p>
+      <p><b>Game rules:</b> each round draws five occupations from the 139 with at least 3,000 full-time employees, at least two from office, managerial and professional work (DISCO groups 1-4) and two from service and manual work (groups 5-9). Score = mean absolute percentage miss, |guess / actual - 1|. The "blind guesser" is the single best constant wage (the one that minimises the average miss over those 139 jobs). The over- or under-estimation diagnosis compares your average signed error on the two kinds of work and needs at least one guess of each; with five guesses it is a hint, not a statistic. The slider spans 160 to 1,000 kr./h on a log scale (the lowest-paid occupation earns 192).</p>
       <p><b>Populations:</b> the occupation tables cover 230 occupations with at least 1.000 full-time employees; the guessing game draws only from the 139 with at least 3.000, and the gender chart uses the occupations with enough women and men (300 of each by default, adjustable), so the three counts differ by design. <b>Gender comparison:</b> women's earnings divided by men's within each 4-digit occupation with at least the chosen number of full-time employees of each sex (default 300). Raw differences, not adjusted for age, experience, seniority, hours or region, so they are not a measure of discrimination. Missing cells ("..") are suppressed by Statistics Denmark for confidentiality and dropped.</p>
       <p><b>Caveats:</b> a 4-digit occupation is broad ("Generalist medical practitioners" includes GPs of very different experience), averages hide a lot of spread, and the statistic is an average of hourly earnings, not a salary offer. There is no data here on how other people guess, so there is no "average player" comparison.</p>
     </section>
@@ -144,7 +144,8 @@
     const $ = id => document.getElementById(id);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const hands = o => +o.c[0] >= 5;
-    const w2v = w => Math.log10(w / 100) * 1000, v2w = v => 100 * Math.pow(10, v / 1000);
+    const catc = () => getComputedStyle(document.body).getPropertyValue('--cat').trim(); document.body.dataset.cat = 'finance';
+    const W0 = 160, v2w = v => W0 * Math.pow(1000 / W0, v / 1000), hexA = (h, a) => { h = h.trim(); if (h[0] !== '#') return h; const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
     const S = { lang: "en", jobs: [], idx: 0, phase: "guess", cur: [], all: [], minn: 300 };
     const q = (a, p) => { const s = [...a].sort((x, y) => x - y), i = (s.length - 1) * p, f = Math.floor(i); return s[f] + (s[Math.min(f + 1, s.length - 1)] - s[f]) * (i - f); };
     const mape = (g, ws) => ws.reduce((s, w) => s + Math.abs(g / w - 1), 0) / ws.length;
@@ -181,17 +182,17 @@
     });
 
     function renderDist() {
-      const c = DS.colors(), c0 = DS.series(0), c1 = DS.series(1), edges = Array.from({ length: 37 }, (_, i) => 100 + i * 25), cnt = edges.slice(0, -1).map(() => 0);
+      const c = DS.colors(), cat = catc(), edges = Array.from({ length: 37 }, (_, i) => 100 + i * 25), cnt = edges.slice(0, -1).map(() => 0);
       OCC.forEach(o => { const i = Math.min(cnt.length - 1, Math.max(0, Math.floor((o.w - 100) / 25))); cnt[i]++; });
       const g = v2w(+$("g").value), cur = S.jobs[S.idx], revealed = S.phase !== "guess" && S.phase !== "done";
       const shapes = [{ type: "line", x0: D.total.w, x1: D.total.w, yref: "paper", y0: 0, y1: 1, line: { color: c.text2, width: 1.5, dash: "dash" } }];
       const ann = [];
-      if (S.phase === "guess" || revealed) shapes.push({ type: "line", x0: g, x1: g, yref: "paper", y0: 0, y1: 1, line: { color: c0, width: 3 } });
-      if (S.phase === "guess" || revealed) ann.push({ x: g, y: 1, yref: "paper", text: "your guess", showarrow: false, yanchor: "bottom", font: { color: c0, size: 12 } });
-      if (revealed) { shapes.push({ type: "line", x0: cur.w, x1: cur.w, yref: "paper", y0: 0, y1: 1, line: { color: c1, width: 3 } }); ann.push({ x: cur.w, y: 1, yref: "paper", text: "actual", showarrow: false, yanchor: "bottom", xanchor: cur.w > g ? "left" : "right", font: { color: c1, size: 12 } }); }
+      if (S.phase === "guess" || revealed) shapes.push({ type: "line", x0: g, x1: g, yref: "paper", y0: 0, y1: 1, line: { color: cat, width: 3 } });
+      if (S.phase === "guess" || revealed) ann.push({ x: Math.log10(g), y: 1, yref: "paper", text: "your guess", showarrow: false, yanchor: "bottom", font: { color: cat, size: 12 } });
+      if (revealed) { shapes.push({ type: "line", x0: cur.w, x1: cur.w, yref: "paper", y0: 0, y1: 1, line: { color: c.text, width: 3 } }); ann.push({ x: Math.log10(cur.w), y: 1, yref: "paper", text: "✓ " + kr(cur.w), showarrow: false, yanchor: "bottom", yshift: Math.abs(Math.log(cur.w / g)) < .12 ? 16 : 0, xanchor: cur.w > g ? "left" : "right", font: { color: c.text, size: 12 } }); }
       const xs = [], ys = []; cnt.forEach((n, i) => { xs.push(edges[i], edges[i + 1]); ys.push(n, n); });
-      Plotly.react("dist", [{ x: xs, y: ys, mode: "lines", fill: "tozeroy", fillcolor: "rgba(128,128,140,.35)", line: { color: c.text2, width: 1.5, shape: "linear" }, hovertemplate: "%{x:.0f} kr./h: %{y} occupations<extra></extra>", showlegend: false }],
-        DS.layout({ margin: { l: 44, r: 14, t: 26, b: 44 }, xaxis: { title: "Hourly earnings (kr. per hour worked)", range: [2, 3], type: "log", tickvals: [100, 150, 200, 300, 400, 600, 800, 1000], ticktext: ["100", "150", "200", "300", "400", "600", "800", "1.000"] }, yaxis: { title: "Occupations", rangemode: "tozero" }, shapes, annotations: ann }), DS.config);
+      Plotly.react("dist", [{ x: xs, y: ys, mode: "lines", fill: "tozeroy", fillcolor: hexA(cat, .2), line: { color: cat, width: 1.5, shape: "linear" }, hovertemplate: "%{x:.0f} kr./h: %{y} occupations<extra></extra>", showlegend: false }],
+        DS.layout({ separators: ",.", margin: { l: 44, r: 14, t: 28, b: 40 }, xaxis: { title: "", range: [Math.log10(W0), 3], type: "log", tickvals: [200, 300, 400, 600, 800, 1000], ticktext: ["200", "300", "400", "600", "800", "1.000"] }, yaxis: { title: "Occupations", rangemode: "tozero" }, shapes, annotations: ann }), DS.config);
       DS.table($("table-dist"), ["Hourly earnings band (kr.)", "Occupations"], edges.slice(0, -1).map((e, i) => [`${e}–${e + 25}`, cnt[i]]).filter(r => r[1] > 0));
     }
     function renderResults() {
@@ -217,7 +218,7 @@
         { x: [lo, hi], y: [lo * .7, hi * .7], mode: "lines", line: { color: c.text2, width: 1, dash: "dot" }, showlegend: false, hoverinfo: "skip" },
         mk(A.filter(r => !r.hands), "Office, managerial, professional", c0, "circle"), mk(A.filter(r => r.hands), "Service and manual", c1, "diamond")];
       const ann = A.length ? [] : [{ xref: "paper", yref: "paper", x: .5, y: .62, text: "Lock in a guess above and it lands here", showarrow: false, font: { color: c.text2, size: 14 } }];
-      Plotly.react("sc", tr, DS.layout({ xaxis: { title: "Actual hourly earnings (kr./h)", type: "log", range: [2, 3], tickvals: [100, 150, 200, 300, 400, 600, 800, 1000], ticktext: ["100", "150", "200", "300", "400", "600", "800", "1.000"] }, yaxis: { title: "Your guess (kr./h)", type: "log", range: [2, 3], tickvals: [100, 150, 200, 300, 400, 600, 800, 1000], ticktext: ["100", "150", "200", "300", "400", "600", "800", "1.000"] }, annotations: ann, legend: { orientation: "h", y: 1.1 } }), DS.config);
+      Plotly.react("sc", tr, DS.layout({ separators: ",.", xaxis: { title: "Actual hourly earnings (kr./h)", type: "log", range: [2, 3], tickvals: [100, 150, 200, 300, 400, 600, 800, 1000], ticktext: ["100", "150", "200", "300", "400", "600", "800", "1.000"] }, yaxis: { title: "Your guess (kr./h)", type: "log", range: [2, 3], tickvals: [100, 150, 200, 300, 400, 600, 800, 1000], ticktext: ["100", "150", "200", "300", "400", "600", "800", "1.000"] }, annotations: ann }), DS.config);
       const d = diagnosis(), tt = $("t-sc");
       if (!A.length) tt.textContent = "Your guesses will show up here";
       else {
@@ -232,7 +233,7 @@
       const c0 = DS.series(0), c = DS.colors(), mj = D.majors.filter(m => OCC.some(o => o.c[0] === m.d));
       const short = { 0: "Armed forces", 1: "Managers", 2: "Professionals", 3: "Technicians", 4: "Clerical", 5: "Service & sales", 6: "Agriculture", 7: "Craft trades", 8: "Operators", 9: "Elementary" };
       const tr = mj.map(m => { const os = OCC.filter(o => o.c[0] === m.d); return { type: "box", y: os.map(o => o.w), x: os.map(() => short[m.d]), name: short[m.d], boxpoints: "all", jitter: .5, pointpos: 0, marker: { color: c0, size: 7, opacity: .7 }, line: { color: c0, width: 1.5 }, fillcolor: "rgba(0,0,0,0)", text: os.map(o => nm(o)), hovertemplate: "%{text}<br>%{y:,.0f} kr./h<extra></extra>", showlegend: false }; });
-      Plotly.react("box", tr, DS.layout({ xaxis: { title: "", tickangle: -35, categoryorder: "array", categoryarray: mj.map(m => short[m.d]) }, yaxis: { title: "Hourly earnings (kr./h)", rangemode: "tozero" } }), DS.config);
+      Plotly.react("box", tr, DS.layout({ separators: ",.", xaxis: { title: "", tickangle: -35, categoryorder: "array", categoryarray: mj.map(m => short[m.d]) }, yaxis: { title: "Hourly earnings (kr./h)", rangemode: "tozero" } }), DS.config);
       const all = OCC.map(o => o.w);
       $("t-box").textContent = `Middle half of jobs: ${kr(q(all, .25))} to ${kr(q(all, .75))} kr. an hour, and the best-paid group is managers`;
       DS.table($("table-box"), ["Group", "Occupations", "Median (kr./h)", "Min", "Max"], mj.map(m => { const w = OCC.filter(o => o.c[0] === m.d).map(o => o.w); return [short[m.d], w.length, kr(q(w, .5)), kr(Math.min(...w)), kr(Math.max(...w))]; }));
@@ -243,7 +244,7 @@
       const med = rows.length ? q(rows.map(r => r.gap), .5) : 0, womenMore = rows.filter(r => r.gap > 0).length;
       const lab = pick.map(r => nm(r.o)), short = s => s.length > 34 ? s.slice(0, 33) + "…" : s;
       Plotly.react("gap", [{ type: "bar", orientation: "h", y: lab.map(short), x: pick.map(r => r.gap), marker: { color: pick.map(r => r.gap < 0 ? col.div[0] : col.div[2]) }, customdata: pick.map(r => [kr(r.o.wk), kr(r.o.wm), lab[pick.indexOf(r)]]), hovertemplate: "%{customdata[2]}<br>women %{customdata[0]} vs men %{customdata[1]} kr./h (%{x:+.1%})<extra></extra>" }],
-        DS.layout({ margin: { l: 10, r: 20, t: 10, b: 44 }, xaxis: { title: "Women's pay relative to men's (same occupation)", tickformat: "+.0%", zeroline: true }, yaxis: { autorange: "reversed", automargin: true, tickfont: { size: 10 } }, bargap: .25 }), DS.config);
+        DS.layout({ separators: ",.", margin: { l: 10, r: 20, t: 10, b: 44 }, xaxis: { title: "Women's pay relative to men's (same occupation)", tickformat: "+.0%", zeroline: true }, yaxis: { autorange: "reversed", automargin: true, tickfont: { size: 10 } }, bargap: .25 }), DS.config);
       $("t-gap").textContent = rows.length ? `In ${rows.length - womenMore} of ${rows.length} comparable jobs women earn less: the median gap is ${pc(Math.abs(med), 1)}` : "No occupation meets this size filter";
       DS.table($("table-gap"), ["Occupation", "Women (kr./h)", "Men (kr./h)", "Gap"], rows.map(r => [nm(r.o), kr(r.o.wk), kr(r.o.wm), (r.gap >= 0 ? "+" : "−") + pc(Math.abs(r.gap), 1)]));
       $("k3").textContent = rows.length ? (med < 0 ? "−" : "+") + pc(Math.abs(med), 1) : "–"; $("k3n").textContent = `median over ${rows.length} jobs with ≥ ${kr(S.minn)} of each sex; women earn more in ${womenMore}; negative = women earn less`;

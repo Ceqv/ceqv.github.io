@@ -8,20 +8,19 @@
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
   <style>
-.toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:22px;align-items:start}
-.toy-side{display:flex;flex-direction:column;gap:14px}
 .toy .kpi.hero-kpi .value{font-size:3.2rem}
-.verdict{font-family:var(--display);font-style:italic;font-size:1.05rem;min-height:3.6em;color:var(--text-secondary)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px}
 .chips button{font-size:.82rem;padding:5px 11px}
 #roll{font-size:1rem}
 #roll.rolling{pointer-events:none;opacity:.7}
-.datebig{font-family:var(--display);font-size:1.9rem;line-height:1.1;color:var(--cat);font-variant-numeric:tabular-nums}
-.datebig small{display:block;font-family:var(--font);font-size:.8rem;color:var(--text-secondary)}
+#dt{font-family:var(--display);font-size:1.7rem;font-variant-numeric:tabular-nums;border:0;border-bottom:2px solid var(--cat);border-radius:0;background:transparent;padding:0 2px;color:var(--text-primary);min-width:11ch;color-scheme:inherit}
+#dt:focus-visible{outline-offset:4px}
+.verdict{min-height:3.6em}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
 .tags span{font-family:var(--mono);font-size:.7rem;padding:2px 8px;border-radius:99px;border:1px solid var(--border);color:var(--text-secondary)}
 .tags span.on{background:var(--cat);color:var(--bg);border-color:var(--cat)}
-@media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 16px}}
+@media (max-width:860px){.toy{padding:22px 16px}}
+@media (max-width:700px){.chips{flex-wrap:nowrap;overflow-x:auto;margin-right:-16px;padding-bottom:4px;scrollbar-width:none}.chips button{flex:none;white-space:nowrap}#dt{font-size:1.4rem}}
 </style>
 </head>
 <body>
@@ -49,13 +48,12 @@
       <div class="toy-grid">
         <div>
           <h2 id="t1" style="font-size:1.05rem;margin:0 0 4px">From an average day to this date</h2>
-          <div class="sub">Expected weddings per day, built up one factor at a time: weekday, month, public holiday and "pretty date". Dark bars are totals, the other two colours raise or lower the count.</div>
+          <div class="sub">Expected weddings per day, built up one factor at a time. Ink = totals, green raises, red lowers; effects under half a wedding are left out.</div>
           <div id="wf" class="chart" style="height:380px"></div>
           <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
         </div>
         <div class="toy-side">
-          <div class="datebig" id="datebig">–</div>
-          <div class="kpi hero-kpi"><div class="label" id="hero-label">Predicted weddings</div><div class="value" id="hero-n">–</div><div class="note" id="hero-note"></div></div>
+                    <div class="kpi hero-kpi"><div class="label" id="hero-label">Predicted weddings</div><div class="value" id="hero-n">–</div><div class="note" id="hero-note"></div></div>
           <div class="kpi" id="act-kpi" hidden><div class="label">Actual (Statistics Denmark)</div><div class="value" id="act-n">–</div><div class="note" id="act-note"></div></div>
           <div class="tags" id="flagtags"></div>
           <div class="verdict" id="verdict"></div>
@@ -202,9 +200,8 @@
     // ---- toy ----
     function renderToy(instant) {
       const { y, m, d } = parse(S.date), st = steps(y, m, d), act = actual(y, m, d), col = DS.colors();
-      document.getElementById("dt-val").textContent = `${DAY[st.wd]}`;
-      document.getElementById("datebig").innerHTML = `${dstr(y, m, d)}<small>${DAY[st.wd]}${st.hol ? ", public holiday" : ""}</small>`;
-      DS.countUp("hero-n", st.final, x => nf(x), instant || S.rolling ? 0 : 500);
+      document.getElementById("dt-val").textContent = `${DAY[st.wd]}${st.hol ? ", public holiday" : ""}`;
+            DS.countUp("hero-n", st.final, x => nf(x), instant || S.rolling ? 0 : 500);
       document.getElementById("hero-label").textContent = y > 2025 ? "Forecast weddings" : "Model's prediction";
       const band = st.final >= 100 ? (st.on.length ? CV.pretty_medAPE_pred_ge100 : CV.ordinary_medAPE_pred_ge100) : null;
       document.getElementById("hero-note").textContent = y > 2025 && band ? `assuming a year like 2023-25; usual miss on busy days: about ±${pc(band)}` : band ? `usual miss on busy days: about ±${pc(band)}` : "quiet day: counts are small, so the model is rough";
@@ -218,20 +215,21 @@
         ? `${nf(st.final)} weddings, against ${nf(st.ordinary)} on an ordinary ${DAY[st.wd]} in ${MON[m - 1]}: ${nf(ratio, 1)} times as many.`
         : `${nf(st.final)} weddings: about what an ordinary ${DAY[st.wd]} in ${MON[m - 1]} gets (${nf(st.ordinary)}).`;
       // waterfall
-      let run = 0; const base = [], tot = [], up = [], dn = [], cd = [], x = st.st.map(s => s.name);
-      st.st.forEach(s => {
+      let run = 0; const base = [], tot = [], up = [], dn = [], cd = [], vis = st.st.filter(s => s.total || Math.abs(s.v) >= .5), x = vis.map(s => s.name.replace(", ", "<br>"));
+      const narrowW = innerWidth < 560;
+      vis.forEach(s => {
         if (s.total) { base.push(0); tot.push(s.v); up.push(0); dn.push(0); run = s.v; }
         else { const nx = run + s.v; base.push(Math.min(run, nx)); tot.push(0); up.push(s.v > 0 ? s.v : 0); dn.push(s.v < 0 ? -s.v : 0); run = nx; }
         cd.push(s.total ? "" : `${s.v >= 0 ? "+" : "−"}${nf(Math.abs(s.v), 1)}`);
       });
-      const lab = st.st.map((s, i) => s.total ? nf(s.v) : (Math.abs(s.v) < .5 ? "" : cd[i]));
+      const lab = vis.map((s, i) => s.total ? nf(s.v) : cd[i]);
       DS.onRender(() => {
-        const c0 = DS.series(0), up_ = DS.colors().div[2], dn_ = DS.colors().div[0];
-        const mk = (name, y_, color, extra) => ({ type: "bar", x, y: y_, name, marker: { color }, text: lab.map((t, i) => y_[i] > 0 ? t : ""), textposition: "outside", cliponaxis: false, hovertemplate: "%{x}: %{text}<extra>" + name + "</extra>", ...extra });
+        const cc = DS.colors(), c0 = cc.text, up_ = cc.good, dn_ = cc.critical;
+        const mk = (name, y_, color, extra) => ({ type: "bar", x, y: y_, name, marker: { color }, text: lab.map((t, i) => y_[i] > 0 ? t : ""), textposition: "outside", textfont: { size: narrowW ? 10 : 12 }, cliponaxis: false, hovertemplate: "%{x}: %{text}<extra>" + name + "</extra>", ...extra });
         Plotly.react("wf", [
           { type: "bar", x, y: base, marker: { color: "rgba(0,0,0,0)" }, hoverinfo: "skip", showlegend: false },
           mk("Total", tot, c0), mk("Raises", up, up_), mk("Lowers", dn, dn_)],
-          DS.layout({ barmode: "stack", transition: { duration: S.rolling ? 0 : 280 }, xaxis: { title: "", tickangle: 0 }, yaxis: { title: "Weddings expected that day", rangemode: "tozero" }, margin: { t: 30 } }), DS.config);
+          DS.layout({ separators: ",.", barmode: "stack", transition: { duration: S.rolling ? 0 : 280 }, legend: { traceorder: "normal" }, xaxis: { title: "", tickangle: narrowW ? -35 : 0, tickfont: { size: narrowW ? 9.5 : 11 } }, yaxis: { title: "Weddings expected that day", rangemode: "tozero" }, margin: { t: 30 } }), DS.config);
       }, "wf");
       DS.table(table1, ["Step", "Effect (weddings)", "Running total"], (() => { let r = 0; return st.st.map(s => { r = s.total ? s.v : r + s.v; return [s.name, s.total ? "" : (s.v >= 0 ? "+" : "−") + nf(Math.abs(s.v), 1), nf(r, 1)]; }); })());
     }
@@ -276,7 +274,7 @@
       Plotly.react("top", [
         { type: "bar", orientation: "h", y: t.filter(r => r.pretty).map(lbl), x: t.filter(r => r.pretty).map(r => r.n), marker: { color: cp }, name: "Matches a pretty-date rule", hovertemplate: "%{y}: %{x:,} weddings<extra></extra>" },
         { type: "bar", orientation: "h", y: t.filter(r => !r.pretty).map(lbl), x: t.filter(r => !r.pretty).map(r => r.n), marker: { color: co }, name: "Matches no rule", hovertemplate: "%{y}: %{x:,} weddings<extra></extra>" }],
-        DS.layout({ barmode: "overlay", xaxis: { title: "Weddings registered that day", separatethousands: true }, yaxis: { type: "category", categoryorder: "array", categoryarray: t.map(lbl), title: "" }, margin: { l: 120 } }), DS.config);
+        DS.layout({ separators: ",.", barmode: "overlay", xaxis: { title: "Weddings registered that day", separatethousands: true }, yaxis: { type: "category", categoryorder: "array", categoryarray: t.map(lbl), title: "" }, margin: { l: 120 } }), DS.config);
     }, "top");
     DS.table(table2, ["Date", "Weekday", "Weddings", "Pretty rule matched", "Model's prediction"], top.map(r => [dstr(r.y, r.m, r.d), DAY[r.wd], nf(r.n), r.pretty ? Object.keys(r.f).filter(k => r.f[k]).map(k => FLAGTXT[k]).join(", ") : "none", nf(pred(r.y, r.m, r.d))]));
 
@@ -286,7 +284,7 @@
     DS.onRender(() => {
       const c = DS.series(0), c2 = DS.colors().text2;
       Plotly.react("wk", [{ type: "bar", orientation: "h", y: wkr.map(lbl), x: wkr.map(r => r.n), marker: { color: c }, hovertemplate: "%{y}: %{x:,} weddings<extra></extra>", showlegend: false }],
-        DS.layout({ xaxis: { title: "Weddings registered that day", separatethousands: true }, yaxis: { type: "category", categoryorder: "array", categoryarray: wkr.map(lbl), title: "" }, margin: { l: 120, t: 24 },
+        DS.layout({ separators: ",.", xaxis: { title: "Weddings registered that day", separatethousands: true }, yaxis: { type: "category", categoryorder: "array", categoryarray: wkr.map(lbl), title: "" }, margin: { l: 120, t: 24 },
           shapes: [{ type: "line", yref: "paper", y0: 0, y1: 1, x0: ordSat, x1: ordSat, line: { color: c2, width: 1.5, dash: "dash" } }, { type: "line", yref: "paper", y0: 0, y1: 1, x0: ordWk, x1: ordWk, line: { color: c2, width: 1.5, dash: "dot" } }],
           annotations: [{ x: ordSat, y: 1.0, yref: "paper", text: "median ordinary Saturday", showarrow: false, xanchor: "left", yanchor: "bottom", font: { size: 11, color: c2 } }, { x: ordWk, y: 1.0, yshift: -16, yref: "paper", text: "ordinary weekday", showarrow: false, xanchor: "left", yanchor: "bottom", font: { size: 11, color: c2 } }] }), DS.config);
     }, "wk");
@@ -298,7 +296,7 @@
     DS.onRender(() => {
       const c0 = DS.series(0), c1 = DS.series(1);
       Plotly.react("xmas", [{ type: "bar", x: xm.map(r => r.y), y: xm.map(r => r.n), marker: { color: xm.map(r => r.n === xmMax.n ? c1 : c0) }, hovertemplate: "24 Dec %{x}: %{y} weddings<extra></extra>", showlegend: false }],
-        DS.layout({ xaxis: { title: "Year", dtick: 2 }, yaxis: { title: "Weddings on 24 December", rangemode: "tozero" } }), DS.config);
+        DS.layout({ separators: ",.", xaxis: { title: "Year", dtick: 2 }, yaxis: { title: "Weddings on 24 December", rangemode: "tozero" } }), DS.config);
     }, "xmas");
     DS.table(table4, ["Year", "Weddings on 24 Dec", "Weekday"], xm.map(r => [r.y, r.n, DAY[wdOf(r.y, 12, 24)]]));
 

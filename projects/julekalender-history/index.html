@@ -8,15 +8,16 @@
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
   <style>.controls .control select{width:100%} .table-scroll{max-height:560px} .card-ctl{display:flex;gap:8px;align-items:center;margin:0 0 8px;font-size:.82rem;color:var(--text-secondary)} .card-ctl select{width:auto} .legend-note{font-size:.82rem;color:var(--text-secondary);margin-top:6px} .note-box{background:var(--surface-2);border-radius:10px;padding:10px 14px;margin:0 0 16px;font-size:.88rem;color:var(--text-secondary)}
-.toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:22px;align-items:start}
-.toy-side{display:flex;flex-direction:column;gap:14px}
 .toy .kpi.hero-kpi .value{font-size:3.2rem}
-.rec-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:6px}
-.rec{border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;background:var(--surface-1);animation:thunk .3s ease-out both}
+.rec-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.toy-head h2{font-size:1.05rem;margin:0 0 2px}
+.toy-side .picked{margin:0}
+.rec{border:1px solid var(--border);border-top:6px solid var(--rc,var(--border));border-radius:var(--radius);padding:12px 16px 14px;background:var(--surface-1);animation:thunk .3s ease-out both}
+.rec .yr{font-family:var(--display);font-size:2rem;line-height:1;font-variant-numeric:lining-nums;float:right;color:var(--text-primary)}
 .rec .rk{font-family:var(--mono);font-size:.72rem;color:var(--cat);text-transform:uppercase;letter-spacing:.06em}
 .rec .t{font-family:var(--display);font-size:1.3rem;line-height:1.2;margin:6px 0 2px}
 .rec .m{font-family:var(--mono);font-size:.75rem;color:var(--text-secondary)}
-.rec .why{font-size:.9rem;margin-top:8px}
+.rec .why{font-size:.88rem;margin-top:8px;color:var(--text-secondary)}
 .rec .d{font-size:.82rem;color:var(--text-secondary);margin-top:6px}
 .rec .bar{height:6px;border-radius:3px;background:var(--surface-2);margin-top:10px;overflow:hidden}.rec .bar i{display:block;height:100%;background:var(--cat)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips span{font-family:var(--mono);font-size:.68rem;padding:2px 8px;border-radius:99px;background:var(--surface-2);color:var(--text-secondary)}
@@ -33,7 +34,7 @@
 @keyframes thunk{0%{transform:translateY(-8px);opacity:0}100%{transform:none;opacity:1}}
 .dice-card .res{animation:thunk .3s ease-out}
 @media (prefers-reduced-motion:reduce){#dice.spin,.dice-card .res{animation:none}}
-@media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 16px}.toy .chart{height:360px}}
+@media (max-width:860px){.toy{padding:22px 16px}.toy .chart{height:360px}#simplot{height:320px!important}}
 </style>
 </head>
 <body>
@@ -58,20 +59,23 @@
         <div class="control"><label for="decw">Prefer the same era <span class="val" id="decw-val"></span></label><input type="range" id="decw" min="0" max="50" step="5" value="20"></div>
         <button id="surprise" class="primary" style="align-self:end"><span id="dice">🎲</span> Surprise me</button>
       </div>
-      <div class="hero-kpi-row"><div class="kpi hero-kpi" style="min-width:200px"><div class="label">Best match</div><div class="value" id="hk">–</div><div class="note" id="hkn"></div></div>
-        <div class="picked" id="picked" style="flex:1;min-width:240px"></div></div>
+      <div class="toy-grid">
+        <div>
+          <h2 id="t-sim" style="font-size:1.05rem;margin:0 0 2px">Closest matches</h2>
+          <div class="small muted" style="margin-bottom:2px">Every calendar I can compare with your pick: premiere year against similarity. ◆ is your pick, numbered dots are the top three.</div>
+          <div id="simplot" class="chart" style="height:340px"></div>
+        </div>
+        <div class="toy-side">
+          <p class="verdict picked" id="picked"></p>
+          <div class="small muted" id="rec-foot"></div>
+        </div>
+      </div>
       <div id="recs" class="rec-grid"></div>
-      <div class="small muted" id="rec-foot" style="margin-top:10px"></div>
     </section>
 
-    <div class="section-label">Why these matches</div>
+    <div class="section-label">What the calendars are made of</div>
     <div class="grid cols-2">
-      <div class="card">
-        <h2 id="t-sim">Closest matches</h2>
-        <div class="sub">Every calendar I can compare with your pick: premiere year against similarity (0-100 %). Ringed dots are the top three; hover for the title.</div>
-        <div id="simplot" class="chart"></div>
-      </div>
-      <div class="card">
+      <div class="card span-2">
         <h2 id="t-comp">What the calendars are made of</h2>
         <div class="sub">Share of each decade's calendars by feature value, among calendars where I know the feature. Grey = unknown (counted in the n under each bar, not in the shares).</div>
         <div class="card-ctl"><label for="fsel">Feature</label><select id="fsel"></select></div>
@@ -283,6 +287,20 @@
       if (a.series && a.series === b.series) { txt += ` Same franchise: ${SERIES[a.series]}.`; chips.unshift("same series"); }
       return { txt, chips };
     }
+    function diffs(a, b) {
+      const sh = (k) => isKnown(a, k) && isKnown(b, k), chips = [];
+      const dy = b.year - a.year;
+      chips.push(Math.abs(dy) <= 3 ? "same era" : `${Math.abs(dy)} yrs ${dy > 0 ? "later" : "earlier"}`);
+      chips.push(b.channel === a.channel ? `also ${b.channel}` : `on ${b.channel}`);
+      if (sh("magic") && a.magic !== b.magic) chips.push(ORD.magic.indexOf(b.magic) > ORD.magic.indexOf(a.magic) ? "more magic" : "less magic");
+      if (sh("audience") && a.audience !== b.audience) chips.push(`for ${b.audience === "adult" ? "adults" : b.audience}`);
+      if (sh("format") && a.format !== b.format) chips.push(b.format);
+      if (sh("era") && a.era !== b.era) chips.push(`${b.era} setting`);
+      if (sh("tone")) { b.tone.filter(t => !a.tone.includes(t)).slice(0, 2).forEach(t => chips.push("adds " + t)); }
+      if (a.series && a.series === b.series) chips.unshift("same series");
+      const nd = chips.length - 2;
+      return { chips, txt: nd <= (a.series === b.series && a.series ? 1 : 0) ? "No differences worth flagging on the features compared." : "Differs from your pick where the chips say so." };
+    }
     const favSel = document.getElementById("fav"), decw = document.getElementById("decw"), fsel = document.getElementById("fsel");
     favSel.innerHTML = all.map((c, i) => `<option value="${i}">${c.year} · ${esc(c.title)} (${c.channel})${knownN(c) < 3 ? " · little known" : ""}</option>`).join("");
     favSel.value = all.findIndex(c => c.title === "The Julekalender");
@@ -296,11 +314,10 @@
       const recs = document.getElementById("recs");
       if (!top.length) {
         recs.innerHTML = `<div class="muted" style="grid-column:1/-1;padding:12px 0">I know too little about ${esc(a.title)} (${kn} of 6 features) to match it. Pick another favourite, or hit Surprise me.</div>`;
-        document.getElementById("hk").textContent = "–"; document.getElementById("hkn").textContent = "not enough known features";
+        
       } else {
-        DS.countUp("hk", top[0].score, x => Math.round(x * 100) + " %"); document.getElementById("hkn").textContent = top[0].c.title;
-        recs.innerHTML = top.map((r, i) => { const b = because(a, r.c); return `<div class="rec"><div class="rk">#${i + 1} match</div><div class="t">${esc(r.c.title)}</div><div class="m">${r.c.year} · ${r.c.channel} · ${Math.round(r.score * 100)} % similar</div>
-          <div class="bar"><i style="width:${Math.round(r.score * 100)}%"></i></div><div class="why">${esc(b.txt)}</div><div class="chips">${b.chips.map(x => `<span>${esc(x)}</span>`).join("")}</div>
+                recs.innerHTML = top.map((r, i) => { const d = diffs(a, r.c); return `<div class="rec" style="--rc:${chCol(r.c.channel)}"><div class="yr">${r.c.year}</div><div class="rk">#${i + 1} match · ${r.c.channel}</div><div class="t">${esc(r.c.title)}</div><div class="m">${Math.round(r.score * 100)} % similar</div>
+          <div class="bar"><i style="width:${Math.round(r.score * 100)}%"></i></div><div class="why">${esc(d.txt)}</div><div class="chips">${d.chips.map(x => `<span>${esc(x)}</span>`).join("")}</div>
           <div class="d">${esc(r.c.desc)}</div><div class="d">Compared on ${Object.keys(FW).filter(k => isKnown(a, k) && isKnown(r.c, k)).length} of 6 features.</div></div>`; }).join("");
       }
       const AUp = { children: "for children", family: "for the family", adult: "for adults" };
@@ -315,10 +332,10 @@
       // similarity plot
       const topSet = new Set(top.map(r => r.c)), rest = R.filter(r => !topSet.has(r.c));
       const tr = ["DR", "TV 2"].map(chn => ({ x: rest.filter(r => r.c.channel === chn).map(r => r.c.year), y: rest.filter(r => r.c.channel === chn).map(r => r.score), text: rest.filter(r => r.c.channel === chn).map(r => r.c.title), mode: "markers", name: chn, marker: { size: 9, color: chCol(chn), opacity: .8 }, hovertemplate: "<b>%{text}</b><br>%{x}: %{y:.0%} similar<extra>" + chn + "</extra>" }));
-      tr.push({ x: top.map(r => r.c.year), y: top.map(r => r.score), text: top.map(r => r.c.title), mode: "markers", name: "Top 3", marker: { size: 17, color: "rgba(0,0,0,0)", line: { width: 3, color: DS.css("--cat") } }, hovertemplate: "<b>%{text}</b><br>%{x}: %{y:.0%} similar<extra>top 3</extra>" });
+      tr.push({ x: top.map(r => r.c.year), y: top.map(r => r.score), text: top.map(r => r.c.title), mode: "markers+text", name: "Top 3", textposition: "middle center", customdata: top.map((r, i) => i + 1), texttemplate: "%{customdata}", textfont: { color: "#fff", size: 11 }, marker: { size: 22, color: getComputedStyle(document.body).getPropertyValue("--cat").trim(), line: { width: 2, color: col.surface } }, hovertemplate: "<b>%{text}</b><br>%{x}: %{y:.0%} similar<extra>top 3</extra>" });
       tr.push({ x: [a.year], y: [0], text: [a.title], mode: "markers", name: "Your pick", marker: { size: 12, symbol: "diamond", color: col.text }, hovertemplate: "<b>%{text}</b> (your pick, " + a.year + ")<extra></extra>" });
       document.getElementById("t-sim").textContent = top.length ? `Your top matches premiered ${Math.min(...top.map(r => r.c.year))}–${Math.max(...top.map(r => r.c.year))}; most others are far behind` : "Nothing comparable to plot";
-      Plotly.react("simplot", tr, DS.layout({ xaxis: { title: "Premiere year", range: [1960, 2028] }, yaxis: { title: "Similarity to your pick", tickformat: ".0%", range: [-.04, 1.04] }, annotations: top.length ? [] : [{ text: "Not enough known features to compare", showarrow: false, xref: "paper", yref: "paper", x: .5, y: .5, font: { color: col.text2 } }] }), DS.config);
+      Plotly.react("simplot", tr, DS.layout({ xaxis: { title: "Premiere year", range: [1960, 2028] }, yaxis: { title: "Similarity", tickformat: ".0%", range: [-.04, 1.06] }, annotations: top.length ? [] : [{ text: "Not enough known features to compare", showarrow: false, xref: "paper", yref: "paper", x: .5, y: .5, font: { color: col.text2 } }] }), DS.config);
     }
     // composition by decade
     const COMP = { format: ["Format", ["live", "puppets", "animation", "mixed"]], era: ["Setting", ["contemporary", "historical", "fantasy", "future"]], magic: ["Magic level", ["none", "some", "central"]], audience: ["Audience", ["children", "family", "adult"]] };

@@ -9,14 +9,16 @@
   <script src="../../assets/common.js"></script>
   <style>
     .controls .control input[type=range] { width: 100%; }
-    .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-    .seg button { font: inherit; font-size: .85rem; padding: 6px 14px; border: 0; background: var(--surface-1); color: var(--text-secondary); cursor: pointer; }
-    .seg button[aria-pressed=true] { background: var(--accent); color: #fff; }
-    .toy-grid { display: grid; grid-template-columns: minmax(0,1fr) 250px; gap: 22px; align-items: start; }
-    .toy-side { display: grid; gap: 12px; }
     .toy .kpi .value, #miss .kpi .value { font-size: 2rem; overflow-wrap: anywhere; }
     .toy .kpi.hero-kpi .value, #miss .kpi.hero-kpi .value { font-size: 3rem; }
-    .verdict { margin: 14px 0 0; padding: 10px 16px; border-left: 3px solid var(--cat); background: var(--surface-2, var(--surface-1)); border-radius: 0 var(--radius) var(--radius) 0; font-size: .98rem; }
+    .toy .verdict, #miss .verdict { margin-top: 14px; }
+    .toy-side .mini .mrow { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--border); }
+    .toy-side .mini .mrow:first-of-type { border-top: 0; }
+    .toy-side .mini .mrow span { font-family: var(--mono); font-size: .7rem; letter-spacing: .07em; text-transform: uppercase; color: var(--text-secondary); }
+    .toy-side .mini .mrow span small { display: block; font-family: var(--font); font-size: .74rem; letter-spacing: 0; text-transform: none; }
+    .toy-side .mini .mrow b { font-family: var(--display); font-size: 1.55rem; font-weight: 560; font-variant-numeric: tabular-nums lining-nums; }
+    .toy .chart.cloud { height: 520px; }
+    @media (max-width: 600px) { .toy .controls { gap: 10px 12px; padding-bottom: 4px; } .toy .controls .control { min-width: 0; flex: 1 1 130px; } }
     #miss { margin-top: 22px; }
     #miss .toy-grid { margin-top: 6px; }
     .empty-note { color: var(--text-secondary); padding: 40px 10px; text-align: center; font-size: .95rem; }
@@ -25,7 +27,7 @@
     #panic.go .ico, #sweep.go .ico { animation: thunk .5s ease infinite; }
     @keyframes thunk { 0%,100% { transform: scale(1); } 50% { transform: scale(1.35) rotate(-8deg); } }
     @media (prefers-reduced-motion: reduce) { #panic.go .ico, #sweep.go .ico { animation: none; } }
-    @media (max-width: 860px) { .toy-grid { grid-template-columns: 1fr; } .toy-side { grid-template-columns: repeat(2, minmax(0,1fr)); } .toy .chart, #miss .chart { height: 340px; } .toy { padding: 22px 16px; } }
+    @media (max-width: 860px) { .toy-side { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); } .toy .chart, #miss .chart { height: 340px; } .toy .chart.cloud { height: 480px; } .toy { padding: 22px 16px; } }
     .loading { color: var(--text-secondary); padding: 20px; }
   </style>
 </head>
@@ -47,7 +49,6 @@
 
     <section class="toy" id="toy">
       <h2 id="t-prob">The longer you stay, the rarer a loss</h2>
-      <div class="sub muted small" id="s-prob">Share of rolling windows with a negative annualized return, by holding period. The marker follows your horizon.</div>
       <div class="controls">
         <div class="control"><label for="hold">Holding period</label><input type="range" id="hold" min="1" max="30" value="10"><span class="val" id="hold-val"></span></div>
         <div class="control"><label>Terms</label>
@@ -58,14 +59,17 @@
       </div>
       <div class="toy-grid">
         <div>
-          <div id="c-prob" class="chart"></div>
+          <div id="c-prob" class="chart cloud"></div>
+          <div class="sub muted small" id="s-prob" style="margin:6px 0 0"></div>
           <details class="table-view"><summary>Show data table</summary><div id="table-prob"></div></details>
         </div>
         <div class="toy-side">
           <div class="kpi hero-kpi"><div class="label">Chance you lose money</div><div class="value" id="kpi-loss">–</div><div class="note" id="n-loss"></div></div>
-          <div class="kpi"><div class="label">Typical window</div><div class="value" id="kpi-med">–</div><div class="note" id="n-med"></div></div>
-          <div class="kpi"><div class="label">Worst window</div><div class="value" id="kpi-worstw">–</div><div class="note" id="n-worstw"></div></div>
-          <div class="kpi"><div class="label">Best window</div><div class="value" id="kpi-bestw">–</div><div class="note" id="n-bestw"></div></div>
+          <div class="kpi mini">
+            <div class="mrow"><span>Typical<small id="n-med"></small></span><b id="kpi-med">–</b></div>
+            <div class="mrow"><span>Worst<small id="n-worstw"></small></span><b id="kpi-worstw">–</b></div>
+            <div class="mrow"><span>Best<small id="n-bestw"></small></span><b id="kpi-bestw">–</b></div>
+          </div>
         </div>
       </div>
       <p class="verdict" id="verdict"></p>
@@ -214,7 +218,7 @@
         DS.countUp($("kpi-loss"), losses / wr.length, pc);
         DS.countUp($("kpi-med"), quant(wv, 0.5), pc); DS.countUp($("kpi-worstw"), Math.min(...wv), pc); DS.countUp($("kpi-bestw"), Math.max(...wv), pc);
         $("n-loss").textContent = `${DS.fmt.num(losses)} of ${DS.fmt.num(wr.length)} ${N}-year windows`;
-        $("n-med").textContent = `a year, ${term}`; $("n-worstw").textContent = `a year, starting ${label(wr[wv.indexOf(Math.min(...wv))][0])}`; $("n-bestw").textContent = `a year, starting ${label(wr[wv.indexOf(Math.max(...wv))][0])}`;
+        $("n-med").textContent = `a year, ${term}`; $("n-worstw").textContent = `from ${label(wr[wv.indexOf(Math.min(...wv))][0])}`; $("n-bestw").textContent = `from ${label(wr[wv.indexOf(Math.max(...wv))][0])}`;
         $("verdict").textContent = losses === 0 ? `Over ${N} year${N === 1 ? "" : "s"}, none of ${DS.fmt.num(wr.length)} windows lost money in ${term} terms between ${sy} and ${ey}; the worst still returned ${pc(Math.min(...wv))} a year.`
           : `Over ${N} year${N === 1 ? "" : "s"}, ${pc(losses / wr.length)} of windows lost money in ${term} terms between ${sy} and ${ey}; the typical window returned ${pc(quant(wv, 0.5))} a year, the worst ${pc(Math.min(...wv))}.`;
       } else {
@@ -283,17 +287,39 @@
         { x: neg, type: "histogram", name: "Loss", xbins: bin, marker: { color: c.div[0] }, hovertemplate: "%{x}% a year: %{y} windows<extra>Loss</extra>" },
         { x: pos, type: "histogram", name: "Gain", xbins: bin, marker: { color: c.div[2] }, hovertemplate: "%{x}% a year: %{y} windows<extra>Gain</extra>" }],
         DS.layout({ barmode: "overlay", bargap: 0.1, shapes: shp, annotations: ann, xaxis: { title: "Annualized return (%)", range: [-15, 25], ticksuffix: "%" }, yaxis: { title: "Number of windows" } }), DS.config);
+      if (!vals.length) Plotly.addTraces("c-hist", { x: [0], y: [0], type: "scatter", mode: "markers", marker: { opacity: 0 }, hoverinfo: "skip", showlegend: false });
       if (!vals.length) Plotly.relayout("c-hist", { annotations: [{ xref: "paper", yref: "paper", x: 0.5, y: 0.5, showarrow: false, text: `Window shorter than ${N} years: nothing to plot.<br>Widen the date range or shorten the horizon.`, font: { size: 14, color: c.text2 } }] });
 
-      // probability of loss vs horizon
-      const hx = Array.from({ length: maxN }, (_, k) => k + 1);
-      const tr = [];
-      [["real", 0, "Real"], ["nominal", 2, "Nominal"]].forEach(([key, ci, nm]) => {
-        tr.push({ x: hx, y: probs[key].map((v) => (v === null ? null : v * 100)), type: "scatter", mode: "lines", name: nm, line: { width: 2, color: DS.series(ci === 0 ? 0 : 2) },
-          hovertemplate: "%{x} years: %{y:.1f}% of windows lose<extra>" + nm + "</extra>" });
-      });
-      if (N <= maxN) tr.push({ x: [N], y: [(probs[mode][N - 1] || 0) * 100], type: "scatter", mode: "markers", name: "Your horizon", marker: { size: 12, color: DS.series(1), line: { width: 2, color: c.surface } }, hovertemplate: "Your horizon: %{x} years, %{y:.1f}%<extra></extra>" });
-      Plotly.react("c-prob", tr, DS.layout({ xaxis: { title: "Holding period (years)", range: [0, 30.5] }, yaxis: { title: "Windows with a loss", ticksuffix: "%", rangemode: "tozero" } }), DS.config);
+      // the toy: every window's annualized return (cloud) with the loss-probability curve as an inset above
+      const catc = getComputedStyle(document.body).getPropertyValue("--cat").trim();
+      const hx = Array.from({ length: maxN }, (_, k) => k + 1), narrow = innerWidth < 560;
+      const LO = -20, HI = 40, clip = (v) => Math.max(LO + 1, Math.min(HI - 1, v));
+      const pts = wr.map((w) => ({ x: yearOf(w[0]), v: w[1] * 100, lab: label(w[0]) }));
+      const lossP = pts.filter((q) => q.v < 0), gainP = pts.filter((q) => q.v >= 0);
+      const cloud = (arr, col, nm) => ({ x: arr.map((q) => q.x), y: arr.map((q) => clip(q.v)), customdata: arr.map((q) => [q.lab, q.v]), type: "scatter", mode: "markers", name: nm, xaxis: "x", yaxis: "y",
+        marker: { size: narrow ? 3.5 : 4.5, color: col, opacity: nm === "Loss" ? 0.85 : 0.5 }, hovertemplate: `Start %{customdata[0]}: %{customdata[1]:.1f}% a year over ${N} year${N === 1 ? "" : "s"}<extra>${nm}</extra>` });
+      const other = mode === "real" ? "nominal" : "real", mk = (key, col, w, dash, nm) => ({ x: hx, y: probs[key].map((v) => (v === null ? null : v * 100)), type: "scatter", mode: "lines", name: nm, xaxis: "x2", yaxis: "y2", line: { width: w, color: col, dash },
+        hovertemplate: "%{x} years: %{y:.1f}% of windows lose<extra>" + nm + "</extra>" });
+      const tr = [cloud(gainP, catc, "Gain"), cloud(lossP, c.critical, "Loss"), mk(other, c.text2, 1.5, "dot", other === "real" ? "Real" : "Nominal"), mk(mode, catc, 3, "solid", mode === "real" ? "Real" : "Nominal")];
+      const pN = N <= maxN ? (probs[mode][N - 1] || 0) * 100 : null;
+      if (pN !== null) tr.push({ x: [N], y: [pN], type: "scatter", mode: "markers", name: "Your horizon", xaxis: "x2", yaxis: "y2", marker: { size: 13, color: c.surface, line: { width: 3, color: c.text } }, hovertemplate: "Your horizon: %{x} years, %{y:.1f}%<extra></extra>" });
+      const medv = vals.length ? quant(vals, 0.5) : null;
+      const cshapes = [{ type: "line", xref: "paper", yref: "y", x0: 0, x1: 1, y0: 0, y1: 0, line: { color: c.text, width: 1.5 } },
+        { type: "rect", xref: "paper", yref: "y", x0: 0, x1: 1, y0: LO, y1: 0, fillcolor: c.critical, opacity: 0.07, line: { width: 0 }, layer: "below" }];
+      if (medv !== null) cshapes.push({ type: "line", xref: "paper", yref: "y", x0: 0, x1: 1, y0: medv, y1: medv, line: { color: catc, width: 1.5, dash: "dash" } });
+      if (N <= maxN) cshapes.push({ type: "line", xref: "x2", yref: "paper", x0: N, x1: N, y0: 0.84, y1: 1, line: { color: c.text, width: 1, dash: "dot" } });
+      const annos = [{ xref: "paper", yref: "paper", x: 0, y: 1.0, xanchor: "left", yanchor: "bottom", showarrow: false, text: "SHARE OF WINDOWS THAT LOSE, BY HORIZON", font: { size: 10, color: c.text2 } }];
+      if (vals.length) {
+        annos.push({ xref: "paper", yref: "y", x: 1, y: LO + 3, xanchor: "right", yanchor: "bottom", showarrow: false, text: `<b>${pc(neg.length / vals.length)}</b> of ${N}-year windows lost money`, font: { size: 12, color: c.critical } });
+        annos.push({ xref: "paper", yref: "y", x: 0.005, y: medv, xanchor: "left", yanchor: "bottom", showarrow: false, text: `typical ${pc(medv / 100)} a year`, bgcolor: c.surface, borderpad: 2, font: { size: 11, color: catc } });
+      } else annos.push({ xref: "paper", yref: "y", x: 0.5, y: 8, showarrow: false, text: `Window shorter than ${N} years: nothing to plot.<br>Widen the date range or shorten the horizon.`, font: { size: 14, color: c.text2 } });
+      if (pN !== null) annos.push({ xref: "x2", yref: "y2", x: N, y: pN, xanchor: N > 22 ? "right" : "left", xshift: N > 22 ? -12 : 12, yshift: 10, showarrow: false, text: `<b>${pc(pN / 100)}</b>`, font: { size: 12, color: c.text } });
+      const ax2 = { automargin: true, gridcolor: c.grid, zerolinecolor: c.border, linecolor: c.border, tickfont: { size: narrow ? 10 : 11, color: c.text2 } };
+      Plotly.react("c-prob", tr, DS.layout({ showlegend: false, shapes: cshapes, annotations: annos, hovermode: "closest", margin: { t: 22 },
+        xaxis: { domain: [0, 1], anchor: "y", range: [state().sy, state().ey + 1], title: "Year you started" }, yaxis: { domain: [0, 0.71], range: [LO, HI], ticksuffix: "%", title: `Annualized return over the next ${N} year${N === 1 ? "" : "s"}`, zeroline: false, showgrid: true },
+        xaxis2: { ...ax2, domain: [0, 1], anchor: "y2", range: [0, 30.5], title: { text: "Holding period (years)", font: { size: 10, color: c.text2 }, standoff: 2 }, showgrid: false },
+        yaxis2: { ...ax2, domain: [0.84, 1], anchor: "x2", range: [0, 35], tickvals: [0, 10, 20, 30], ticktext: ["0%", "10%", "20%", "30%"], showgrid: true } }), DS.config);
+      $("s-prob").textContent = `Each dot is a start month: what you would have earned a year over the next ${N} year${N === 1 ? "" : "s"}, ${mode === "real" ? "after inflation" : "before inflation"}. Red dots are losses. Drag the horizon and watch the cloud lift off zero.`;
     }
 
 

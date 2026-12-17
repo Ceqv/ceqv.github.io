@@ -8,15 +8,12 @@
   <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
   <style>.controls .control select{width:100%}
-.toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
-.toy-side{display:flex;flex-direction:column;gap:14px}
 .toy .kpi.hero-kpi .value{font-size:3.2rem}
 .playrow{display:flex;gap:12px;align-items:center;flex:1;min-width:260px}
 #play{width:44px;height:44px;border-radius:50%;justify-content:center;padding:0;font-size:1rem}
-.verdict{font-family:var(--display);font-style:italic;font-size:1.05rem;min-height:2.6em;color:var(--text-secondary)}
 .yr-big{font-family:var(--display);font-size:2.6rem;font-variant-numeric:tabular-nums;line-height:1;color:var(--cat)}
 .chartlist{max-height:330px;overflow:auto;font-size:.85rem;margin-top:8px}
-@media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 16px}}
+@media (max-width:860px){.toy{padding:22px 16px}}
 </style>
 </head>
 <body>
@@ -29,7 +26,7 @@
   </header>
   <main class="page">
     <section class="hero">
-      <div class="kicker">Free choice · <span class="badge real">Real data (US Billboard, to 2021)</span></div>
+      <div class="kicker">Danish Christmas · <span class="badge real">Real data (US Billboard, to 2021)</span></div>
       <h1>How Billboard's rules hid <em>Christmas songs</em> from the charts, then unleashed them</h1>
       <p class="question">Not a Danish chart: this is the US Billboard Hot 100, 1958 to May 2021 (the file ends there). Why did Christmas songs vanish from it for decades, and why is every December now full of them?</p>
       <p class="lede">Mostly a story about rules, not taste: Billboard moved Christmas records off its main charts from November 1963, and until December 1998 a song with no commercial single could not enter the Hot 100 at all. Holiday songs then held <strong id="lede-n">0,4</strong> slots in a typical December week from 1963 to 2011, against 24 of the 100 in Christmas week 2020, after streams were counted (2012) and weighted more heavily (2018).</p>
@@ -44,8 +41,9 @@
       <div class="toy-grid">
         <div>
           <h2 id="t1" style="font-size:1.05rem;margin:0 0 4px">Holiday songs in the Hot 100 for that week, every year</h2>
-          <div class="sub">Number of the 100 slots held by holiday recordings, in the chart week closest to the date chosen (about 20-26 Dec at the default). Year on the x-axis; the dark bar is the selected year. Seasons 1958-2020.</div>
+          <div class="sub">Number of the 100 slots held by holiday recordings, in the chart week closest to the date chosen (about 20-26 Dec at the default). The filled bar is the selected year.</div>
           <div id="bars" class="chart" style="height:360px"></div>
+          <div class="small muted" style="margin-top:4px">Dotted lines: 1963 Christmas records moved off the main charts; Dec 1998 a single no longer required; 2012 streams counted; 2018 streams weighted up.</div>
           <details class="table-view"><summary>Show data table</summary><div id="table1"></div></details>
         </div>
         <div class="toy-side">
@@ -135,7 +133,7 @@
     const RULES = [[1962.5, "1963: Christmas moved off main charts"], [1997.5, "Dec 1998: single no longer required"], [2011.5, "2012: streams counted"], [2017.5, "2018: streams weighted up"]];
     let tw = 0;
     function renderToy() {
-      const col = DS.colors(), c1 = DS.series(0);
+      document.body.dataset.cat = "christmas"; const col = DS.colors(), c1 = getComputedStyle(document.body).getPropertyValue("--cat").trim();
       const w = weekOf(S.yr, S.wk), n = w ? w.e.length : 0;
       $("yr-val").textContent = S.yr; $("yr-big").textContent = S.yr;
       const w0 = weekOf(S.yr, S.wk);
@@ -148,9 +146,9 @@
       DS.table($("list"), ["Position", "Song", "Artist", "Years since Hot 100 debut"], w ? w.e.map(e => { const s = songs[e[0]]; return [e[1], s.t, s.a, +w.d.slice(0, 4) - s.fy]; }) : []);
       const ys = years, vals = ys.map(y => cnt(y, S.wk) ?? 0);
       Plotly.react("bars", [{ type: "bar", x: ys, y: vals, marker: { color: ys.map(y => y === S.yr ? c1 : "rgba(0,0,0,0)"), line: { color: c1, width: 1.5 } }, hovertemplate: "%{x}: %{y} holiday songs<extra></extra>", showlegend: false }],
-        DS.layout({ xaxis: { title: "Season (year of the 1 Nov start)", dtick: 5 }, yaxis: { title: "Holiday songs in the top 100", rangemode: "tozero" }, transition: { duration: 0 }, margin: { t: 54 },
+        DS.layout({ separators: ",.", xaxis: { title: "Season (year of the 1 Nov start)", dtick: 5 }, yaxis: { title: "Holiday songs in the top 100", rangemode: "tozero" }, transition: { duration: 0 }, margin: { t: 54 },
           shapes: RULES.map(r => ({ type: "line", xref: "x", yref: "paper", x0: r[0], x1: r[0], y0: 0, y1: 1, line: { color: col.text2, width: 1, dash: "dot" } })),
-          annotations: RULES.map((r, i) => ({ xref: "x", yref: "paper", x: r[0], y: 1, yanchor: "bottom", text: r[1], showarrow: false, font: { size: 10, color: col.text2 }, xanchor: i === 0 ? "left" : "center", yshift: i % 2 ? 14 : 0 })) }), DS.config);
+          annotations: RULES.map((r, i) => ({ xref: "x", yref: "paper", x: r[0], y: 1, yanchor: "bottom", text: innerWidth < 700 ? r[1].match(/\d{4}/)[0] : r[1], showarrow: false, font: { size: 10, color: col.text2 }, xanchor: i === 0 ? "left" : i === RULES.length - 1 ? "right" : "center", yshift: innerWidth < 700 ? (i % 2 ? 12 : 0) : (i % 2 ? 14 : 0) })) }), DS.config);
       DS.table($("table1"), ["Season", "Holiday songs"], ys.map((y, i) => [y, vals[i]]));
     }
     function renderAge() {
@@ -159,7 +157,7 @@
       const ser = cls.map(() => years.map(() => 0));
       years.forEach((y, i) => { const ws = D.seasons[y].filter(w => w.d.slice(5, 7) === "12"); ws.forEach(w => w.e.forEach(e => { const a = +w.d.slice(0, 4) - songs[e[0]].fy; cls.forEach((c, j) => { if (a >= c[0] && a <= c[1]) ser[j][i] += 1 / ws.length; }); })); });
       Plotly.react("age", cls.map((c, j) => ({ type: "bar", x: years, y: ser[j].map(v => +v.toFixed(2)), name: c[2], marker: { color: DS.series(j) }, hovertemplate: "%{x}: %{y:.1f} songs<extra>" + c[2] + "</extra>" })),
-        DS.layout({ barmode: "stack", xaxis: { title: "Season", dtick: 5 }, yaxis: { title: "Holiday songs per December chart" } }), DS.config);
+        DS.layout({ separators: ",.", barmode: "stack", xaxis: { title: "Season", dtick: 5 }, yaxis: { title: "Holiday songs per December chart" } }), DS.config);
       const i20 = years.indexOf(2020), tot20 = ser.reduce((t, x) => t + x[i20], 0);
       $("t2").textContent = `Only ${Math.round(100 * ser[0][i20] / tot20)} % of December 2020's holiday songs were under two years old`;
       DS.table($("table2"), ["Season", ...cls.map(c => c[2]), "Total"], years.map((y, i) => [y, ...ser.map(s => f1(s[i])), f1(ser.reduce((t, s) => t + s[i], 0))]));
@@ -175,7 +173,7 @@
       const i = +sel.value, m = weeksBy[i], c = DS.series(0), ys = years.filter(y => m[y]);
       $("t3").textContent = `${songs[i].t}: charted in ${ys.length} seasons, best #${Math.min(...ys.map(y => m[y].best))}`;
       Plotly.react("traj", [{ x: ys, y: ys.map(y => m[y].best), customdata: ys.map(y => m[y].n), mode: "lines+markers", line: { color: c, width: 2 }, marker: { size: 9, color: c }, hovertemplate: "%{x}: best #%{y}, %{customdata} weeks in window<extra></extra>", showlegend: false }],
-        DS.layout({ xaxis: { title: "Season", range: [Math.min(...ys) - 2, 2021], dtick: 5 }, yaxis: { title: "Best position (1 = top)", autorange: "reversed", range: [100, 0] } }), DS.config);
+        DS.layout({ separators: ",.", xaxis: { title: "Season", range: [Math.min(...ys) - 2, 2021], dtick: 5 }, yaxis: { title: "Best position (1 = top)", autorange: "reversed", range: [100, 0] } }), DS.config);
     }
     sel.addEventListener("change", renderTraj);
     function renderStatic() {

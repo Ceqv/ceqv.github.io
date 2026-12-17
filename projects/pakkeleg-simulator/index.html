@@ -12,9 +12,7 @@
     :root[data-theme="dark"] .hero .kicker { color: #ee6a7c; }
     .replay-bar { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:6px 0; }
     .replay-bar input[type=range] { flex: 1 1 200px; max-width: 420px; }
-    .toy-grid { display:grid; grid-template-columns: minmax(0,1fr) 250px; gap: 22px; align-items: start; }
     .toy-grid > div { min-width: 0; }
-    .toy-side { display:flex; flex-direction:column; gap:14px; }
     .toy-side .kpi.hero-kpi .value { font-size: 3.4rem; }
     .toy h2#t3 { font-size: 1.25rem; margin: 4px 0 10px; }
     .toy details.more-knobs { margin-top: 14px; }
@@ -24,8 +22,11 @@
     @media (prefers-reduced-motion: reduce) { .dice.spin { animation: none; } }
     :root[data-theme="dark"] body[data-cat] { --cat-soft: #2a2622; }
     @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body[data-cat] { --cat-soft: #2a2622; } }
-    @media (max-width: 860px) { .toy-grid { grid-template-columns: minmax(0,1fr); } .toy-side { order: -1; } .toy-side .kpi.hero-kpi .value { font-size: 2.6rem; } .toy { padding: 22px 16px; } }
-    .verdict { margin: 14px 0 0; padding: 10px 14px; border-left: 3px solid var(--cat); background: var(--cat-soft); border-radius: 0 10px 10px 0; font-size: .98rem; }
+    @media (max-width: 600px) { .toy .controls { gap: 10px 12px; padding-bottom: 6px; } .toy .controls .control { min-width: 0; flex: 1 1 130px; } .toy .controls .control select { width: 100%; } .replay-bar { gap: 8px; } }
+    @media (max-width: 860px) { .toy-side .kpi.hero-kpi .value { font-size: 2.6rem; } .toy { padding: 22px 16px; } }
+    .toy .verdict { margin-top: 14px; }
+    .leg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .78rem; color: var(--text-secondary); margin: 2px 0 4px; }
+    .leg i { display: inline-block; width: 14px; height: 3px; margin-right: 5px; vertical-align: 3px; }
     details.deeper { margin-top: 14px; }
     details.deeper > summary { cursor: pointer; list-style: none; font-family: var(--display); font-size: 1.15rem; padding: 4px 0; }
     details.deeper > summary::-webkit-details-marker { display: none; }
@@ -63,7 +64,7 @@
       </div>
       <div class="replay-bar"><button id="play">Play</button><button id="newgame"><span class="dice" id="dice">🎲</span> Roll a new game</button><input type="range" id="tpos" min="0" max="100" value="100"><span class="val" id="tpos-val" style="font-family:var(--mono)"></span></div>
       <div class="toy-grid">
-        <div><div id="chart3" class="chart"></div>
+        <div><div class="leg" id="leg-replay"></div><div id="chart3" class="chart"></div>
           <details class="table-view"><summary>Show data table</summary><div id="table3"></div></details></div>
         <div class="toy-side">
           <div class="kpi hero-kpi"><div class="label">P(a player ends with zero)</div><div class="value" id="kpi-zero">–</div><div class="note" id="kpi-zero-n"></div></div>
@@ -303,9 +304,11 @@
         const tr = [];
         for (let p = 0; p < n; p++) if (!top.includes(p)) tr.push({ x: xs, y: h.slice(0, T + 1).map((s) => s[p]), mode: "lines", line: { shape: "hv", width: 1.5, color: c.text2 }, opacity: 0.45, name: "Others", legendgroup: "others", showlegend: p === order[3], hovertemplate: "Player " + (p + 1) + ", roll %{x}: %{y} gifts<extra></extra>" });
         top.forEach((p, i) => tr.push({ x: xs, y: h.slice(0, T + 1).map((s) => s[p]), mode: "lines", line: { shape: "hv", width: 3, color: DS.series(i) }, name: "Player " + (p + 1) + " (final " + fin[p] + ")", hovertemplate: "Player " + (p + 1) + ", roll %{x}: %{y} gifts<extra></extra>" }));
-        Plotly.react("chart3", tr, DS.layout({ xaxis: { title: "Roll number", range: [0, h.length - 1] }, yaxis: { title: "Gifts held", rangemode: "tozero", dtick: 1 },
+        const narrow = innerWidth < 600;
+        $("leg-replay").innerHTML = top.map((p, i) => `<span><i style="background:${DS.series(i)}"></i>Player ${p + 1} (final ${fin[p]})</span>`).join("") + `<span><i style="background:${c.text2};opacity:.5"></i>Others</span>`;
+        Plotly.react("chart3", tr, DS.layout({ showlegend: false, xaxis: { title: "Roll number", range: [0, h.length - 1] }, yaxis: { title: "Gifts held", rangemode: "tozero", dtick: 1 },
           shapes: [{ type: "line", yref: "paper", y0: 0, y1: 1, x0: replay.p1, x1: replay.p1, line: { dash: "dash", color: c.text2, width: 2 } }],
-          annotations: [{ x: replay.p1, y: 1, yref: "paper", text: "pile empty: stealing starts", showarrow: false, xanchor: "left", font: { color: c.text2 } }] }), DS.config);
+          annotations: [{ x: replay.p1, y: 1, yref: "paper", text: narrow ? "pile empty" : "pile empty: stealing starts", showarrow: false, xanchor: "left", yanchor: "top", xshift: 4, font: { color: c.text2 } }] }), DS.config);
     }
     DS.onRender(renderReplay, "pak-replay");
     function drawReplay() {

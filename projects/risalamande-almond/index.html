@@ -14,8 +14,6 @@
     .mini { display:flex; flex-wrap:wrap; gap:14px 22px; margin:8px 0 4px; }
     .replay-bar { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:6px 0; }
     .hider-out { font-size: .95rem; margin-top: 6px; }
-    .toy-grid { display:grid; grid-template-columns: minmax(0,1fr) 250px; gap: 22px; align-items: start; }
-    .toy-side { display:flex; flex-direction:column; gap:14px; }
     .toy-side .kpi.hero-kpi .value { font-size: 3.4rem; }
     .toy h2#at1 { font-size: 1.25rem; min-height: 2.6em; margin: 4px 0 6px; }
     .toy .replay-bar { margin: 4px 0 8px; }
@@ -26,8 +24,9 @@
     .nut { position: fixed; z-index: 60; width: 14px; height: 22px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: radial-gradient(circle at 35% 30%, #e8c89a, #b07b43); pointer-events: none; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
     .toast-verdict { font-family: var(--display); font-style: italic; color: var(--cat); }
     .toy-grid > div { min-width: 0; }
-    @media (max-width: 860px) { .toy-grid { grid-template-columns: minmax(0,1fr); } .toy-side { order: -1; } .toy-side .kpi.hero-kpi .value { font-size: 2.6rem; } .toy { padding: 22px 16px; } }
-    .verdict { margin: 14px 0 0; padding: 10px 14px; border-left: 3px solid var(--cat); background: var(--cat-soft); border-radius: 0 10px 10px 0; font-size: .98rem; }
+    @media (max-width: 860px) { .toy-side .kpi.hero-kpi .value { font-size: 2.6rem; } .toy { padding: 22px 16px; } }
+    .replay-bar .seg > button { padding: 5px 13px; }
+    .replay-bar #aplay { padding: 7px 20px; }
     details.deeper { margin-top: 14px; }
     details.deeper > summary { cursor: pointer; list-style: none; font-family: var(--display); font-size: 1.15rem; padding: 4px 0; }
     details.deeper > summary::-webkit-details-marker { display: none; }
@@ -35,6 +34,7 @@
     details.deeper[open] > summary::before { content: "\2212 "; }
     details.deeper > summary .small { display: block; font-family: var(--body, inherit); font-size: .85rem; margin-top: 2px; }
     [hidden] { display: none !important; }
+    #atally[hidden] { display: block !important; height: 0 !important; overflow: hidden; visibility: hidden; }
     .empty-msg { padding: 28px 12px; text-align: center; color: var(--text-secondary); font-size: .95rem; }
   </style>
 </head>
@@ -61,16 +61,16 @@
       <div class="control"><label for="mine">Your serving (spoons)</label><input type="range" id="mine" min="1" max="10" value="3"><span class="val" id="mine-val"></span></div>
       <div class="control"><label for="pos">Your place in the queue</label><input type="range" id="pos" min="1" max="8" value="4"><span class="val" id="pos-val"></span></div>
       </div>
-      <div class="replay-bar"><button id="aplay">Play</button><button id="astep">Step</button><button id="areset">Reset</button><button id="anew">New bowl</button><label class="muted" for="aspeed">Speed</label><input type="range" id="aspeed" min="1" max="10" value="5" style="width:140px"><span class="val" id="astatus" style="font-family:var(--mono)"></span></div>
+      <div class="replay-bar"><button id="aplay" class="primary">Play</button><div class="seg"><button id="astep">Step</button><button id="areset">Reset</button><button id="anew">↻ New bowl</button></div><label class="muted" for="aspeed">Speed</label><input type="range" id="aspeed" min="1" max="10" value="5" style="width:140px"><span class="val" id="astatus" style="font-family:var(--mono)"></span></div>
       <div class="toy-grid">
         <div><div id="abowl" class="chart"></div>
           <details class="table-view"><summary>Show data table</summary><div id="atable"></div></details></div>
         <div class="toy-side">
           <div class="kpi hero-kpi"><div class="label">Your win chance</div><div class="value" id="kpi-win">–</div><div class="note" id="kpi-win-n"></div></div>
-          <div class="small muted">Each cell is one spoonful (top of the bowl = top row). Blue = you; the two biggest eaters get their own colour; everybody else is grey. Serving order and sizes follow the knobs.</div>
+          <div class="verdict" id="verdict" aria-live="polite"></div>
+          <div class="small muted">Each dot is one spoonful of rice pudding (top of the bowl = top row). Blue = you; the two biggest eaters get their own colour; everybody else is grey. Cream = still in the bowl.</div>
         </div>
       </div>
-      <div class="verdict" id="verdict" aria-live="polite"></div>
       <details class="more-knobs"><summary>More knobs</summary><div class="controls">
       <div class="control"><label for="guests">Guests</label><input type="range" id="guests" min="2" max="16" value="8"><span class="val" id="guests-val"></span></div>
       <div class="control"><label for="bowl">Bowl size (spoonfuls)</label><input type="range" id="bowl" min="12" max="80" value="40"><span class="val" id="bowl-val"></span></div>
@@ -506,32 +506,51 @@
       function addTally(g) { if (!AN.tally) AN.tally = { win: new Array(AN.P.guests).fill(0), none: 0 }; if (g < 0) AN.tally.none++; else AN.tally.win[g]++; AN.runs++; drawTally(); }
       function cat(g) { return g === AN.P.pos ? 1 : AN.order[0] === g ? 2 : AN.order[1] === g ? 3 : 4; }
       function renderBowl() {
-        const V = AN.view; if (!V) return; const { z, tx, cols, rows, found, ac, P } = V;
-        const c = DS.colors(), cc = [c.seq[0], DS.series(0), DS.series(1), DS.series(2), c.text2];
-        const cs = []; for (let k = 0; k < 5; k++) { cs.push([k / 5, cc[k]]); cs.push([(k + 1) / 5, cc[k]]); }
-        const tr = [{ z, text: tx, type: "heatmap", colorscale: cs, zmin: -0.5, zmax: 4.5, showscale: false, xgap: 3, ygap: 3, hoverongaps: false, hovertemplate: "%{text}<extra></extra>", name: "bowl" }];
-        const names = ["", "You (seat " + (P.pos + 1) + ")", AN.order[0] !== undefined ? "Guest " + (AN.order[0] + 1) : null, AN.order[1] !== undefined ? "Guest " + (AN.order[1] + 1) : null, "Other guests"];
-        [1, 2, 3, 4].forEach((k) => { if (names[k]) tr.push({ x: [null], y: [null], mode: "markers", type: "scatter", name: names[k], marker: { symbol: "square", size: 12, color: cc[k] }, hoverinfo: "skip" }); });
-        tr.push({ x: [null], y: [null], mode: "markers", type: "scatter", name: "In the bowl", marker: { symbol: "square", size: 12, color: cc[0], line: { color: c.border, width: 1 } }, hoverinfo: "skip" });
-        if (found) tr.push({ x: [ac % cols], y: [Math.floor(ac / cols)], mode: "markers+text", type: "scatter", name: "Almond", text: ["almond"], textposition: "middle right", marker: { symbol: "star", size: 22, color: c.warning, line: { color: c.text, width: 1.5 } }, textfont: { color: c.text }, hovertemplate: "The almond (spoonful " + (ac + 1) + ")<extra></extra>" });
-        Plotly.react("abowl", tr, DS.layout({ margin: { l: 40, r: 20, t: 50, b: 40 }, xaxis: { showgrid: false, zeroline: false, showticklabels: false, range: [-0.5, cols - 0.5] }, yaxis: { showgrid: false, zeroline: false, autorange: "reversed", title: "top of bowl", range: [rows - 0.5, -0.5], tickvals: [] }, legend: { orientation: "h", y: 1.18, x: 0 } }), DS.config);
+        const V = AN.view; if (!V) return; const { z, tx, pos, R, hw, found, ac, P } = V;
+        const c = DS.colors(), dark = DS.isDark(), cc = [dark ? "#4a4337" : "#f3ead7", DS.series(0), DS.series(1), DS.series(2), c.text2];
+        const el = $("abowl"), W = Math.max(260, el.clientWidth), mx = 14, A = hw / 2 + 0.9;
+        const ppu = (W - 2 * mx) / (2 * A + 0.6);
+        const sz = Math.max(9, Math.min(34, ppu * 0.86));
+        // bowl body: lower half-ellipse
+        const bx = [], by = [];
+        for (let i = 0; i <= 60; i++) { const th = Math.PI * i / 60; bx.push(-A * Math.cos(th)); by.push(0.75 - (R + 0.4) * Math.sin(th)); }
+        const rim = []; for (let i = 0; i <= 60; i++) { const th = 2 * Math.PI * i / 60; rim.push([A * Math.cos(th), 0.75 + 0.45 * Math.sin(th)]); }
+        const tr = [
+          { x: bx, y: by, mode: "lines", fill: "toself", fillcolor: dark ? "#2a2622" : "#e7dfcf", line: { color: dark ? "#6a6256" : "#b9ad96", width: 3 }, hoverinfo: "skip", showlegend: false },
+          { x: rim.map((q) => q[0]), y: rim.map((q) => q[1]), mode: "lines", line: { color: dark ? "#6a6256" : "#b9ad96", width: 3 }, fill: "toself", fillcolor: dark ? "#221f1b" : "#f7f1e3", hoverinfo: "skip", showlegend: false }];
+        const labels = ["In the bowl", "You (seat " + (P.pos + 1) + ")", AN.order[0] !== undefined ? "Guest " + (AN.order[0] + 1) : null, AN.order[1] !== undefined ? "Guest " + (AN.order[1] + 1) : null, "Other guests"];
+        [1, 2, 3, 4, 0].forEach((k) => {
+          const idx = []; z.forEach((v, i) => { if (v === k) idx.push(i); });
+          if (!idx.length && k !== 0) return;
+          tr.push({ x: idx.map((i) => pos[i][0]), y: idx.map((i) => pos[i][1]), text: idx.map((i) => tx[i]), type: "scatter", mode: "markers", name: labels[k], showlegend: !!labels[k] && (idx.length > 0),
+            marker: { symbol: "circle", size: sz, color: cc[k], line: { color: k === 0 ? (dark ? "#6a6256" : "#cdbf9f") : c.surface, width: k === 0 ? 1.2 : 1 } }, hovertemplate: "%{text}<extra></extra>" });
+        });
+        if (found) tr.push({ x: [pos[ac][0]], y: [pos[ac][1]], mode: "markers", type: "scatter", name: "Almond", marker: { symbol: "star", size: Math.min(40, sz * 1.5), color: c.warning, line: { color: c.text, width: 1.5 } }, hovertemplate: "The almond (spoonful " + (ac + 1) + ")<extra></extra>" });
+        Plotly.react("abowl", tr, DS.layout({ margin: { l: mx, r: mx, t: 30, b: 8 }, separators: ".,",
+          xaxis: { visible: false, showgrid: false, zeroline: false, range: [-A - 0.3, A + 0.3] },
+          yaxis: { visible: false, showgrid: false, zeroline: false, range: [-(R + 0.5), 1.4], scaleanchor: "x" } }), DS.config);
       }
       DS.onRender(renderBowl, "risa-bowl");
       function draw() {
-        const P = AN.P, V = P.bowl, cols = Math.ceil(Math.sqrt(V * 2)), rows = Math.ceil(V / cols);
-        const z = Array.from({ length: rows }, () => new Array(cols).fill(null)), tx = Array.from({ length: rows }, () => new Array(cols).fill(""));
-        for (let c = 0; c < V; c++) { z[Math.floor(c / cols)][c % cols] = 0; tx[Math.floor(c / cols)][c % cols] = "Still in the bowl"; }
+        const P = AN.P, V = P.bowl;
+        // lay the spoonfuls out as a bowl: rows narrow toward the bottom (cell 0 = top-left)
+        const R = Math.max(3, Math.round(Math.sqrt(V / 2.4))), rowW = [...Array(R).keys()].map((r) => Math.max(0.35, Math.sqrt(1 - Math.pow((r + 0.5) / (R + 0.35), 2))));
+        const sw = rowW.reduce((a, b) => a + b, 0), raw = rowW.map((w) => w * V / sw), cnt = raw.map(Math.floor);
+        let rest = V - cnt.reduce((a, b) => a + b, 0); raw.map((w, i) => [w - Math.floor(w), i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (rest > 0) { cnt[i]++; rest--; } });
+        const pos = []; cnt.forEach((n, r) => { for (let i = 0; i < n; i++) pos.push([(i - (n - 1) / 2), -(r + 0.5)]); });
+        const hw = Math.max(...cnt);
+        const z = new Array(V).fill(0), tx = new Array(V).fill("Still in the bowl");
         const spoonsBy = {}; let last = null;
-        for (let i = 0; i < AN.f; i++) { const x = AN.serv[i]; last = x; x.cells.forEach((c) => { z[Math.floor(c / cols)][c % cols] = cat(x.g); tx[Math.floor(c / cols)][c % cols] = (x.g === P.pos ? "You" : "Guest " + (x.g + 1)) + ", serving " + (i + 1) + (x.round ? " (seconds)" : ""); }); spoonsBy[x.g] = (spoonsBy[x.g] || 0) + x.cells.length; }
+        for (let i = 0; i < AN.f; i++) { const x = AN.serv[i]; last = x; x.cells.forEach((c) => { z[c] = cat(x.g); tx[c] = (x.g === P.pos ? "You" : "Guest " + (x.g + 1)) + ", serving " + (i + 1) + (x.round ? " (seconds)" : ""); }); spoonsBy[x.g] = (spoonsBy[x.g] || 0) + x.cells.length; }
         const done = AN.f >= AN.serv.length, found = AN.foundAt >= 0 && AN.f > AN.foundAt;
-        const left = z.flat().filter((v) => v === 0).length;
+        const left = z.filter((v) => v === 0).length;
         const who = (g) => g === P.pos ? "You" : "Guest " + (g + 1);
         $("astatus").textContent = "serving " + AN.f + " / " + AN.serv.length + " · " + left + " spoonfuls left";
         if (found) { const g = AN.serv[AN.foundAt].g; $("at1").textContent = who(g) + " found" + " the almond in serving " + (AN.foundAt + 1) + (g === P.pos ? ": mandelgave is yours!" : ", not you this time"); }
         else if (done) $("at1").textContent = "Nobody found the almond: it is still in the bowl (the cook's problem)";
         else $("at1").textContent = AN.f ? "Serving " + AN.f + ": " + who(last.g) + " takes " + last.cells.length + " spoon" + (last.cells.length > 1 ? "s" : "") + ", almond still hiding" : "A full bowl and one hidden almond: press Play";
-        AN.view = { z, tx, cols, rows, found, ac: AN.almond, P };
-        $("abowl").style.height = Math.max(440, rows * 52 + 150) + "px";
+        AN.view = { z, tx, pos, R, hw, found, ac: AN.almond, P };
+        $("abowl").style.height = Math.round(Math.max(300, Math.min(520, ($("abowl").clientWidth - 28) / (hw + 1.8 + 0.6) * (R + 2) + 50))) + "px";
         renderBowl();
         const rowsT = Object.keys(spoonsBy).map(Number).sort((a, b) => a - b).map((g) => [who(g), spoonsBy[g], g === (AN.foundAt >= 0 ? AN.serv[AN.foundAt].g : -9) && found ? "found the almond" : ""]);
         DS.table($("atable"), ["Guest", "Spoonfuls taken so far", "Result"], rowsT);
@@ -576,7 +595,7 @@
       $("r100").addEventListener("click", () => bulk(100)); $("r1000").addEventListener("click", () => bulk(1000));
       $("rclear").addEventListener("click", () => { AN.tally = null; AN.runs = 0; drawTally(); });
       ["guests", "bowl", "mine", "pos", "rounds", "sink", "lazy", "others", "strat"].forEach((id) => $(id).addEventListener("input", () => { AN.tally = null; AN.runs = 0; newBowl(false); bulk(200); }));
-      newBowl(false); { const q = +new URLSearchParams(location.search).get("anim"); if (q) { AN.f = Math.min(q, AN.serv.length); if (AN.f >= AN.serv.length) finish(); draw(); } } bulk(200);
+      newBowl(false); AN.f = Math.min(3, AN.foundAt >= 0 ? AN.foundAt : AN.serv.length); draw(); { const q = +new URLSearchParams(location.search).get("anim"); if (q) { AN.f = Math.min(q, AN.serv.length); if (AN.f >= AN.serv.length) finish(); draw(); } } bulk(200);
     })();
   </script>
 </body>

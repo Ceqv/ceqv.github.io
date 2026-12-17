@@ -16,16 +16,16 @@
     .insight { background: color-mix(in srgb, var(--cat) 12%, var(--surface-1)); }
     .kpi .value { overflow-wrap: anywhere; }
     @media (max-width: 520px) { .kpi .value { font-size: 1.7rem; } .toy-side .kpi .value { font-size: 2.8rem; } .toy-grid > * { min-width: 0; } .toy .chart, .toy .js-plotly-plot { max-width: 100%; } }
-    .toy-grid { display:grid; grid-template-columns: minmax(0,1fr) 250px; gap: 22px; align-items:start; }
-    .toy-side { display:flex; flex-direction:column; gap:14px; }
     .toy-side .kpi .value { font-size: 3.4rem; }
     .scrub { justify-content:center; font-weight:600; padding:10px 16px; }
     #scrub-note { font-family: var(--display); font-style: italic; color: var(--text-secondary); min-height: 3.4em; }
     #scrub-note b { color: var(--cat); font-style: normal; }
     .controls.tight { padding-bottom: 12px; }
-    @media (max-width: 860px) { .toy-grid { grid-template-columns: minmax(0,1fr); } .toy { padding: 22px 14px; } .toy .chart { height: 340px; } }
-    .live-verdict { margin: 14px 0 0; font-size: 1.02rem; color: var(--text-primary); }
-    .live-verdict b { color: var(--cat); }
+    @media (max-width: 860px) { .toy { padding: 22px 14px; } .toy .chart { height: 340px; } }
+    .toy .verdict { margin-top: 14px; }
+    .toy .verdict b { color: var(--cat); }
+    .toy-side .kpi.dec .value { font-size: 2.2rem; }
+    @media (max-width: 600px) { #bh-heat { font-size: 1.05rem !important; } #bs-heat { font-size: .76rem; line-height: 1.4; } }
     .parity { font-family: var(--mono); font-size: .8rem; color: var(--text-secondary); }
   </style>
 </head>
@@ -60,11 +60,12 @@
         </div>
         <div class="toy-side">
           <div class="kpi hero-kpi"><div class="label">Start months where F-kort was cheaper</div><div class="value" id="bk1">–</div><div class="note" id="bk1n"></div></div>
+          <div class="kpi dec"><div class="label">Loan taken Dec 2021</div><div class="value" id="bk4">–</div><div class="note" id="bk4n"></div></div>
           <button class="primary scrub" id="scrub" type="button"><span id="scrub-ico">▶</span> Scrub the horizon</button>
           <div id="scrub-note" aria-live="polite">Hit play: the horizon grows from 1 to 20 years and the heatmap's verdict flips.</div>
         </div>
       </div>
-      <p class="live-verdict" id="bt-verdict" aria-live="polite"></p>
+      <p class="verdict" id="bt-verdict" aria-live="polite"></p>
       <details class="more-knobs"><summary>More knobs (payment-path start month)</summary>
         <div class="controls">
       <div class="control"><label for="bt-S">Start month for the payment path</label><input type="range" id="bt-S" min="0" max="273" step="1" value="227"><span class="val" id="bt-S-val"></span></div>
@@ -74,10 +75,9 @@
 
     <div class="section-label">What the data says <span class="badge real">Real data (Statistics Denmark)</span></div>
     <p class="section-sub">Backtest on StatBank tables DNRNURI, DNRENTM and MPK3. For every start month: a 30-year annuity loan, either fixed at the then-current long rate for life, or F-kort-like (reset every 12 months to the then-current short rate). Cost = interest plus administration paid until the chosen horizon. Rates before October 2013 are spliced proxies (see Method).</p>
-    <div class="grid cols-3">
+    <div class="grid cols-2">
       <div class="kpi"><div class="label">Median F-kort saving</div><div class="value" id="bk2">–</div><div class="note" id="bk2n"></div></div>
       <div class="kpi"><div class="label">Worst start for F-kort</div><div class="value" id="bk3">–</div><div class="note" id="bk3n"></div></div>
-      <div class="kpi"><div class="label">Started December 2021</div><div class="value" id="bk4">–</div><div class="note" id="bk4n"></div></div>
     </div>
     <div class="grid cols-2" style="margin-top:18px">
       <div class="card span-2">
@@ -451,7 +451,7 @@
       DS.countUp($("bk3"), sorted[0], kr);
       $("bk3n").textContent = sorted[0] < 0 ? `Started ${lab(worst)}; ${lose} start months lost in total` : `No start month lost; smallest saving started ${lab(worst)}`;
       const s21 = mons.indexOf("2021M12"), Hd = Math.min(Hm, N - s21), v21 = -runs[s21].dc[Hd] * f;
-      DS.countUp($("bk4"), v21, kr);
+      DS.countUp($("bk4"), v21, kr); $("bk4").style.color = v21 < 0 ? "var(--critical)" : "";
       $("bk4n").textContent = `F-kort vs fixed after ${Hd} months (${Hd < Hm ? "all the data there is" : Hy + " years"}); ${v21 < 0 ? "F-kort lost" : "F-kort still ahead"}`;
       state.v21 = v21; state.Hd = Hd;
       $("bi1").innerHTML = share === 1 ? `<strong>Over ${Hy}-year horizons F-kort never lost.</strong> Every one of the ${S.length} start months since 2003 left the F-kort-like borrower better off than the 30-year fixed loan, by at least ${kr(sorted[0])} on a ${DS.fmt.kr(P)} loan.`
@@ -470,7 +470,7 @@
         S.filter((s) => mons[s].endsWith("M01") || mons[s].endsWith("M07")).map((s) => [lab(s), kr(-runs[s].dc[Hm] * f), dk(LO[s], 2), dk(SH[s], 2), kr(runs[s].dd[Hm] * f)]));
       const hl = share === 1 ? `F-kort was cheaper from every start month, by a median ${kr(median)}` : `F-kort beat the fixed loan from ${P_(share, 0)} of start months, but loans taken in 2021 got burned`;
       $("bh-heat").textContent = `Who won? ${hl} (${Hy}-year horizon)`;
-      $("bs-heat").textContent = `F-kort saving vs a 30-year fixed loan (DKK thousand, ${DS.fmt.kr(P)} loan). Columns: month the loan was taken; rows: years after. Blue = F-kort cheaper, red = fixed cheaper. Blank = not enough history yet. Starts before Oct 2013 use proxy rates.`;
+      $("bs-heat").textContent = `Saving vs a 30-year fixed loan, DKK thousand, ${DS.fmt.kr(P)} loan. Columns: month the loan was taken; rows: years after. Blue = F-kort cheaper, red = fixed cheaper. Scale re-fitted to each horizon: its deepest loss is full red. Pre-Oct 2013 uses proxy rates.`;
       $("bh-line").textContent = share === 1 ? `After ${Hy} years the adjustable loan always came out ahead, but the margin swings by a factor of ${Math.round(sorted[sorted.length - 1] / Math.max(1, sorted[0]))}` : `The saving after ${Hy} years falls off a cliff for loans started in 2021`;
       $("bs-line").textContent = `Interest + administration paid in the first ${Hy} years, fixed minus F-kort (DKK, ${DS.fmt.kr(P)} loan), by the month the loan was taken. Above 0: F-kort cheaper. Grey: proxy rates; orange: 2022.`;
     }
@@ -536,13 +536,20 @@
       // heatmap: start month x horizon
       const ys = [], z = [], cd = [];
       for (let h = 1; h <= 23; h++) { ys.push(h); const row = [], rc = []; for (let s = 0; s < N; s++) { const ok = s + h * 12 <= N; row.push(ok ? -runs[s].dc[h * 12] * f / 1000 : null); rc.push(ok ? -runs[s].dc[h * 12] * f : null); } z.push(row); cd.push(rc); }
-      let zm = 0; z.forEach((r) => r.forEach((v) => { if (v !== null) zm = Math.max(zm, Math.abs(v)); }));
-      Plotly.react("bc-heat", [{ type: "heatmap", x: mons.map((_, i) => dt(i)), y: ys, z, customdata: cd, zmin: -zm, zmax: zm, zmid: 0, colorscale: [[0, c.div[0]], [.5, c.div[1]], [1, c.div[2]]], xgap: 0, ygap: 1,
-        colorbar: { title: { text: "DKK thousand", side: "right", font: { color: c.text2 } }, thickness: 12, tickfont: { color: c.text2 } }, hoverongaps: false,
+      // diverging scale centred on 0, sized to the SELECTED horizon so that horizon's losses are saturated red
+      const row = z[Hy - 1].filter((v) => v !== null), posr = row.filter((v) => v > 0).sort((p, q) => p - q);
+      const ZP = Math.max(40, posr.length ? posr[Math.floor(posr.length * 0.85)] : 40), LN = Math.max(Math.max(0, -Math.min(...row)), ZP * 0.12), mid = LN / (LN + ZP);
+      const step = ZP > 400 ? 200 : ZP > 150 ? 100 : 50, nTick = [];
+      for (let t = -Math.floor(LN / step) * step; t <= ZP; t += step) nTick.push(t);
+      const ymax = Math.max(12.5, Hy + 1.5);
+      Plotly.react("bc-heat", [{ type: "heatmap", x: mons.map((_, i) => dt(i)), y: ys, z, customdata: cd, zmin: -LN, zmax: ZP, colorscale: [[0, c.div[0]], [mid, c.div[1]], [1, c.div[2]]], xgap: 0, ygap: 1,
+        colorbar: { title: { text: "F-kort saving, DKK thousand", side: "right", font: { color: c.text2, size: 11 } }, thickness: 10, len: .9, tickvals: nTick, tickfont: { color: c.text2, size: 10 }, outlinewidth: 0, ticksuffix: "" }, hoverongaps: false,
         hovertemplate: "Loan taken %{x|%b %Y}<br>After %{y} years<br>F-kort saving %{customdata:,.0f} kr.<extra></extra>" }],
-        DS.layout({ ...SEP, xaxis: { title: "Month the loan was taken", type: "date" }, yaxis: { title: "Years after taking the loan", dtick: 2 }, margin: { r: 10 },
-          shapes: [{ type: "rect", xref: "x", yref: "paper", x0: "2021-12-01", x1: "2022-12-31", y0: 0, y1: 1, line: { color: c.text, width: 1.5, dash: "dot" }, fillcolor: "rgba(0,0,0,0)" }],
-          annotations: [{ x: "2022-06-15", y: 1, yref: "paper", yanchor: "bottom", text: "2022 shock", showarrow: false, font: { color: c.text2, size: 11 } }] }), DS.config);
+        DS.layout({ ...SEP, plot_bgcolor: c.grid, xaxis: { title: "Month the loan was taken", type: "date", range: [dt(0), dt(N - 1)] }, yaxis: { title: "Years after taking the loan", dtick: 2, range: [0.5, ymax] }, margin: { r: 10, t: 24 },
+          shapes: [{ type: "rect", xref: "paper", x0: 0, x1: 1, yref: "y", y0: Hy - .5, y1: Hy + .5, line: { color: c.text, width: 2 }, fillcolor: "rgba(0,0,0,0)" },
+            { type: "rect", xref: "x", yref: "paper", x0: "2021-12-01", x1: "2022-12-31", y0: .965, y1: 1, line: { width: 0 }, fillcolor: hexA(c.warning, .9) }],
+          annotations: [{ x: "2022-06-15", y: 1, yref: "paper", xanchor: "right", xshift: -8, yanchor: "top", text: "2022 rate shock", showarrow: false, font: { color: c.text, size: 11 } },
+            { xref: "paper", x: 0.01, yref: "y", y: Hy, xanchor: "left", yanchor: "middle", text: `<b>${Hy}-year horizon</b>`, showarrow: false, font: { color: c.text, size: 11 }, bgcolor: c.surface, borderpad: 2 }] }), DS.config);
 
       // line by start month
       const x = S.map(dt);

@@ -19,8 +19,7 @@
     .insight { background: color-mix(in srgb, var(--cat) 12%, var(--surface-1)); }
     .kpi .value { overflow-wrap: anywhere; }
     @media (max-width: 520px) { .kpi .value { font-size: 1.7rem; } .toy-side .kpi .value { font-size: 2.8rem; } .toy-grid > * { min-width: 0; } .toy .chart, .toy .js-plotly-plot { max-width: 100%; } }
-    .toy-grid { display:grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); gap: 22px; align-items:start; }
-    .toy-side { display:flex; flex-direction:column; gap:14px; min-width:0; }
+    .toy-side { min-width:0; }
     .toy-side .kpi .value { font-size: 3.4rem; }
     .toy .verdict { margin: 0; }
     .toy .chart { cursor: crosshair; height: 580px; }
@@ -39,6 +38,7 @@
     @media (max-width: 1000px) { .toy-grid[style] { grid-template-columns: minmax(0,1fr) !important; } }
     #c-mine { cursor: crosshair; height: 520px; }
     @media (max-width: 860px) { #c-mine { height: 380px; } }
+    @media (max-width: 700px) { .toy > p.muted { display: none; } .toy > h2 { font-size: 1.25rem !important; } }
     .kanji { font-size: 1.05rem; letter-spacing: .15em; color: var(--text-secondary); }
   </style>
 </head>
@@ -55,14 +55,14 @@
       <div class="kicker">Free choice · <span class="badge sim">Simulated</span> <span class="kanji">弓道</span></div>
       <h1>When an archer misses, is it bad <em>aim</em> or an inconsistent release?</h1>
       <p class="question">Kyudo is Japanese archery: you shoot from 28 m at a 36 cm target, and only one thing counts, did the arrow hit? Coaches say "fix your aim" or "fix your consistency". Which one actually costs more hits?</p>
-      <p class="lede" id="lede">Meet two archers. A shoots a tight group that sits off-centre; B is centred but scattered. Make a guess below: the model says the gap in hit rate per arrow is <strong id="lede-num">11 points</strong>, and 20 arrows are nowhere near enough to see it every time.</p>
+      <p class="lede" id="lede">Meet two archers. A shoots a tight group that sits off-centre; B is centred but scattered. Make a guess below: <strong>the answer surprises most archers</strong>, and 20 arrows are nowhere near enough to see it every time.</p>
     </section>
 
     <section class="toy">
       <h2 style="font-size:1.5rem;margin-bottom:4px">Two archers, one target: who hits more?</h2>
       <p class="muted" style="margin:0 0 12px">Each archer has fired the same number of arrows. Archer A is precise but aims off-centre (small spread, big bias); B aims right but is shaky (no bias, big spread). A hit is any arrow inside the 36 cm circle.</p>
       <div class="controls">
-        <div class="control"><label>Your guess</label><div class="btnrow" style="margin:0"><button id="g-A" type="button">A hits more</button><button id="g-S" type="button">About the same</button><button id="g-B" type="button">B hits more</button></div></div>
+        <div class="control"><label>Your guess</label><div class="seg" role="group" aria-label="Your guess"><button id="g-A" type="button" aria-pressed="false">A hits more</button><button id="g-S" type="button" aria-pressed="false">About the same</button><button id="g-B" type="button" aria-pressed="false">B hits more</button></div></div>
         <div class="control"><label for="mo">Morph A into B</label><input type="range" id="mo" min="0" max="100" step="5" value="0"><span class="val" id="mo-val"></span></div>
         <button class="ctl-btn" id="d-reshoot" type="button" title="New random sessions">Shoot again</button>
       </div>
@@ -317,7 +317,7 @@
       Plotly.react("c-target", [
         mk(hitsP, "Hit (tekichu)", DS.series(0), "circle"), mk(missP, "Miss", DS.series(1), "diamond"),
         { x: [p.bx], y: [p.by], mode: "markers", name: "Aim offset (bias)", marker: { size: 12, symbol: "x", color: c.text, line: { width: 2, color: c.text } }, hovertemplate: "Bias (" + p.bx + ", " + p.by + ") cm<extra></extra>" },
-      ], DS.layout({ xaxis: { range: [-L, L], title: "cm", zeroline: false, showgrid: false, constrain: "domain" }, yaxis: { range: [-L, L], title: "cm", scaleanchor: "x", scaleratio: 1, zeroline: false, showgrid: false, constrain: "domain" }, shapes, legend: { y: 1.08 }, hovermode: "closest" }), DS.config);
+      ], DS.layout({ xaxis: { range: [-L, L], visible: false, zeroline: false, showgrid: false, constrain: "domain" }, yaxis: { range: [-L, L], visible: false, scaleanchor: "x", scaleratio: 1, zeroline: false, showgrid: false, constrain: "domain" }, shapes, legend: { y: 1.08 }, hovermode: "closest" }), DS.config);
 
       // heatmap
       const cs = c.seq.map((col, i) => [i / 4, col]);
@@ -409,7 +409,7 @@
       const shapes = ringShapes(c);
       if (mine.length >= 5) { const f = fit(mine); tr.push({ x: [f.mx], y: [f.my], mode: "markers", name: "Your group centre (bias)", marker: { size: 13, symbol: "x", color: c.text, line: { width: 2, color: c.text } }, hovertemplate: "Bias (" + f.mx.toFixed(1) + ", " + f.my.toFixed(1) + ") cm<extra></extra>" });
         const r2 = 2 * Math.max(f.sh, .1); shapes.push({ type: "circle", xref: "x", yref: "y", x0: f.mx - r2, x1: f.mx + r2, y0: f.my - r2, y1: f.my + r2, line: { color: DS.series(2), width: 2, dash: "dash" } }); }
-      Plotly.react("c-mine", tr, DS.layout({ xaxis: { range: [-L, L], title: "cm", zeroline: false, showgrid: false, constrain: "domain" }, yaxis: { range: [-L, L], title: "cm", scaleanchor: "x", scaleratio: 1, zeroline: false, showgrid: false, constrain: "domain" }, shapes, legend: { y: 1.08 }, hovermode: "closest", dragmode: false }), { ...DS.config, scrollZoom: false }).then(gd => {
+      Plotly.react("c-mine", tr, DS.layout({ xaxis: { range: [-L, L], visible: false, zeroline: false, showgrid: false, constrain: "domain" }, yaxis: { range: [-L, L], visible: false, scaleanchor: "x", scaleratio: 1, zeroline: false, showgrid: false, constrain: "domain" }, shapes, legend: { y: 1.08 }, hovermode: "closest", dragmode: false }), { ...DS.config, scrollZoom: false }).then(gd => {
         if (gd._kyBound) return; gd._kyBound = true;
         gd.on("plotly_click", (ev) => {
           let x = ev.points[0].x, y = ev.points[0].y;
@@ -469,7 +469,7 @@
       $("mo-val").textContent = Math.round(D.d.t * 100) + " % of the way to B";
       $("d-subA").innerHTML = `<b>Archer A</b>: bias ${D.A.b.toFixed(1)} cm, spread σ ${D.A.s.toFixed(1)} cm` + (rev ? ` · ${D.hA} of ${D.n} hit` : "");
       $("d-subB").innerHTML = `<b>Archer B</b>: bias ${D.B.b.toFixed(1)} cm, spread σ ${D.B.s.toFixed(1)} cm` + (rev ? ` · ${D.hB} of ${D.n} hit` : "");
-      ["g-A", "g-S", "g-B"].forEach((id) => $(id).classList.toggle("primary", guess === id[2]));
+      ["g-A", "g-S", "g-B"].forEach((id) => $(id).setAttribute("aria-pressed", guess === id[2]));
       if (!rev) {
         ["dk-gap", "dk-a", "dk-b"].forEach((id) => { $(id).dataset.v = 0; $(id).textContent = "?"; });
         $("dk-gapn").textContent = "make your guess to reveal";
@@ -491,13 +491,13 @@
       $("ans-p2").innerHTML = `<strong>What would change this answer:</strong> a large offset (close to the target's edge) makes bias the costlier fault, and luck is big at this sample size: in a ${D.n}-arrow session the worse archer still wins or ties ${pf(D.pA >= D.pB ? 1 - D.win : D.win + D.tie, 0)} of the time. Real archers also have correlated errors and different horizontal and vertical spread.`;
     }
     function drawTarget(id, pts, who, color) {
-      const c = DS.colors(), L = 32;
+      const c = DS.colors(), L = 25;
       const hitsP = pts.map((q, i) => [q, i]).filter(([q]) => isHit(q)), missP = pts.map((q, i) => [q, i]).filter(([q]) => !isHit(q));
       const rev = guess !== null;
-      const mk = (arr, name, col, sym) => ({ x: arr.map(([q]) => q[0]), y: arr.map(([q]) => q[1]), mode: "markers", name, marker: { size: 9, color: col, symbol: sym, line: { color: "#ffffff", width: 1.2 } },
+      const mk = (arr, name, col, sym) => ({ x: arr.map(([q]) => q[0]), y: arr.map(([q]) => q[1]), mode: "markers", cliponaxis: false, name, marker: { size: 9, color: col, symbol: sym, line: { color: "#ffffff", width: 1.2 } },
         customdata: arr.map(([q, i]) => [i + 1, Math.hypot(q[0], q[1])]), hovertemplate: "Arrow %{customdata[0]}<br>x %{x:.1f}, y %{y:.1f} cm<br>%{customdata[1]:.1f} cm from centre<extra>" + who + "</extra>" });
       const tr = rev ? [mk(hitsP, "Hit", DS.series(0), "circle"), mk(missP, "Miss", DS.series(1), "diamond")] : [mk(pts.map((q, i) => [q, i]), "Arrow", color, "circle")];
-      Plotly.react(id, tr, DS.layout({ ...SEPK, xaxis: { range: [-L, L], title: "cm", zeroline: false, showgrid: false, constrain: "domain" }, yaxis: { range: [-L, L], title: "cm", scaleanchor: "x", scaleratio: 1, zeroline: false, showgrid: false, constrain: "domain" }, shapes: ringShapes(c), legend: { y: 1.1 }, margin: { l: 44, r: 10, t: 24, b: 40 } }), DS.config);
+      Plotly.react(id, tr, DS.layout({ ...SEPK, xaxis: { range: [-L, L], visible: false, zeroline: false, showgrid: false, constrain: "domain" }, yaxis: { range: [-L, L], visible: false, scaleanchor: "x", scaleratio: 1, zeroline: false, showgrid: false, constrain: "domain" }, shapes: ringShapes(c), legend: { y: 1.1 }, margin: { l: 6, r: 6, t: 26, b: 6 } }), DS.config);
     }
     const SEPK = {};
     DS.onRender(() => {
