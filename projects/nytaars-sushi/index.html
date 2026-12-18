@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Why do Danes eat sushi on New Year's Eve? · Infinite Data Science</title>
+  <link rel="stylesheet" href="../../assets/theme.css">
+  <script src="../../assets/plotly.min.js"></script>
+  <script src="../../assets/common.js"></script>
+  <style>
+.controls .control select{width:100%}
+.toy-grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:22px;align-items:start}
+.toy-side{display:flex;flex-direction:column;gap:14px}
+.toy .kpi.hero-kpi .value{font-size:3.1rem}
+.verdict{font-family:var(--display);font-style:italic;font-size:1.05rem;color:var(--text-secondary)}
+.tl{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.tl li{display:grid;grid-template-columns:86px 1fr;gap:12px;font-size:.93rem;line-height:1.45}
+.tl .yr{font-family:var(--mono);font-size:.8rem;color:var(--cat);padding-top:2px}
+.tl .lane{font-family:var(--mono);font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-secondary);margin-right:6px}
+@media (max-width:860px){.toy-grid{grid-template-columns:1fr}.toy .kpi.hero-kpi .value{font-size:2.5rem}}
+  </style>
+</head>
+<body data-cat="christmas">
+  <header class="topbar">
+    <a class="brand" href="../../">Infinite Data Science</a>
+    <span class="crumb">/ Danish Christmas / Nytårssushi</span>
+    <span class="spacer"></span>
+    <a class="btn" href="https://github.com/Ceqv/Ceqv.github.io/tree/main/projects/nytaars-sushi">Code</a>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Danish Christmas · <span class="badge real">Real data (Statistics Denmark)</span> <span class="badge">+ curated history</span></div>
+      <h1>Why do Danes eat <em>sushi</em> on New Year's Eve?</h1>
+      <p class="question">The traditional Danish New Year dinner was boiled cod. Today the sushi shops take pre-orders for 31 December weeks ahead. What happened?</p>
+      <p class="lede">Sushi is the <strong>nytårstorsk</strong> in a more expensive coat: still fish, still light after a heavy Christmas, but bought instead of cooked. Statistics Denmark's numbers show why that swap reads as luxury. Fish fell from <strong id="l-fish">1.1%</strong> to <strong id="l-fish2">0.6%</strong> of household spending since 1966, while eating out grew, and every 1% more a household spends goes with <strong id="l-el">1.13%</strong> more on restaurants and take-away. By the economists' definition, that makes eating out a luxury good.</p>
+    </section>
+
+    <section class="toy">
+      <div class="controls">
+        <div class="control"><label for="bracket">Household income (before tax)</label><select id="bracket"></select></div>
+        <div class="control"><label for="guests">People at the table: <span class="val" id="guests-val"></span></label><input type="range" id="guests" min="1" max="12" value="4"></div>
+        <div class="control"><label for="ppp">Sushi per person: <span class="val" id="ppp-val"></span></label><input type="range" id="ppp" min="80" max="600" step="10" value="170"></div>
+        <div class="control"><label for="fuyear">Budget survey year</label><select id="fuyear"></select></div>
+      </div>
+      <div class="toy-grid">
+        <div>
+          <h2 id="t-main" style="font-size:1.05rem;margin:0 0 4px">One sushi New Year eats a big slice of a month's eating-out budget</h2>
+          <div class="sub">Average household spending on restaurants and take-away per month, by household income, from Statistics Denmark's household budget survey (FU15, current prices). The line is your New Year's Eve sushi bill.</div>
+          <div id="main" class="chart" style="height:380px"></div>
+          <details class="table-view"><summary>Show data table</summary><div id="table-main"></div></details>
+        </div>
+        <div class="toy-side">
+          <div class="kpi hero-kpi"><div class="label">Share of a month's eating out</div><div class="value" id="k-share">–</div><div class="note" id="k-share-n"></div></div>
+          <div class="kpi"><div class="label">The bill</div><div class="value" id="k-bill">–</div><div class="note" id="k-bill-n"></div></div>
+          <div class="verdict" id="verdict"></div>
+        </div>
+      </div>
+      <p class="sub" style="margin-top:8px">Default price: 170 kr. per person, from an Aalborg shop's 2025 New Year menu (32 pieces for two for 339 kr.). Move the slider to match your own order.</p>
+    </section>
+
+    <div class="grid cols-4" style="margin-top:18px">
+      <div class="kpi"><div class="label">Restaurants &amp; take-away</div><div class="value" id="k-el">–</div><div class="note">income elasticity. Above 1 means a luxury good</div></div>
+      <div class="kpi"><div class="label">Food at home</div><div class="value" id="k-elf">–</div><div class="note">income elasticity. Below 1 means a necessity</div></div>
+      <div class="kpi"><div class="label">Eating out vs fish</div><div class="value" id="k-ratio">–</div><div class="note" id="k-ratio-n">kroner spent eating out per kroner of fish</div></div>
+      <div class="kpi"><div class="label">Planned cod for New Year</div><div class="value">4%</div><div class="note">Bilka survey of 11,501 Danes, 2014. Beef: 49%</div></div>
+    </div>
+
+    <div class="section-label">From cod to sushi</div>
+    <div class="card">
+      <h2>Two traditions, one Danish New Year table</h2>
+      <div class="sub">Dated milestones for Danish New Year food (top) and for sushi (bottom). Hover a dot for the story. Sources are listed under Method.</div>
+      <div id="timeline" class="chart short" style="height:170px"></div>
+      <ul class="tl" id="tl"></ul>
+    </div>
+
+    <div class="grid cols-2" style="margin-top:16px">
+      <div class="card span-2">
+        <h2>Danes moved their money from fish to eating out</h2>
+        <div class="sub">Share of total household consumption (%), current prices, national accounts 1966–2023 (NAHC023). Hover for the year's values.</div>
+        <div class="controls" style="margin:10px 0 0">
+          <div class="control"><label for="lr-from">From year: <span class="val" id="lr-from-val"></span></label><input type="range" id="lr-from" min="1966" max="2010" value="1966"></div>
+          <div class="control"><label for="lr-meat">Also show</label><select id="lr-meat"><option value="none">Nothing more</option><option value="meat">Meat</option><option value="wine">Wine &amp; spirits</option></select></div>
+        </div>
+        <div id="longrun" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table-lr"></div></details>
+      </div>
+
+      <div class="card">
+        <h2>Eating out grows faster than income, food at home does not</h2>
+        <div class="sub">Spending by household income bracket relative to the lowest bracket, on log scales. The dashed line is "spend in step with total consumption". Steeper means luxury.</div>
+        <div class="controls" style="margin:10px 0 0">
+          <div class="control"><label for="en-year">Survey year</label><select id="en-year"></select></div>
+        </div>
+        <div id="engel" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table-engel"></div></details>
+      </div>
+
+      <div class="card">
+        <h2>Restaurants sit among the luxuries, next to hotels and holidays</h2>
+        <div class="sub">Elasticity of spending with respect to total household consumption, pooled 2015–2025 with year fixed effects; bars show ±2 standard errors.</div>
+        <div id="elast" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table-el"></div></details>
+      </div>
+
+      <div class="card span-2">
+        <h2>Take-away has not got cheaper, and fresh fish has outpaced prices in general</h2>
+        <div class="sub">Consumer price index rebased to 100 in January of the chosen year (PRIS01, monthly). Take-away is Statistics Denmark's "restaurants with limited service".</div>
+        <div class="controls" style="margin:10px 0 0">
+          <div class="control"><label for="pr-from">Rebase year: <span class="val" id="pr-from-val"></span></label><input type="range" id="pr-from" min="2002" max="2025" value="2015"></div>
+        </div>
+        <div id="prices" class="chart"></div>
+        <details class="table-view"><summary>Show data table</summary><div id="table-pr"></div></details>
+      </div>
+    </div>
+
+    <div class="section-label">What it means</div>
+    <div class="insight"><b>Sushi did not replace the cod by accident.</b> Cod came to the New Year table as light fish after a heavy Christmas, a habit going back to Catholic fasting food. Sushi keeps both parts of that logic, fish and lightness, and swaps the pot of boiling water for a pre-ordered box.</div>
+    <div class="insight"><b>Buying the meal is the luxury.</b> In the household budget survey, food bought for home rises more slowly than total spending (elasticity <span id="i-elf">0.91</span>), while restaurants and take-away rise faster (<span id="i-el">1.13</span>). New Year's Eve is the one night when even careful households spend like the top bracket, and ready-made food is how they do it: 32% of Danes bought a finished New Year menu in a 2023 YouGov survey for Danish Crown.</div>
+    <div class="insight"><b>Sushi went from street snack to luxury and halfway back.</b> Nigiri started as fast food from street stalls in 1820s Edo (Tokyo). It reached Copenhagen as a premium restaurant in 1994, became take-away in 2003 and is now sold in hundreds of supermarkets. The New Year platter keeps the luxury feel through the occasion, the pre-order deadline and the price per piece. Japan itself, for the record, eats <i>toshikoshi soba</i> (buckwheat noodles) on New Year's Eve, not sushi.</div>
+
+    <div class="section-label">How it works</div>
+    <section class="card method">
+      <h2>Method &amp; data</h2>
+      <p><b>Real data, all from <a href="https://www.statbank.dk">Statistics Denmark</a> via its open API</b> (<code>analysis/build.py</code>):
+        <b>NAHC023</b> household consumption by purpose 1966–2023, current prices (fish and seafood, meat, wine and spirits, food and beverage serving services, total);
+        <b>FU15</b> household budget survey 2015–2025, average spending per household by total household income bracket (five brackets) and consumption group;
+        <b>PRIS01</b> consumer price index by commodity, monthly from December 2000.</p>
+      <p><b>Luxury, defined:</b> a good is a luxury when its spending rises more than proportionally with income (elasticity above 1) and a necessity when it rises less. I regress log spending on log <i>total consumption</i> across the five income brackets, pooled over 2015–2025 with year fixed effects (55 points, standard errors from the pooled residuals). Using total consumption instead of income is the standard Engel-curve trick, since income in the survey is only given as brackets. The per-year chart uses the same slope one year at a time.</p>
+      <p><b>Curated history, with sources:</b> cod as Catholic fasting food and the early-1800s move of cod to New Year in coastal Denmark (Coop, quoting Caroline Nyvang of Dansk Folkemindesamling; Madmagasinet), spread with railways and refrigeration (same); kransekage in an 1806 cookbook and champagne with kransekage at New Year from the 1930s (TV 2 Kosmopol); Sticks'n'Sushi opening on Nansensgade on 22 March 1994 and Maj Invest buying 49% in 2013 (Wikipedia); Letz Sushi opening as take-away on Nordre Frihavnsgade in 2003 and supplying about 500 shops today (Wikipedia); New Year survey figures from a Bilka/Salling Group press release (29 Dec 2014, 11,501 respondents: 4% cod, 15% fish or shellfish, 49% beef) and a YouGov survey for Danish Crown (2023, 1,019 respondents: 32% buy a finished menu, 34% serve beef tenderloin); the 170 kr. default price from a 2025 Wasabi Sushi Aalborg New Year offer (paid advertorial on migogaalborg.dk). Edo-era street nigiri and toshikoshi soba are standard food history.</p>
+      <p><b>Caveats:</b> there is no official statistic on how much sushi Danes eat on 31 December, so this page explains the habit with the spending patterns around it, not with sushi sales. Restaurants and take-away are one group in the budget survey. Income brackets are not adjusted for household size, so richer brackets also hold more people, which pushes every elasticity up a little; the gap between eating out and food at home is the robust part. The sushi bill is your own assumption, not data. Shares in the long-run chart are in current prices, so they mix changes in quantities and relative prices.</p>
+    </section>
+    <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
+  </main>
+  <script>
+  (async () => {
+    const D = await DS.loadJSON("data/nytaar.json");
+    const E = D.engel, L = D.longrun, P = D.prices;
+    const kr = (x) => DS.fmt.kr(x);
+    const short = ["Under 250k", "250–450k", "450–700k", "700k–1m", "Over 1m"];
+    const years = E.years.map(String), last = years[years.length - 1];
+
+    // ---- controls ----
+    const bsel = document.getElementById("bracket");
+    E.brackets.forEach((b, i) => bsel.add(new Option(b.replace("DKK", "kr."), i)));
+    bsel.value = 2;
+    for (const id of ["fuyear", "en-year"]) { const s = document.getElementById(id); years.slice().reverse().forEach(y => s.add(new Option(y, y))); s.value = last; }
+    const S = { b: 2, guests: 4, ppp: 170, year: last, en: last, lrFrom: 1966, lrExtra: "none", prFrom: 2015 };
+
+    // ---- KPIs from data ----
+    const el = E.elasticity;
+    document.getElementById("k-el").textContent = el["11.1"].beta.toFixed(2);
+    document.getElementById("k-elf").textContent = el["01.1"].beta.toFixed(2);
+    document.getElementById("l-el").textContent = el["11.1"].beta.toFixed(2) + "%";
+    document.getElementById("i-el").textContent = el["11.1"].beta.toFixed(2);
+    document.getElementById("i-elf").textContent = el["01.1"].beta.toFixed(2);
+    const y0 = 0, y1 = L.years.length - 1;
+    document.getElementById("l-fish").textContent = L.fish[y0].toFixed(1) + "%";
+    document.getElementById("l-fish2").textContent = L.fish[y1].toFixed(1) + "%";
+    document.getElementById("k-ratio").textContent = L.ratio_rest_fish[y1].toFixed(1) + "×";
+    document.getElementById("k-ratio-n").textContent = `kroner spent eating out per kroner of fish in ${L.years[y1]}, up from ${L.ratio_rest_fish[y0].toFixed(1)}× in ${L.years[y0]}`;
+
+    // ---- toy ----
+    function toy() {
+      const monthly = E.groups["11.1"].byYear[S.year].map(v => v / 12);
+      const bill = S.guests * S.ppp, mine = monthly[S.b], share = bill / mine;
+      document.getElementById("k-share").textContent = Math.round(share * 100) + "%";
+      document.getElementById("k-share-n").textContent = `of the ${kr(mine)} an average household in this bracket spends on eating out per month (${S.year})`;
+      document.getElementById("k-bill").textContent = kr(bill);
+      document.getElementById("k-bill-n").textContent = `${S.guests} × ${kr(S.ppp)}`;
+      const lowest = bill / monthly[0], top = bill / monthly[4];
+      document.getElementById("verdict").textContent = share >= 1
+        ? `That one evening costs more than a whole month of eating out. For this household, sushi on 31 December really is a luxury.`
+        : share >= 0.5 ? `Half a month of eating out or more, on one evening. A household under 250k would spend ${Math.round(lowest * 100)}% of its month; one over 1m only ${Math.round(top * 100)}%.`
+        : `A treat rather than a splurge here: households under 250k would spend ${Math.round(lowest * 100)}% of a month's eating out on the same table.`;
+      DS.onRender(() => {
+        const c = DS.colors();
+        Plotly.react("main", [{
+          type: "bar", x: short, y: monthly, name: "Eating out per month",
+          marker: { color: short.map((_, i) => i === S.b ? DS.series(0) : c.text2), opacity: 0.9 },
+          hovertemplate: "%{x}<br>%{y:,.0f} kr. per month<extra></extra>",
+        }, {
+          type: "scatter", mode: "lines", x: short, y: short.map(() => bill), name: "Your sushi New Year",
+          line: { color: c.critical, width: 2, dash: "dash" }, hovertemplate: "Sushi bill: %{y:,.0f} kr.<extra></extra>",
+        }], DS.layout({ yaxis: { title: { text: "kr. per month" }, rangemode: "tozero" }, xaxis: { title: { text: "Household income before tax" } }, showlegend: true }), DS.config);
+      }, "main");
+      DS.table(document.getElementById("table-main"), ["Income bracket", "Eating out per month", "Sushi bill as share"],
+        E.brackets.map((b, i) => [b, kr(monthly[i]), Math.round(bill / monthly[i] * 100) + "%"]));
+    }
+    bsel.addEventListener("change", () => { S.b = +bsel.value; toy(); });
+    document.getElementById("fuyear").addEventListener("change", e => { S.year = e.target.value; toy(); });
+    DS.bind("guests", v => { S.guests = +v; toy(); }, v => v);
+    DS.bind("ppp", v => { S.ppp = +v; toy(); }, v => kr(+v));
+    toy();
+
+    // ---- timeline ----
+    const T = [
+      [1806, 0, "Kransekage in print", "An 1806 Danish cookbook bakes kransekage in rings. It was a fashionable dish of the elite then; it later became the New Year cake."],
+      [1820, 0, "Cod moves to New Year", "In the early 1800s coastal Danes start eating cod at New Year instead of at Christmas, as a light contrast to the heavy Christmas food. Cod had come in as Catholic fasting food."],
+      [1870, 0, "Railways spread the cod", "Better transport and later refrigeration carry fresh cod inland, and nytårstorsk spreads across the country during the 1800s and 1900s."],
+      [1935, 0, "Champagne and kransekage", "Champagne and kransekage appear together at New Year in the 1930s; toasting the new year goes back to the late 1800s."],
+      [2014, 0, "Only 4% plan cod", "Bilka survey of 11,501 Danes: 4% plan cod for New Year's Eve, 15% fish or shellfish, 49% beef."],
+      [2023, 0, "32% buy the menu ready-made", "YouGov for Danish Crown: 32% of Danes buy a finished New Year menu, 34% serve beef tenderloin."],
+      [1824, 1, "Nigiri as street food", "In 1820s Edo (Tokyo) hand-pressed nigiri is sold from street stalls: fast food, not luxury."],
+      [1994, 1, "Sticks'n'Sushi opens", "22 March 1994: the first Sticks'n'Sushi opens on Nansensgade, Copenhagen. Sushi arrives as a premium restaurant meal."],
+      [2003, 1, "Sushi becomes take-away", "Letz Sushi opens as a take-away shop on Nordre Frihavnsgade, Copenhagen. Today it also supplies about 500 supermarkets and kiosks."],
+      [2013, 1, "Capital for expansion", "Maj Invest buys 49% of Sticks'n'Sushi to fund international growth."],
+      [2025, 1, "New Year platters", "Sushi shops sell pre-ordered New Year menus, e.g. 32 pieces for two for 339 kr. in Aalborg, last order 30 December."],
+    ];
+    const lanes = ["Danish New Year", "Sushi"];
+    DS.onRender(() => {
+      const c = DS.colors();
+      Plotly.react("timeline", lanes.map((ln, k) => {
+        const pts = T.filter(t => t[1] === k);
+        return { type: "scatter", mode: "markers", name: ln, x: pts.map(t => t[0]), y: pts.map(() => ln),
+          text: pts.map(t => t[2]),
+          customdata: pts.map(t => t[3]), marker: { size: 14, color: DS.series(k ? 0 : 1), line: { width: 1, color: c.surface } },
+          hovertemplate: "<b>%{x}: %{text}</b><br>%{customdata}<extra></extra>", cliponaxis: false };
+      }), DS.layout({ showlegend: false, yaxis: { showgrid: false, range: [-0.6, 1.6] }, xaxis: { range: [1795, 2035], dtick: 25 }, hoverlabel: { align: "left" },
+        margin: { l: 120, r: 20, t: 20, b: 30 } }), DS.config);
+    }, "timeline");
+    document.getElementById("tl").innerHTML = T.slice().sort((a, b) => a[0] - b[0]).map(t =>
+      `<li><span class="yr">${t[0] === 1820 ? "early 1800s" : t[0] === 1870 ? "1800s–1900s" : t[0] === 1935 ? "1930s" : t[0] === 1824 ? "1820s" : t[0]}</span><span><span class="lane">${lanes[t[1]]}</span><b>${t[2]}.</b> ${t[3]}</span></li>`).join("");
+
+    // ---- long run ----
+    function longrun() {
+      const i0 = L.years.indexOf(S.lrFrom), yrs = L.years.slice(i0);
+      const show = [["restaurants", "Eating out (restaurants, take-away)", 0], ["fish", "Fish and seafood", 1]];
+      if (S.lrExtra !== "none") show.push([S.lrExtra, S.lrExtra === "meat" ? "Meat" : "Wine & spirits", S.lrExtra === "meat" ? 2 : 3]);
+      DS.onRender(() => {
+        const c = DS.colors();
+        const tr = show.map(([k, n, ci]) => ({ type: "scatter", mode: "lines", name: n, x: yrs, y: L[k].slice(i0),
+          line: { color: DS.series(ci), width: 2 }, hovertemplate: n + ": %{y:.2f}%<extra>%{x}</extra>" }));
+        const ann = [[1994, "Sticks'n'Sushi"], [2003, "Letz Sushi"], [2020, "Covid"]].filter(a => a[0] >= S.lrFrom);
+        Plotly.react("longrun", tr, DS.layout({ yaxis: { title: { text: "% of household consumption" }, rangemode: "tozero", ticksuffix: "%" }, hovermode: "x unified",
+          shapes: ann.map(a => ({ type: "line", x0: a[0], x1: a[0], yref: "paper", y0: 0, y1: 1, line: { color: c.border, width: 1, dash: "dot" } })),
+          annotations: ann.map(a => ({ x: a[0], yref: "paper", y: 1, text: a[1], showarrow: false, yanchor: "bottom", font: { size: 10, color: c.text2 } })),
+          legend: { y: -0.18, yanchor: "top" }, margin: { t: 40 } }), DS.config);
+      }, "longrun");
+      DS.table(document.getElementById("table-lr"), ["Year", "Eating out %", "Fish %", "Meat %", "Wine & spirits %", "Eating out ÷ fish"],
+        yrs.map((y, j) => [y, L.restaurants[i0 + j].toFixed(2), L.fish[i0 + j].toFixed(2), L.meat[i0 + j].toFixed(2), L.wine[i0 + j].toFixed(2), L.ratio_rest_fish[i0 + j].toFixed(1)]));
+    }
+    DS.bind("lr-from", v => { S.lrFrom = +v; longrun(); });
+    document.getElementById("lr-meat").addEventListener("change", e => { S.lrExtra = e.target.value; longrun(); });
+    longrun();
+
+    // ---- Engel curves ----
+    const EG = [["11.1", 0], ["01.1", 1], ["02.1", 3], ["11.2", 2]];
+    function engel() {
+      const tot = E.groups["00"].byYear[S.en], rel = tot.map(v => v / tot[0]);
+      DS.onRender(() => {
+        const c = DS.colors();
+        const tr = EG.map(([code, ci]) => { const g = E.groups[code].byYear[S.en];
+          return { type: "scatter", mode: "lines+markers", name: E.groups[code].label, x: rel, y: g.map(v => v / g[0]), customdata: short.map((s, i) => [s, g[i]]),
+            line: { color: DS.series(ci), width: 2 }, marker: { size: 8 }, hovertemplate: "%{customdata[0]}: %{customdata[1]:,.0f} kr./yr<br>%{y:.2f}× the lowest bracket<extra>" + E.groups[code].label + "</extra>" }; });
+        tr.push({ type: "scatter", mode: "lines", name: "In step with total", x: [1, rel[4]], y: [1, rel[4]], line: { color: c.text2, width: 1.5, dash: "dash" }, hoverinfo: "skip" });
+        Plotly.react("engel", tr, DS.layout({ xaxis: { type: "log", title: { text: "Total consumption, × lowest bracket" } }, yaxis: { type: "log", title: { text: "Spending, × lowest bracket" } },
+          legend: { y: -0.28, yanchor: "top" }, margin: { b: 60 } }), DS.config);
+      }, "engel");
+      DS.table(document.getElementById("table-engel"), ["Income bracket", "Total", ...EG.map(([c]) => E.groups[c].label)],
+        E.brackets.map((b, i) => [b, kr(tot[i]), ...EG.map(([c]) => kr(E.groups[c].byYear[S.en][i]))]));
+    }
+    document.getElementById("en-year").addEventListener("change", e => { S.en = e.target.value; engel(); });
+    engel();
+
+    // ---- elasticities ----
+    const ek = Object.keys(el).sort((a, b) => el[a].beta - el[b].beta);
+    DS.onRender(() => {
+      const c = DS.colors();
+      Plotly.react("elast", [{ type: "bar", orientation: "h", y: ek.map(k => el[k].label), x: ek.map(k => el[k].beta),
+        error_x: { type: "data", array: ek.map(k => 2 * el[k].se), color: c.text2, thickness: 1.2 },
+        marker: { color: ek.map(k => k === "11.1" ? DS.series(0) : el[k].beta > 1 ? c.seq[3] : c.seq[1]) },
+        hovertemplate: "%{y}: %{x:.2f}<extra></extra>" }],
+        DS.layout({ xaxis: { title: { text: "Elasticity" }, range: [0, 2.2] }, showlegend: false,
+          shapes: [{ type: "line", x0: 1, x1: 1, yref: "paper", y0: 0, y1: 1, line: { color: c.text, width: 1, dash: "dash" } }],
+          annotations: [{ x: 1.02, yref: "paper", y: 1, xanchor: "left", text: "luxury →", showarrow: false, font: { size: 10, color: c.text2 } },
+                        { x: 0.98, yref: "paper", y: 1, xanchor: "right", text: "← necessity", showarrow: false, font: { size: 10, color: c.text2 } }],
+          margin: { l: 150, t: 30 } }), DS.config);
+    }, "elast");
+    DS.table(document.getElementById("table-el"), ["Group", "Elasticity", "Std. error", ...years],
+      ek.slice().reverse().map(k => [el[k].label, el[k].beta.toFixed(2), el[k].se.toFixed(3), ...years.map(y => el[k].byYear[y] != null ? el[k].byYear[y].toFixed(2) : "–")]));
+
+    // ---- prices ----
+    const PS = [["takeaway", "Take-away", 0], ["restaurants", "Restaurants (full service)", 2], ["fish", "Fresh fish", 1], ["beef", "Beef", 4], ["cpi", "All items (CPI)", -1]];
+    function prices() {
+      const i0 = P.months.indexOf(S.prFrom + "M01");
+      const xs = P.months.slice(i0).map(m => m.slice(0, 4) + "-" + m.slice(5) + "-01");
+      DS.onRender(() => {
+        const c = DS.colors();
+        Plotly.react("prices", PS.filter(([k]) => P[k][i0] != null).map(([k, n, ci]) => ({ type: "scatter", mode: "lines", name: n, x: xs,
+          y: P[k].slice(i0).map(v => v == null ? null : v / P[k][i0] * 100),
+          line: { color: ci < 0 ? c.text2 : DS.series(ci), width: ci < 0 ? 1.5 : 2, dash: ci < 0 ? "dot" : "solid" },
+          hovertemplate: n + ": %{y:.1f}<extra></extra>" })),
+          DS.layout({ yaxis: { title: { text: `Index, Jan ${S.prFrom} = 100` } }, hovermode: "x unified", legend: { y: -0.18, yanchor: "top" } }), DS.config);
+      }, "prices");
+      const rows = [];
+      for (let j = i0; j < P.months.length; j += 12) rows.push([P.months[j], ...PS.map(([k]) => P[k][j] == null || P[k][i0] == null ? "–" : (P[k][j] / P[k][i0] * 100).toFixed(1))]);
+      DS.table(document.getElementById("table-pr"), ["Month", ...PS.map(p => p[1])], rows);
+    }
+    DS.bind("pr-from", v => { S.prFrom = +v; prices(); });
+    prices();
+  })();
+  </script>
+</body>
+</html>

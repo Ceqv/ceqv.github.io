@@ -450,6 +450,45 @@
   "thumb": "assets/thumbs/christmas-hot100.webp"
  },
  {
+  "slug": "nytaars-sushi",
+  "title": "Why do Danes eat sushi on New Year's Eve?",
+  "category": "Danish Christmas",
+  "tagline": "From Catholic fasting cod to pre-ordered sushi platters: Statistics Denmark data on fish, eating out and why a bought New Year dinner reads as luxury.",
+  "tags": [
+   "Engel curves",
+   "income elasticity",
+   "consumer prices",
+   "food history",
+   "Danish Christmas"
+  ],
+  "keywords": [
+   "sushi",
+   "nytår",
+   "nytårsaften",
+   "nytårsmad",
+   "nytårstorsk",
+   "torsk",
+   "kransekage",
+   "luksus",
+   "luxury",
+   "take-away",
+   "takeaway",
+   "restaurant",
+   "Engel curve",
+   "elasticity",
+   "Danmarks Statistik",
+   "forbrugsundersøgelsen",
+   "New Year's Eve",
+   "New Year food"
+  ],
+  "data": "mixed",
+  "order": 14,
+  "oneliner": "Sushi is the New Year cod in a more expensive coat. Statistics Denmark shows why buying the meal is the luxury.",
+  "new": true,
+  "added": "2026-12-18T20:18:37Z",
+  "thumb": "assets/thumbs/nytaars-sushi.webp"
+ },
+ {
   "slug": "time-in-the-market",
   "title": "How long do you have to hold US stocks before losing money becomes unlikely?",
   "category": "Finance",
@@ -461,7 +500,7 @@
    "long-term investing"
   ],
   "data": "real",
-  "order": 14,
+  "order": 15,
   "oneliner": "I checked every start date since 1871 to see how long you have to hold stocks before you can't lose.",
   "keywords": [
    "time in the market",
@@ -493,7 +532,7 @@
    "regression"
   ],
   "data": "real",
-  "order": 15,
+  "order": 16,
   "oneliner": "CAPE says the market is expensive. I asked 150 years of data whether that has ever predicted weak returns.",
   "keywords": [
    "CAPE",
@@ -527,7 +566,7 @@
    "rebalancing"
   ],
   "data": "real",
-  "order": 16,
+  "order": 17,
   "oneliner": "Stocks, bonds, or 60/40? I rebalanced every month since 1871 to find out.",
   "keywords": [
    "60/40",
@@ -564,7 +603,7 @@
    "Statistics Denmark"
   ],
   "data": "mixed",
-  "order": 17,
+  "order": 18,
   "oneliner": "8,000 simulated retirements, now with Danish taxes.",
   "keywords": [
    "4 % rule",
@@ -599,7 +638,7 @@
    "Statistics Denmark"
   ],
   "data": "mixed",
-  "order": 18,
+  "order": 19,
   "oneliner": "I replayed every Danish mortgage since 2003, including the 2022 rate shock.",
   "keywords": [
    "F-kort",
@@ -649,7 +688,7 @@
    "leverage"
   ],
   "data": "real",
-  "order": 19,
+  "order": 20,
   "new": true,
   "added": "2026-12-17T03:44:04Z",
   "thumb": "assets/thumbs/flat-vs-stocks.webp"
@@ -683,7 +722,7 @@
    "permutation"
   ],
   "data": "real",
-  "order": 20,
+  "order": 21,
   "new": true,
   "added": "2026-12-17T03:44:04Z",
   "thumb": "assets/thumbs/julerally.webp"
@@ -716,7 +755,7 @@
    "tax calculator"
   ],
   "data": "real",
-  "order": 21,
+  "order": 22,
   "new": true,
   "added": "2026-12-17T03:58:59Z",
   "thumb": "assets/thumbs/julebonus-tax.webp"
@@ -751,7 +790,7 @@
    "kr. per time"
   ],
   "data": "real",
-  "order": 22,
+  "order": 23,
   "new": true,
   "added": "2026-12-17T03:58:59Z",
   "thumb": "assets/thumbs/salary-guess.webp"
@@ -770,7 +809,7 @@
    "interactive"
   ],
   "data": "real",
-  "order": 23,
+  "order": 24,
   "oneliner": "What makes a candy win a head-to-head duel, and can a regression design one that beats a Snickers?",
   "keywords": [
    "candy",
@@ -803,7 +842,7 @@
    "interactive"
   ],
   "data": "real",
-  "order": 24,
+  "order": 25,
   "oneliner": "Build a song with sliders and a model guesses its genre, and how sure it is.",
   "keywords": [
    "spotify",
@@ -837,7 +876,7 @@
    "interactive"
   ],
   "data": "real",
-  "order": 25,
+  "order": 26,
   "oneliner": "Pick two board games you love and get a well-rated third from 4,600 candidates.",
   "keywords": [
    "catan",
@@ -870,7 +909,7 @@
    "forecast"
   ],
   "data": "real",
-  "order": 26,
+  "order": 27,
   "oneliner": "Global warming took off around 1975. When do the models say we cross 1.5 °C?",
   "keywords": [
    "global warming",
@@ -904,7 +943,7 @@
    "archery"
   ],
   "data": "simulated",
-  "order": 27,
+  "order": 28,
   "oneliner": "Two archers, one target: the tight-but-off-centre one or the centred-but-shaky one: who hits more?",
   "keywords": [
    "kyudo",
@@ -952,7 +991,7 @@
    "fossilfri"
   ],
   "data": "mixed",
-  "order": 28,
+  "order": 29,
   "new": true,
   "added": "2026-12-17T03:44:04Z",
   "thumb": "assets/thumbs/last-petrol-car.webp"
@@ -987,7 +1026,7 @@
    "Poisson regression"
   ],
   "data": "real",
-  "order": 29,
+  "order": 30,
   "new": true,
   "added": "2026-12-17T03:44:04Z",
   "thumb": "assets/thumbs/wedding-dates.webp"
@@ -1006,7 +1045,7 @@
    "Denmark"
   ],
   "data": "real",
-  "order": 30,
+  "order": 31,
   "oneliner": "I rebuilt the 2026 seat count from the votes, checked it against the official result, and searched for the cheapest swing that gives either of two groups a majority.",
   "keywords": [
    "Folketingsvalg",
@@ -1039,7 +1078,7 @@
    "interactive"
   ],
   "data": "mixed",
-  "order": 31,
+  "order": 32,
   "oneliner": "A recipe roulette across 25 world kitchens with macros, daily-goal matching and Danish prices.",
   "keywords": [
    "opskrift",
@@ -1074,7 +1113,7 @@
    "interactive"
   ],
   "data": "mixed",
-  "order": 32,
+  "order": 33,
   "oneliner": "Pick a day and get every holiday on Earth that falls on it, from Saturnalia to Bhutan's National Day, with where it came from.",
   "keywords": [
    "helligdag",
@@ -1116,7 +1155,7 @@
    "interactive map"
   ],
   "data": "mixed",
-  "order": 33,
+  "order": 34,
   "oneliner": "Slagelse is closer to a target than you'd think, but the war itself is the unlikely part: a pin-drop map of Denmark's nuclear risk.",
   "keywords": [
    "atombombe",

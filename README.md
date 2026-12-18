@@ -17,26 +17,27 @@ Interactive data science projects by Cédric, live at **https://ceqv.github.io**
 | 11 | [How few vacation days buy you the longest juleferie?](projects/juleferie-optimizer/) | Danish Christmas | computed |
 | 12 | [Can you braid any picture into a julehjerte?](projects/julehjerter/) | Danish Christmas | computed |
 | 13 | [How Billboard's rules hid Christmas songs from the charts, then unleashed them](projects/christmas-hot100/) | Danish Christmas | real |
-| 14 | [How long do you have to hold US stocks before losing money becomes unlikely?](projects/time-in-the-market/) | Finance | real |
-| 15 | [Does today's expensive market predict poor returns for the next decade?](projects/cape-valuation/) | Finance | real |
-| 16 | [What mix of stocks and bonds gave the best ride since 1871?](projects/stocks-vs-bonds/) | Finance | real |
-| 17 | [How much can you spend each year without running out of money?](projects/fire-monte-carlo/) | Finance | mixed |
-| 18 | [Would an F-kort have beaten a fixed-rate loan, and when did it not?](projects/danish-mortgage/) | Finance | mixed |
-| 19 | [Would a Copenhagen flat have beaten Danish stocks?](projects/flat-vs-stocks/) | Finance | real |
-| 20 | [Does the Danish stock market leave a present under the tree?](projects/julerally/) | Finance | real |
-| 21 | [How much of your Christmas bonus do you keep, and does your kommune matter?](projects/julebonus-tax/) | Finance | real |
-| 22 | [Can you guess what Danes earn?](projects/salary-guess/) | Finance | real |
-| 23 | [What makes a Halloween candy win, and can you design a better one?](projects/candy-power-ranking/) | Free choice | real |
-| 24 | [Can a model tell a song's genre from 11 audio numbers?](projects/spotify-genre/) | Free choice | real |
-| 25 | [Tell me two games you love: what should you play next?](projects/boardgame-recommender/) | Free choice | real |
-| 26 | [When did warming take off, and when do we cross 1.5 °C?](projects/global-temperature/) | Free choice | real |
-| 27 | [When an archer misses, is it bad aim or an inconsistent release?](projects/kyudo-simulator/) | Free choice | simulated |
-| 28 | [When will the last petrol car leave Danish roads?](projects/last-petrol-car/) | Free choice | mixed |
-| 29 | [How many Danes married on 26-06-26?](projects/wedding-dates/) | Free choice | real |
-| 30 | [How many voters would have to switch to give a group of parties a majority?](projects/coalition-builder/) | Free choice | real |
-| 31 | [What should I cook tonight, and what will it cost?](projects/recipe-roulette/) | Free choice | mixed |
-| 32 | [What can we celebrate today?](projects/holidays-today/) | Free choice | mixed |
-| 33 | [What are the odds a nuke lands on your part of Denmark?](projects/nuke-risk-map/) | Free choice | mixed |
+| 14 | [Why do Danes eat sushi on New Year's Eve?](projects/nytaars-sushi/) | Danish Christmas | mixed |
+| 15 | [How long do you have to hold US stocks before losing money becomes unlikely?](projects/time-in-the-market/) | Finance | real |
+| 16 | [Does today's expensive market predict poor returns for the next decade?](projects/cape-valuation/) | Finance | real |
+| 17 | [What mix of stocks and bonds gave the best ride since 1871?](projects/stocks-vs-bonds/) | Finance | real |
+| 18 | [How much can you spend each year without running out of money?](projects/fire-monte-carlo/) | Finance | mixed |
+| 19 | [Would an F-kort have beaten a fixed-rate loan, and when did it not?](projects/danish-mortgage/) | Finance | mixed |
+| 20 | [Would a Copenhagen flat have beaten Danish stocks?](projects/flat-vs-stocks/) | Finance | real |
+| 21 | [Does the Danish stock market leave a present under the tree?](projects/julerally/) | Finance | real |
+| 22 | [How much of your Christmas bonus do you keep, and does your kommune matter?](projects/julebonus-tax/) | Finance | real |
+| 23 | [Can you guess what Danes earn?](projects/salary-guess/) | Finance | real |
+| 24 | [What makes a Halloween candy win, and can you design a better one?](projects/candy-power-ranking/) | Free choice | real |
+| 25 | [Can a model tell a song's genre from 11 audio numbers?](projects/spotify-genre/) | Free choice | real |
+| 26 | [Tell me two games you love: what should you play next?](projects/boardgame-recommender/) | Free choice | real |
+| 27 | [When did warming take off, and when do we cross 1.5 °C?](projects/global-temperature/) | Free choice | real |
+| 28 | [When an archer misses, is it bad aim or an inconsistent release?](projects/kyudo-simulator/) | Free choice | simulated |
+| 29 | [When will the last petrol car leave Danish roads?](projects/last-petrol-car/) | Free choice | mixed |
+| 30 | [How many Danes married on 26-06-26?](projects/wedding-dates/) | Free choice | real |
+| 31 | [How many voters would have to switch to give a group of parties a majority?](projects/coalition-builder/) | Free choice | real |
+| 32 | [What should I cook tonight, and what will it cost?](projects/recipe-roulette/) | Free choice | mixed |
+| 33 | [What can we celebrate today?](projects/holidays-today/) | Free choice | mixed |
+| 34 | [What are the odds a nuke lands on your part of Denmark?](projects/nuke-risk-map/) | Free choice | mixed |
 
 ## How it works
 Each project in `projects/<slug>/` has a Python analysis (`analysis/build.py`) that downloads public data
