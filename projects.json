@@ -379,11 +379,11 @@
   "slug": "julehjerter",
   "title": "Can you braid any picture into a julehjerte?",
   "category": "Danish Christmas",
-  "tagline": "Draw on the heart or pick one of five Christmas designs, and get two cutting templates that braid into exactly that picture, checked against the design rules of DIKU's Torben Mogensen.",
+  "tagline": "Draw a picture or design the strips (any widths, slanted, wavy, semicircles), and get two cutting templates that braid into exactly that heart, checked against the design rules of DIKU's Torben Mogensen.",
   "tags": [
    "geometry",
    "design rules",
-   "union-find",
+   "graph theory",
    "printable templates",
    "interactive SVG"
   ],
