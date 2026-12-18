@@ -15,7 +15,7 @@ Interactive data science projects by Cédric, live at **https://ceqv.github.io**
 | 9 | [When do Danish afternoons actually start getting lighter?](projects/lyset-vender/) | Danish Christmas | computed |
 | 10 | [What are the odds someone draws their own name from the nissevenner hat?](projects/nissevenner-hat/) | Danish Christmas | computed |
 | 11 | [How few vacation days buy you the longest juleferie?](projects/juleferie-optimizer/) | Danish Christmas | computed |
-| 12 | [How many different flettede julehjerter can you weave, and which ones truly interlock?](projects/julehjerter/) | Danish Christmas | computed |
+| 12 | [Can you braid any picture into a julehjerte?](projects/julehjerter/) | Danish Christmas | computed |
 | 13 | [How Billboard's rules hid Christmas songs from the charts, then unleashed them](projects/christmas-hot100/) | Danish Christmas | real |
 | 14 | [How long do you have to hold US stocks before losing money becomes unlikely?](projects/time-in-the-market/) | Finance | real |
 | 15 | [Does today's expensive market predict poor returns for the next decade?](projects/cape-valuation/) | Finance | real |
