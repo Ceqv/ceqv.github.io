@@ -36,6 +36,7 @@ Interactive data science projects by Cédric, live at **https://ceqv.github.io**
 | 30 | [How many voters would have to switch to give a group of parties a majority?](projects/coalition-builder/) | Free choice | real |
 | 31 | [What should I cook tonight, and what will it cost?](projects/recipe-roulette/) | Free choice | mixed |
 | 32 | [What can we celebrate today?](projects/holidays-today/) | Free choice | mixed |
+| 33 | [What are the odds a nuke lands on your part of Denmark?](projects/nuke-risk-map/) | Free choice | mixed |
 
 ## How it works
 Each project in `projects/<slug>/` has a Python analysis (`analysis/build.py`) that downloads public data

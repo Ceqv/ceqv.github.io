@@ -1,0 +1,36 @@
+{
+  "slug": "nuke-risk-map",
+  "title": "What are the odds a nuke lands on your part of Denmark?",
+  "category": "Free choice",
+  "tagline": "Drop a pin anywhere in Denmark and see the chance it ends up inside a blast zone, from 21 plausible targets and three war scenarios you can tweak.",
+  "tags": [
+    "geospatial",
+    "risk model",
+    "scenario analysis",
+    "interactive map"
+  ],
+  "data": "mixed",
+  "order": 33,
+  "oneliner": "Slagelse is closer to a target than you'd think, but the war itself is the unlikely part: a pin-drop map of Denmark's nuclear risk.",
+  "keywords": [
+    "atombombe",
+    "atomkrig",
+    "nuke",
+    "nuclear",
+    "atomvåben",
+    "kort",
+    "map",
+    "Slagelse",
+    "Karup",
+    "Skrydstrup",
+    "København",
+    "NATO",
+    "Russia",
+    "Rusland",
+    "blast radius",
+    "fallout",
+    "kommune",
+    "risk"
+  ],
+  "new": true
+}
