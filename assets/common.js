@@ -146,7 +146,49 @@
     tick();
   }
 
-  window.DS = { css, colors, series, layout, config, onRender, rerender, toggleTheme, isDark, fmt, rng, randn, loadJSON, table, bind, deepMerge, countUp, cat, snow };
+
+  // Likes and views. Counters live on abacus.jasoncameron.dev (free, CORS, no signup); a GitHub Action
+  // snapshots them hourly into ratings.json on the `ratings-data` branch so the homepage reads one file.
+  // Only the live site talks to the counter; localhost and previews keep likes in this browser only.
+  const ratings = (() => {
+    const NS = "ceqv-github-io", API = "https://abacus.jasoncameron.dev";
+    const SNAPSHOT = "https://raw.githubusercontent.com/Ceqv/ceqv.github.io/ratings-data/ratings.json";
+    const live = /(^|\.)ceqv\.github\.io$/i.test(location.hostname);
+    const store = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+    const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+    const liked = (slug) => !!store("liked", {})[slug];
+    // Counts this browser has seen that may be newer than the hourly snapshot
+    const seen = (slug) => store("likeSeen", {})[slug] || 0;
+    async function hit(key) {
+      if (!live) return null;
+      try { const r = await fetch(`${API}/hit/${NS}/${key}`); return r.ok ? (await r.json()).value : null; } catch { return null; }
+    }
+    async function get(key) {
+      if (!live) return null;
+      try { const r = await fetch(`${API}/get/${NS}/${key}`); return r.status === 404 ? 0 : r.ok ? (await r.json()).value : null; } catch { return null; }
+    }
+    async function like(slug) {
+      if (liked(slug)) return null;
+      const l = store("liked", {}); l[slug] = Date.now(); save("liked", l);
+      const v = await hit("like-" + slug);
+      if (v != null) { const s = store("likeSeen", {}); s[slug] = v; save("likeSeen", s); }
+      return v;
+    }
+    // One view per project per browser session
+    function view(slug) {
+      try { if (sessionStorage.getItem("viewed-" + slug)) return;
+      sessionStorage.setItem("viewed-" + slug, "1"); } catch {} hit("view-" + slug);
+    }
+    async function snapshot() {
+      try { const r = await fetch(SNAPSHOT, { cache: "no-cache" }); if (r.ok) return (await r.json()).projects || {}; } catch {}
+      return {};
+    }
+    // Likes shown to this visitor: the larger of snapshot, last live value seen, and their own like
+    const likes = (slug, snap) => Math.max((snap && snap.likes) || 0, seen(slug), liked(slug) ? 1 : 0);
+    return { live, liked, like, view, get, snapshot, likes };
+  })();
+
+  window.DS = { css, colors, series, layout, config, onRender, rerender, toggleTheme, isDark, fmt, rng, randn, loadJSON, table, bind, deepMerge, countUp, cat, snow, ratings };
 
   document.addEventListener("DOMContentLoaded", () => {
     const btn = document.getElementById("theme-toggle");
@@ -204,6 +246,33 @@
         nav.innerHTML = `<a class="prev" href="../${prev.slug}/"><div class="dir">← previous</div><div class="t">${prev.title}</div></a><a class="next" href="../${next.slug}/"><div class="dir">next →</div><div class="t">${next.title}</div></a>`;
         foot ? main.insertBefore(nav, foot) : main.appendChild(nav);
       }
+      // Like button (topbar + end of page) and a view count for popularity sorting on the homepage
+      ratings.view(slug);
+      const tbar = document.querySelector(".topbar"), ttog = document.getElementById("theme-toggle");
+      const top = document.createElement("button"); top.className = "like-btn";
+      const box = document.createElement("div"); box.className = "like-box";
+      box.innerHTML = `<span>Enjoyed this one? A like helps it rise on the homepage.</span><button class="like-btn"></button>`;
+      const btns = [top, box.querySelector("button")];
+      let n = ratings.likes(slug, null);
+      const paint = () => btns.forEach((b, j) => {
+        const on = ratings.liked(slug);
+        b.setAttribute("aria-pressed", on);
+        b.title = on ? "You liked this project" : "Like this project";
+        b.innerHTML = `<span class="heart">${on ? "♥" : "♡"}</span>${j ? (on ? " Liked" : " Like") : ""}${n ? ` <span class="n">${fmt.num(n)}</span>` : ""}`;
+      });
+      const click = async () => {
+        if (ratings.liked(slug)) return;
+        n += 1; const p2 = ratings.like(slug); paint();
+        btns.forEach((b) => { b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); });
+        const v = await p2; if (v != null) { n = Math.max(n, v); paint(); }
+      };
+      btns.forEach((b) => b.addEventListener("click", click));
+      paint();
+      if (tbar) tbar.insertBefore(top, ttog);
+      const pager = main && main.querySelector(".pager");
+      if (main) pager ? main.insertBefore(box, pager) : foot ? main.insertBefore(box, foot) : main.appendChild(box);
+      ratings.get("like-" + slug).then((v) => { if (v != null && v > n) { n = v; paint(); } });
+
       if (document.body.dataset.cat === "christmas") {
         const bar = document.querySelector(".topbar"), tb = document.getElementById("theme-toggle");
         const sb = document.createElement("button"); sb.title = "Toggle snow"; sb.setAttribute("aria-label", "Toggle snow"); sb.textContent = "❄";

@@ -30,6 +30,7 @@
   "oneliner": "Only by eating more: I simulated who gets the almond in the risalamande, and which tricks actually work.",
   "new": false,
   "featured": 2,
+  "added": "2026-12-17T01:32:40Z",
   "thumb": "assets/thumbs/risalamande-almond.webp"
  },
  {
@@ -61,6 +62,7 @@
   "order": 2,
   "oneliner": "Fair dice, unfair evening: a simulation of why the stealing round leaves people empty-handed.",
   "new": false,
+  "added": "2026-12-17T01:32:40Z",
   "thumb": "assets/thumbs/pakkeleg-simulator.webp"
  },
  {
@@ -95,6 +97,7 @@
    "Christmas Eve"
   ],
   "new": false,
+  "added": "2026-12-17T01:32:40Z",
   "thumb": "assets/thumbs/white-christmas-odds.webp"
  },
  {
@@ -128,6 +131,7 @@
   "order": 4,
   "oneliner": "I gave a linear program a calorie budget and the whole julefrokost buffet: calories run out long before money.",
   "new": false,
+  "added": "2026-12-17T01:32:40Z",
   "thumb": "assets/thumbs/julefrokost-optimizer.webp"
  },
  {
@@ -163,6 +167,7 @@
   ],
   "new": false,
   "featured": 4,
+  "added": "2026-12-17T01:32:40Z",
   "thumb": "assets/thumbs/julekalender-history.webp"
  },
  {
@@ -195,6 +200,7 @@
   "data": "real",
   "order": 6,
   "new": true,
+  "added": "2026-12-17T03:29:16Z",
   "thumb": "assets/thumbs/black-friday-vs-christmas.webp"
  },
  {
@@ -230,6 +236,7 @@
   "data": "real",
   "order": 7,
   "new": true,
+  "added": "2026-12-17T03:29:16Z",
   "thumb": "assets/thumbs/christmas-birthdays.webp"
  },
  {
@@ -263,6 +270,7 @@
   "data": "real",
   "order": 8,
   "new": true,
+  "added": "2026-12-17T03:29:16Z",
   "thumb": "assets/thumbs/christmas-trade-balance.webp"
  },
  {
@@ -296,6 +304,7 @@
   "order": 9,
   "new": true,
   "featured": 1,
+  "added": "2026-12-17T03:29:16Z",
   "thumb": "assets/thumbs/lyset-vender.webp"
  },
  {
@@ -329,6 +338,7 @@
    "juleaften"
   ],
   "new": true,
+  "added": "2026-12-17T03:29:16Z",
   "thumb": "assets/thumbs/nissevenner-hat.webp"
  },
  {
@@ -362,6 +372,7 @@
   "data": "computed",
   "order": 11,
   "new": true,
+  "added": "2026-12-17T03:44:04Z",
   "thumb": "assets/thumbs/juleferie-optimizer.webp"
  },
  {
@@ -395,6 +406,7 @@
   "oneliner": "With 4 strips per side there are 65.536 ways to weave a julehjerte. I counted exactly: 22.730 hold together.",
   "new": true,
   "featured": 3,
+  "added": "2026-12-17T03:58:59Z",
   "thumb": "assets/thumbs/julehjerter.webp"
  },
  {
@@ -428,6 +440,7 @@
   "data": "real",
   "order": 13,
   "new": true,
+  "added": "2026-12-17T03:58:59Z",
   "thumb": "assets/thumbs/christmas-hot100.webp"
  },
  {
@@ -459,6 +472,7 @@
    "rolling returns"
   ],
   "new": false,
+  "added": "2026-12-17T01:32:40Z",
   "thumb": "assets/thumbs/time-in-the-market.webp"
  },
  {
@@ -492,6 +506,7 @@
    "fremtidigt afkast"
   ],
   "new": false,
+  "added": "2026-12-17T01:32:40Z",
   "thumb": "assets/thumbs/cape-valuation.webp"
  },
  {
@@ -524,6 +539,7 @@
    "pension"
   ],
   "new": false,
+  "added": "2026-12-17T01:32:40Z",
   "thumb": "assets/thumbs/stocks-vs-bonds.webp"
  },
  {
@@ -559,6 +575,7 @@
    "aktiesparekonto"
   ],
   "new": false,
+  "added": "2026-12-17T01:32:40Z",
   "thumb": "assets/thumbs/fire-monte-carlo.webp"
  },
  {
@@ -594,6 +611,7 @@
   ],
   "new": false,
   "featured": 5,
+  "added": "2026-12-17T01:32:40Z",
   "thumb": "assets/thumbs/danish-mortgage.webp"
  },
  {
@@ -627,6 +645,7 @@
   "data": "real",
   "order": 19,
   "new": true,
+  "added": "2026-12-17T03:44:04Z",
   "thumb": "assets/thumbs/flat-vs-stocks.webp"
  },
  {
@@ -660,6 +679,7 @@
   "data": "real",
   "order": 20,
   "new": true,
+  "added": "2026-12-17T03:44:04Z",
   "thumb": "assets/thumbs/julerally.webp"
  },
  {
@@ -692,6 +712,7 @@
   "data": "real",
   "order": 21,
   "new": true,
+  "added": "2026-12-17T03:58:59Z",
   "thumb": "assets/thumbs/julebonus-tax.webp"
  },
  {
@@ -726,6 +747,7 @@
   "data": "real",
   "order": 22,
   "new": true,
+  "added": "2026-12-17T03:58:59Z",
   "thumb": "assets/thumbs/salary-guess.webp"
  },
  {
@@ -759,6 +781,7 @@
    "OLS"
   ],
   "new": false,
+  "added": "2026-12-17T01:32:40Z",
   "thumb": "assets/thumbs/candy-power-ranking.webp"
  },
  {
@@ -791,6 +814,7 @@
    "rap"
   ],
   "new": false,
+  "added": "2026-12-17T01:32:40Z",
   "thumb": "assets/thumbs/spotify-genre.webp"
  },
  {
@@ -824,6 +848,7 @@
    "terraforming mars"
   ],
   "new": false,
+  "added": "2026-12-17T01:32:40Z",
   "thumb": "assets/thumbs/boardgame-recommender.webp"
  },
  {
@@ -857,6 +882,7 @@
    "opvarmning"
   ],
   "new": false,
+  "added": "2026-12-17T01:32:40Z",
   "thumb": "assets/thumbs/global-temperature.webp"
  },
  {
@@ -888,6 +914,7 @@
   ],
   "new": false,
   "featured": 6,
+  "added": "2026-12-17T01:32:40Z",
   "thumb": "assets/thumbs/kyudo-simulator.webp"
  },
  {
@@ -921,6 +948,7 @@
   "data": "mixed",
   "order": 28,
   "new": true,
+  "added": "2026-12-17T03:44:04Z",
   "thumb": "assets/thumbs/last-petrol-car.webp"
  },
  {
@@ -955,6 +983,7 @@
   "data": "real",
   "order": 29,
   "new": true,
+  "added": "2026-12-17T03:44:04Z",
   "thumb": "assets/thumbs/wedding-dates.webp"
  },
  {
@@ -988,6 +1017,7 @@
    "StatBank"
   ],
   "new": true,
+  "added": "2026-12-17T03:58:59Z",
   "thumb": "assets/thumbs/coalition-builder.webp"
  },
  {
@@ -1022,6 +1052,7 @@
    "meal planner"
   ],
   "new": true,
+  "added": "2026-12-17T15:32:04Z",
   "thumb": "assets/thumbs/recipe-roulette.webp"
  },
  {
@@ -1064,6 +1095,7 @@
    "origin"
   ],
   "new": true,
+  "added": "2026-12-17T21:08:17Z",
   "thumb": "assets/thumbs/holidays-today.webp"
  },
  {
@@ -1101,6 +1133,7 @@
    "risk"
   ],
   "new": true,
+  "added": "2026-12-17T23:29:45Z",
   "thumb": "assets/thumbs/nuke-risk-map.webp"
  }
 ]

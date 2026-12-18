@@ -1,9 +1,27 @@
 """Collect projects/*/meta.json into projects.json for the homepage."""
-import json, pathlib
+import json, pathlib, subprocess
+from datetime import datetime, timezone
 root = pathlib.Path(__file__).resolve().parent.parent
+
+
+def first_added(meta):
+    """When the project's meta.json first entered git (UTC ISO), or now for a project not yet committed."""
+    try:
+        out = subprocess.run(["git", "log", "--diff-filter=A", "--follow", "--format=%aI", "--", str(meta)],
+                             cwd=root, capture_output=True, text=True, check=True).stdout.split()
+        if out:
+            return datetime.fromisoformat(out[-1]).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except (OSError, subprocess.CalledProcessError):
+        pass
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 items = []
 for m in sorted(root.glob("projects/*/meta.json")):
     d = json.loads(m.read_text())
+    if not d.get("added"):  # publish date for "Newest" sorting on the homepage; set once, then kept
+        d["added"] = first_added(m)
+        m.write_text(json.dumps(d, indent=2, ensure_ascii=False))
     d["thumb"] = f"assets/thumbs/{d['slug']}.webp"
     items.append(d)
 RANK = {"Danish Christmas": 0, "Finance": 1, "Free choice": 2}

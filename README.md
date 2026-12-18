@@ -50,3 +50,13 @@ python3 projects/cape-valuation/analysis/build.py   # rebuild one project's data
 python3 scripts/build_index.py                       # rebuild the homepage index
 python3 -m http.server 8000                          # browse at http://localhost:8000
 ```
+
+### Likes, views and sorting
+The homepage sorts by **Most popular** (default), **Newest** or **By theme**. Visitors can like a project from the
+homepage or from the project page; each project page also counts one view per browser session. Counts live on
+[Abacus](https://abacus.jasoncameron.dev) (free, no signup; namespace `ceqv-github-io`, keys `like-<slug>` and
+`view-<slug>`). The `ratings` GitHub Action (`.github/workflows/ratings.yml`) reads them hourly with
+`scripts/collect_ratings.py` and publishes one `ratings.json` to the `ratings-data` branch, which the homepage
+loads. Popularity is likes plus views ÷ 20; ties fall back to the curated order. Likes and views are only
+sent from the live site, never from `localhost`. "Newest" uses the `added` date that `build_index.py` writes
+into each `meta.json` the first time it sees the project.
