@@ -26,5 +26,6 @@
   "data": "simulated",
   "order": 2,
   "oneliner": "Fair dice, unfair evening: a simulation of why the stealing round leaves people empty-handed.",
-  "new": false
+  "new": false,
+  "added": "2026-12-17T01:32:40Z"
 }

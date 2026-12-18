@@ -251,3 +251,16 @@ h1 { font-size: clamp(2.1rem, 4.4vw, 3.3rem); text-wrap: balance; }
 .toy::before { transition: transform .2s; }
 .toy:hover::before { transform: translateY(-2px) rotate(-2deg); }
 @media (prefers-reduced-motion: reduce) { .toy, .toy .nudge, .toy input.nudge::-webkit-slider-thumb { animation: none; } }
+
+/* Likes: shared by project pages (common.js) and the homepage */
+.like-btn { gap: 4px; }
+.like-btn .heart { color: var(--cat, #c8102e); font-size: 1.05em; line-height: 1; }
+.like-btn .n { font-family: var(--mono); font-size: .8em; color: var(--text-secondary); }
+.like-btn[aria-pressed="true"] { border-color: var(--cat, #c8102e); cursor: default; }
+.like-btn[aria-pressed="true"]:active { transform: none; }
+.like-btn.pop .heart { display: inline-block; animation: heartpop .45s cubic-bezier(.2,1.6,.4,1); }
+@keyframes heartpop { 0% { transform: scale(.6); } 60% { transform: scale(1.45); } 100% { transform: scale(1); } }
+.like-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; margin-top: 48px; padding: 16px 20px;
+  border: 1px dashed var(--border); border-radius: var(--radius); color: var(--text-secondary); font-size: .95rem; text-align: center; }
+.like-box + .pager { margin-top: 16px; }
+@media (prefers-reduced-motion: reduce) { .like-btn.pop .heart { animation: none; } }

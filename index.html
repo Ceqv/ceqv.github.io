@@ -29,7 +29,8 @@
     .group-head .blurb { color: var(--text-secondary); font-size: .95rem; }
     .group-head .n { margin-left: auto; font-family: var(--mono); font-size: .8rem; color: var(--text-secondary); }
     ol.list { list-style: none; margin: 0; padding: 0; }
-    ol.list li a { display: grid; grid-template-columns: 52px 1fr auto; gap: 16px; align-items: baseline; padding: 13px 6px; border-bottom: 1px solid var(--border);
+    ol.list li { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); }
+    ol.list li a { flex: 1; min-width: 0; display: grid; grid-template-columns: 52px 1fr auto; gap: 16px; align-items: baseline; padding: 13px 6px;
       text-decoration: none; color: inherit; transition: background .15s, padding .2s; border-radius: 6px; }
     ol.list li a:hover, ol.list li a:focus-visible { background: var(--surface-1); padding-left: 16px; }
     ol.list .num { font-family: var(--mono); font-size: .8rem; color: var(--text-secondary); }
@@ -57,6 +58,19 @@
     .feat-head { font-family: var(--mono); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--text-secondary); margin: 34px 0 12px; }
     .newpill { font-family: var(--mono); font-size: .62rem; letter-spacing: .06em; text-transform: uppercase; background: var(--ink); color: var(--bg); border-radius: 99px; padding: 2px 7px; margin-left: 6px; vertical-align: 4px; }
     .more { margin: 12px 0 0 58px; }
+    .sort { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: .75rem; color: var(--text-secondary); margin-left: auto; }
+    .sort select { font-family: var(--font); font-size: .85rem; padding: 5px 9px; }
+    .bar input { margin-left: 0; }
+    ol.list .like-btn { flex: none; padding: 4px 10px; font-size: .85rem; border-radius: 99px; background: transparent; }
+    ol.list .like-btn .heart { color: var(--c); }
+    ol.list .like-btn[aria-pressed="true"] { border-color: var(--c); }
+    .catbadge { color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); }
+    @media (max-width: 760px) {
+      .sort { margin-left: 0; } .bar input { flex: 1 1 160px; min-width: 0; }
+      .bar { position: static; }  /* three rows of controls would eat a phone screen if they stuck */
+      .group-head { flex-wrap: wrap; row-gap: 4px; } .group-head .blurb { order: 3; flex-basis: 100%; }
+      ol.list .like-btn .lbl { display: none; }
+    }
     @media (max-width: 760px) { .more { margin-left: 0; } }
     .about { margin-top: 70px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 28px; }
     @media (max-width: 760px) { .about { grid-template-columns: 1fr; } }
@@ -82,7 +96,14 @@
     <div class="feat-head">Start here</div>
     <div class="featured" id="featured"></div>
 
-    <div class="bar" id="bar" role="toolbar" aria-label="Filter projects">
+    <div class="bar" id="bar" role="toolbar" aria-label="Filter and sort projects">
+      <label class="sort">Sort
+        <select id="sort" aria-label="Sort projects">
+          <option value="popular">Most popular</option>
+          <option value="new">Newest</option>
+          <option value="theme">By theme</option>
+        </select>
+      </label>
       <input type="search" id="search" placeholder="Search…  (press /)" aria-label="Search projects">
     </div>
     <div id="groups"></div>
@@ -109,15 +130,40 @@
       { name: "Free choice", key: "free", label: "Everything else", blurb: "Machine learning, climate, games and archery", color: "#5b3fd6", dark: "#a593ff" },
     ];
     const DATA_BADGE = { real: ["real", "real data"], simulated: ["sim", "simulated"], curated: ["", "curated"], mixed: ["real", "real + sim"], computed: ["", "computed"] };
-    let projects = [], active = "All";
+    let projects = [], active = "All", snap = {};
+    const SORTS = ["popular", "new", "theme"];
+    let sort = [new URLSearchParams(location.search).get("sort"), localStorage.getItem("homeSort")].find((x) => SORTS.includes(x)) || "popular";
+    const R = DS.ratings;
+    // Popularity: a like counts as much as 20 views. Ties fall back to the curated order.
+    const views = (p) => (snap[p.slug] && snap[p.slug].views) || 0;
+    const score = (p) => R.likes(p.slug, snap[p.slug]) + views(p) / 20;
+    const SORTERS = {
+      popular: (a, b) => score(b) - score(a) || (a.featured || 99) - (b.featured || 99) || a.order - b.order,
+      new: (a, b) => (b.added || "").localeCompare(a.added || "") || b.order - a.order,
+    };
+    const fmtDate = (iso) => iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
     const expanded = new Set();
     const LIMIT = 6;
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const catColor = (c) => (DS.isDark() ? c.dark : c.color);
 
+    function likeBtn(p) {
+      const on = R.liked(p.slug), n = R.likes(p.slug, snap[p.slug]);
+      return `<button class="like-btn" data-like="${p.slug}" aria-pressed="${on}" title="${on ? "You liked this" : "Like this project"}${views(p) ? ` · ${views(p).toLocaleString("en-US")} views` : ""}"><span class="heart">${on ? "♥" : "♡"}</span>${n ? ` <span class="n">${n.toLocaleString("en-US")}</span>` : '<span class="lbl"> Like</span>'}</button>`;
+    }
+    function row(p, num, extra = "") {
+      const [cls, label] = DATA_BADGE[p.data] || ["", p.data];
+      return `<li style="--c:${catColor(catOf(p))}"><a href="projects/${p.slug}/" data-thumb="${p.thumb}">
+              <span class="num">${String(num).padStart(2, "0")}</span>
+              <span><span class="t">${esc(p.title)}</span>${p.new ? '<span class="newpill">new</span>' : ""}<span class="tags">${extra}<span class="badge ${cls}">${label}</span></span><span class="o">${esc(p.oneliner || p.tagline)}</span></span>
+              <span class="arrow">→</span></a>${likeBtn(p)}</li>`;
+    }
+    const catOf = (p) => CATS.find((x) => x.name === p.category) || CATS[0];
+
     function render() {
       const q = document.getElementById("search").value.trim().toLowerCase();
       const match = (p) => !q || [p.title, p.oneliner, p.tagline, ...(p.tags || []), ...(p.keywords || [])].join(" ").toLowerCase().includes(q);
+      if (sort !== "theme") return renderFlat(q, match);
       const html = CATS.filter((c) => active === "All" || active === c.name).map((c) => {
         const all = projects.filter((p) => p.category === c.name && match(p));
         if (!all.length) return "";
@@ -125,17 +171,39 @@
         const list = open ? all : all.slice(0, LIMIT);
         return `<section class="group" style="--c:${catColor(c)}">
           <div class="group-head"><span class="dot" style="background:${catColor(c)}"></span><h2>${c.label}</h2><span class="blurb">${c.blurb}</span><span class="n">${all.length} project${all.length > 1 ? "s" : ""}</span></div>
-          <ol class="list">${list.map((p) => {
-            const [cls, label] = DATA_BADGE[p.data] || ["", p.data];
-            return `<li><a href="projects/${p.slug}/" data-thumb="${p.thumb}">
-              <span class="num">${String(p.order).padStart(2, "0")}</span>
-              <span><span class="t">${esc(p.title)}</span>${p.new ? '<span class="newpill">new</span>' : ""}<span class="tags"><span class="badge ${cls}">${label}</span></span><span class="o">${esc(p.oneliner || p.tagline)}</span></span>
-              <span class="arrow">→</span></a></li>`;
-          }).join("")}</ol>${open ? "" : `<div class="more"><button class="chip" data-expand="${esc(c.name)}">Show all ${all.length} →</button></div>`}</section>`;
+          <ol class="list">${list.map((p) => row(p, p.order)).join("")}</ol>${open ? "" : `<div class="more"><button class="chip" data-expand="${esc(c.name)}">Show all ${all.length} →</button></div>`}</section>`;
       }).join("");
+      show(html, q);
+    }
+
+    // One ranked list across themes (the category filter chips still apply)
+    function renderFlat(q, match) {
+      const all = projects.filter((p) => (active === "All" || p.category === active) && match(p)).sort(SORTERS[sort]);
+      const key = "flat:" + sort, LIM = 10;
+      const open = q || expanded.has(key) || all.length <= LIM + 1;
+      const list = open ? all : all.slice(0, LIM);
+      const head = sort === "popular"
+        ? ["Most popular", "Ranked by likes, then views. Tap ♡ on the ones you enjoyed."]
+        : ["Newest first", "The latest questions I asked the data."];
+      const html = all.length ? `<section class="group" style="--c:var(--ink)">
+          <div class="group-head"><h2>${head[0]}</h2><span class="blurb">${head[1]}</span><span class="n">${all.length} project${all.length > 1 ? "s" : ""}</span></div>
+          <ol class="list">${list.map((p, i) => row(p, i + 1, (active === "All" ? `<span class="badge catbadge">${catOf(p).label}</span>` : "") + (sort === "new" ? `<span class="badge">${fmtDate(p.added)}</span>` : ""))).join("")}</ol>
+          ${open ? "" : `<div class="more"><button class="chip" data-expand="${key}">Show all ${all.length} →</button></div>`}</section>` : "";
+      show(html, q);
+    }
+
+    function show(html, q) {
       document.getElementById("groups").innerHTML = html || `<p class="muted" style="margin-top:30px">Nothing matches “${esc(q)}”. Try “Christmas” or “regression”.</p>`;
       wirePreview();
       document.querySelectorAll("[data-expand]").forEach((b) => b.onclick = () => { expanded.add(b.dataset.expand); render(); });
+      document.querySelectorAll("[data-like]").forEach((b) => b.onclick = async () => {
+        const slug = b.dataset.like;
+        if (R.liked(slug)) return;
+        const p = R.like(slug), proj = projects.find((x) => x.slug === slug);
+        b.outerHTML = likeBtn(proj);  // repaint in place; no re-sort under the cursor
+        const nb = document.querySelector(`[data-like="${slug}"]`); nb.classList.add("pop");
+        await p; setTimeout(() => { const nb2 = document.querySelector(`[data-like="${slug}"]`); if (nb2) nb2.outerHTML = likeBtn(proj); }, 500);
+      });
     }
 
     function featured() {
@@ -169,7 +237,7 @@
         const b = document.createElement("button");
         b.className = "chip"; b.textContent = label; b.dataset.c = c; b.setAttribute("aria-pressed", c === active);
         b.onclick = () => { active = c; bar.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", x.dataset.c === c)); render(); };
-        bar.insertBefore(b, search);
+        bar.insertBefore(b, bar.querySelector(".sort"));
       });
     }
 
@@ -203,8 +271,16 @@
       projects = d;
       const W = ["Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen","Twenty","Twenty-one","Twenty-two","Twenty-three","Twenty-four","Twenty-five","Twenty-six","Twenty-seven","Twenty-eight","Twenty-nine","Thirty"];
       document.getElementById("nq").textContent = W[d.length] || d.length;
+      const sel = document.getElementById("sort");
+      sel.value = sort;
+      sel.addEventListener("change", () => {
+        sort = sel.value; localStorage.setItem("homeSort", sort);
+        const u = new URL(location.href); u.searchParams.set("sort", sort); history.replaceState(null, "", u);
+        render();
+      });
       chips(); featured(); render(); ticker();
       document.getElementById("search").addEventListener("input", render);
+      R.snapshot().then((s) => { snap = s; render(); });
     });
   </script>
 </body>

@@ -1,0 +1,37 @@
+# Hourly snapshot of project likes and views for the homepage's "Most popular" sort.
+# Publishes ratings.json to the `ratings-data` branch (one commit, force-pushed) so main's history stays clean.
+name: ratings
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [projects.json, scripts/collect_ratings.py]
+permissions:
+  contents: write
+concurrency: ratings
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch previous snapshot
+        run: curl -fsS "https://raw.githubusercontent.com/${{ github.repository }}/ratings-data/ratings.json" -o prev.json || echo '{}' > prev.json
+      - name: Read counters
+        run: python3 scripts/collect_ratings.py prev.json > ratings.json
+      - name: Publish to ratings-data
+        run: |
+          python3 - <<'PY'
+          import json
+          a, b = json.load(open("prev.json")).get("projects"), json.load(open("ratings.json"))["projects"]
+          open("changed", "w").write("1" if a != b else "")
+          PY
+          if [ ! -s changed ]; then echo "No change"; exit 0; fi
+          mkdir pub && mv ratings.json pub/ && cd pub
+          git init -q -b ratings-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898099+github-actions[bot]@users.noreply.github.com"
+          git add ratings.json && git commit -qm "Ratings snapshot"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ratings-data
