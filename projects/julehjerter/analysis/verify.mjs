@@ -1,0 +1,46 @@
+// Checks the julehjerte designer's rule checker (../heart.js).
+// Run: node projects/julehjerter/analysis/verify.mjs
+import { createRequire } from "module";
+const J = createRequire(import.meta.url)("../heart.js");
+const N = J.N0;
+let fails = 0;
+const assert = (c, msg) => { if (!c) { fails++; console.log("FAIL", msg); } };
+
+// 1. Every preset passes all of Mogensen's rules.
+for (const [k, p] of Object.entries(J.PRESETS)) {
+  const c = J.check(p.grid);
+  console.log(`${k.padEnd(10)} ${c.ok ? "ok " : "BAD"} cuts L/R ${c.stats.cutsL}/${c.stats.cutsR}, strips ${c.stats.strips.L}+${c.stats.strips.R}, shortest ${c.stats.shortest}`);
+  assert(c.ok, `preset ${k}`);
+}
+// 2. The classic n x n checkerboards pass and give n strips per sheet.
+for (const n of [2, 4, 8]) {
+  const G = J.blank(N).map((row, r) => row.map((_, x) => ((r / (N / n) | 0) + (x / (N / n) | 0)) & 1));
+  const c = J.check(G); assert(c.ok && c.stats.strips.L === n && c.stats.strips.R === n, `checkerboard ${n}`);
+}
+// 3. Random drawings: pass rate as drawn, and the ring fix always yields a valid design.
+let rnd = 12345; const rand = () => ((rnd = (rnd * 1103515245 + 12345) % 2147483648) / 2147483648);
+let pass = 0, edgeFail = 0, interiorFail = 0, looseSeen = 0; const T = 20000;
+for (let t = 0; t < T; t++) {
+  const G = J.blank(N);
+  if (t % 2) { for (let r = 0; r < N; r++) for (let x = 0; x < N; x++) G[r][x] = rand() < 0.3 ? 1 : 0; }   // noise
+  else for (let b = 0, nb = 1 + (rand() * 4 | 0); b < nb; b++) {                                    // rectangles
+    const w = 2 + (rand() * 7 | 0), h = 2 + (rand() * 7 | 0), x0 = rand() * (N - w + 1) | 0, y0 = rand() * (N - h + 1) | 0;
+    for (let r = y0; r < y0 + h; r++) for (let x = x0; x < x0 + w; x++) G[r][x] = 1;
+  }
+  const c = J.check(G);
+  const ring = []; for (let r = 0; r < N; r++) for (let x = 0; x < N; x++) if (r === 0 || x === 0 || r === N - 1 || x === N - 1) ring.push(G[r][x]);
+  const ringUniform = ring.every(v => v === ring[0]);
+  if (c.ok) pass++; else if (!ringUniform) edgeFail++; else interiorFail++;
+  if (!c.rules[6].ok) looseSeen++;
+  assert(c.rules[2].ok && c.rules[0].ok && c.rules[1].ok && c.rules[3].ok, `rules 1-4 always hold for grid drawings (trial ${t})`);
+  assert(J.check(J.fixRing(G)).ok, `ring fix (trial ${t})`);
+}
+console.log(`random drawings: ${pass}/${T} pass as drawn; failures with a mixed outer ring ${edgeFail}, with a one-colour ring ${interiorFail}; loose pieces ${looseSeen}`);
+assert(interiorFail === 0, "a design with a one-colour outer ring always passes");
+// 4. The checker catches the known bad cases.
+{ const G = J.blank(N); G[0][5] = 1; assert(!J.check(G).ok, "blob touching the top edge fails"); }
+{ const G = J.blank(N); for (let r = 0; r < N; r++) { G[r][7] = 1; G[r][8] = 1; } for (let x = 0; x < N; x++) { G[7][x] = 1; G[8][x] = 1; }
+  const c = J.check(G); assert(!c.ok && !c.rules[4].ok, "full-width ribbon cross fails rule 5"); }
+{ const G = J.blank(N); for (let r = 0; r < N; r++) { G[r][7] = 1; G[r][8] = 1; } assert(J.check(G).ok, "one full-height band passes"); }
+console.log(fails ? `${fails} check(s) failed` : "all checks passed");
+process.exit(fails ? 1 : 0);

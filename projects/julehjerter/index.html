@@ -3,46 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>How many different flettede julehjerter can you weave, and which ones truly interlock? · Infinite Data Science</title>
+  <title>Can you braid any picture into a julehjerte? · Infinite Data Science</title>
   <link rel="stylesheet" href="../../assets/theme.css">
-  <script src="../../assets/plotly.min.js"></script>
   <script src="../../assets/common.js"></script>
+  <script src="heart.js"></script>
   <style>
-:root{--jh-red:#c8102e;--jh-paper:#fffaf0;--jh-line:#4a1c22;--jh-bg:#efe9dc}
-:root[data-theme="dark"]{--jh-red:#e23a52;--jh-paper:#ece4d3;--jh-line:#0c0b0a;--jh-bg:#262420}
-@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){--jh-red:#e23a52;--jh-paper:#ece4d3;--jh-line:#0c0b0a;--jh-bg:#262420}}
-.toy-grid{display:grid;grid-template-columns:minmax(250px,320px) minmax(0,1fr) 260px;gap:26px;align-items:start}
-.toy-side{display:flex;flex-direction:column;gap:14px}
-.toy .kpi.hero-kpi .value{font-size:3rem}
-.toy-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
-.weave-grid{display:grid;gap:3px;align-items:center;justify-items:center;max-width:330px}
-.weave-grid .lab{font-family:var(--mono);font-size:.64rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.04em;text-align:center;line-height:1.15;min-height:2.3em;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
-.weave-grid .lab i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-bottom:2px;border:1px solid var(--jh-line)}
-.weave-grid .lab.row{flex-direction:row;justify-content:flex-end;gap:4px;min-height:0;width:100%}
-.weave-grid .lab.row i{margin:0}
-.weave-grid .lab.loose{color:#b4560a;font-weight:700}
-:root[data-theme="dark"] .weave-grid .lab.loose{color:#f5a45a}
-.cell{width:100%;aspect-ratio:1;padding:0;border:1px solid var(--border);border-radius:6px;background:var(--jh-bg);display:block;cursor:pointer;overflow:hidden}
-.cell svg{display:block;width:100%;height:100%}
-.cell:hover{border-color:var(--text-primary)}
-.heartbox svg{display:block;width:100%;height:auto;max-height:520px}
-.heartbox .hit{fill:transparent;cursor:pointer}
-.heartbox .hit:hover{fill:rgba(128,128,128,.25)}
-.verdict{font-family:var(--display);font-size:1.02rem;line-height:1.4;min-height:5.6em;color:var(--text-secondary)}
-.verdict b{color:var(--text-primary);font-style:normal}
-.verdict.ok b.tag{color:#0a7a1c}.verdict.bad b.tag{color:#b4350a}
-:root[data-theme="dark"] .verdict.ok b.tag{color:#5fd876}:root[data-theme="dark"] .verdict.bad b.tag{color:#ff8f6a}
-.mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.tile{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--border);border-radius:14px;background:var(--surface-1);cursor:pointer;font:inherit;color:inherit;text-align:center;align-items:stretch}
-.tile svg{width:100%;height:auto;display:block}
-.tile .st{font-family:var(--mono);font-size:.68rem;letter-spacing:.05em;text-transform:uppercase}
-.tile.ok .st{color:#0a7a1c}.tile.bad .st{color:#b4350a}
-:root[data-theme="dark"] .tile.ok .st{color:#5fd876}:root[data-theme="dark"] .tile.bad .st{color:#ff8f6a}
-.formula{font-family:var(--mono);font-size:.84rem;background:var(--surface-2);border-radius:8px;padding:2px 7px}
-@media (max-width:1000px){.toy-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.toy-side{grid-column:1/-1}}
-@media (max-width:640px){.toy-grid{grid-template-columns:1fr}.toy{padding:22px 14px}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
+:root{--ok:#0a7a1c;--bad:#b4350a;--cut-b:#1d5fd1;--cut-g:#0a8a3a;--cut-r:#d0142c}
+:root[data-theme="dark"]{--ok:#5fd876;--bad:#ff8f6a;--cut-b:#6aa7ff;--cut-g:#4fd17d;--cut-r:#ff5a6e}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){--ok:#5fd876;--bad:#ff8f6a;--cut-b:#6aa7ff;--cut-g:#4fd17d;--cut-r:#ff5a6e}}
+.jh-grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:28px;align-items:start}
+.editor svg{display:block;width:100%;max-width:560px;margin:0 auto;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.editor .cell{cursor:crosshair}
+.tools{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:0 0 12px}
+.tools label{display:inline-flex;gap:6px;align-items:center;font-size:.88rem;color:var(--text-secondary);cursor:pointer}
+.swatch{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.35);vertical-align:-1px}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px;margin:0 0 18px}
+.preset{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px 6px;border:1px solid var(--border);border-radius:14px;background:var(--surface-1);font:inherit;color:inherit;cursor:pointer}
+.preset svg{width:100%;height:auto;max-width:84px;display:block}
+.preset span{font-size:.72rem;line-height:1.2;text-align:center;color:var(--text-secondary)}
+.preset[aria-pressed="true"]{border-color:var(--cat);box-shadow:inset 0 0 0 1px var(--cat)}
+.rules{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.rules li{display:grid;grid-template-columns:22px 1fr;gap:4px 6px;font-size:.84rem;line-height:1.3}
+.rules li .m{font-weight:700;font-size:.95rem;line-height:1.2}
+.rules li.ok .m{color:var(--ok)}.rules li.bad .m{color:var(--bad)}
+.rules li .d{grid-column:2;color:var(--text-secondary);font-size:.78rem}
+.rules li .n{font-family:var(--mono);font-size:.66rem;color:var(--text-secondary);margin-right:4px}
+.verdict-box .value{font-size:2rem!important}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stats .kpi{padding:10px 14px}.stats .kpi .value{font-size:1.5rem}
+.templates{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.templates figure{margin:0}
+.templates svg{display:block;width:100%;height:auto;max-width:330px;margin:0 auto}
+.templates figcaption{font-size:.84rem;color:var(--text-secondary);text-align:center;margin-top:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.8rem;color:var(--text-secondary);margin:6px 0 12px}
+.legend i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
+.steps{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:8px}
+.fixbar{display:none;margin-top:4px}
+.fixbar.show{display:flex;gap:8px;flex-wrap:wrap}
+#print-area{display:none}
+@media (max-width:1000px){.jh-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.templates{grid-template-columns:1fr}}
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  body>*:not(#print-area){display:none!important}
+  body{background:#fff!important}
+  #print-area{display:block!important;color:#000;font-family:Arial,Helvetica,sans-serif}
+  #print-area .pa-sheet{break-inside:avoid;page-break-inside:avoid;display:inline-block;vertical-align:top;margin:0 6mm 6mm 0;max-width:100%}
+  #print-area p{font-size:9pt;margin:0 0 3mm}
+}
+  </style>
 </head>
 <body data-cat="christmas">
   <header class="topbar">
@@ -54,280 +63,316 @@
   </header>
   <main class="page">
     <section class="hero">
-      <div class="kicker">Danish Christmas · <span class="badge">Exact maths, no data</span></div>
-      <h1>How many different <em>flettede julehjerter</em> can you weave, and which ones truly interlock?</h1>
-      <p class="question">Paper hearts go on the tree every December, and every child who has cut one has wondered why some weaves come out floppy.</p>
-      <p class="lede">With four strips on each side there are 65.536 ways to weave a heart, and exactly <strong id="lede-n">22.730</strong> of them hold together; the rest lose a strip or split into two pieces.</p>
+      <div class="kicker">Danish Christmas · <span class="badge">Geometry, no data</span></div>
+      <h1>Can you braid any picture into a <em>flettet julehjerte</em>?</h1>
+      <p class="question">A real julehjerte is two folded sheets of paper, cut and braided into each other. The picture on the heart comes from where each sheet is cut, so you can't just colour in squares.</p>
+      <p class="lede">Draw on the heart, or start from one of five Christmas designs, and the page works out where each sheet has to be cut. It checks the design against the six rules in <a href="https://alumni.ku.dk/medlemsfordele/jul/filer/christmashearts.pdf">DIKU associate professor Torben Mogensen's guide</a> and gives you two cutting templates to print. <strong id="lede-n">Most drawings pass</strong>; the usual failure is a drawing that touches the edge of the heart.</p>
     </section>
 
     <section class="toy">
-      <div class="controls">
-        <div class="control"><label for="n">Strips per side <span class="val" id="n-val"></span></label><input type="range" id="n" min="2" max="6" step="1" value="4"></div>
-      </div>
-      <div class="toy-actions">
-        <button class="primary" id="b-rand" title="Weave a random heart"><span aria-hidden="true">🎲</span> Random heart</button>
-        <button id="b-check">Classic checkerboard</button>
-        <button id="b-sym" title="A heart that looks identical when you turn it over">Same turned over</button>
-        <button id="b-loose">All red on top (falls apart)</button>
-      </div>
-      <div class="toy-grid">
-        <div>
-          <h2 style="font-size:1.05rem;margin:0 0 4px">Click a crossing</h2>
-          <div class="sub" style="margin-bottom:10px">Each square is one crossing. The strip drawn on top is the one that goes over. Click to swap.</div>
-          <div id="grid" class="weave-grid"></div>
-        </div>
-        <div class="heartbox">
-          <h2 style="font-size:1.05rem;margin:0 0 4px">The heart</h2>
-          <div class="sub" style="margin-bottom:6px">Same weave, drawn as the paper heart: red strips end in the right lobe, white in the left. Clicking works here too.</div>
-          <div id="heart"></div>
+      <h2 style="font-size:1.05rem;margin:0 0 8px">Start from a design</h2>
+      <div class="presets" id="presets"></div>
+      <div class="jh-grid">
+        <div class="editor">
+          <div class="tools">
+            <div class="seg" role="group" aria-label="Brush">
+              <button id="br-auto" aria-pressed="true" title="Click a square to flip its colour; drag to paint that colour">Flip</button>
+              <button id="br-1" aria-pressed="false"><span class="swatch" id="sw-1"></span> Right sheet</button>
+              <button id="br-0" aria-pressed="false"><span class="swatch" id="sw-0"></span> Left sheet</button>
+            </div>
+            <label><input type="checkbox" id="mirror" checked> Mirror left and right</label>
+            <label><input type="checkbox" id="showcuts" checked> Show cut lines</label>
+          </div>
+          <div class="tools">
+            <button id="b-undo" title="Undo (Ctrl+Z)">↶ Undo</button>
+            <button id="b-invert">Swap colours in the drawing</button>
+            <button id="b-clear">Clear</button>
+          </div>
+          <div id="editor"></div>
+          <div class="legend" id="cut-legend">
+            <span><i style="border-color:var(--cut-b)"></i>cut in the left sheet</span>
+            <span><i style="border-color:var(--cut-g)"></i>cut in the right sheet</span>
+            <span><i style="border-color:var(--bad);border-top-style:dotted"></i>breaks a rule</span>
+          </div>
         </div>
         <div class="toy-side">
-          <div class="kpi hero-kpi"><div class="label" id="hero-label">Hearts that hold, 4 strips a side</div><div class="value" id="hero-n">–</div><div class="note" id="hero-note"></div></div>
-          <div class="verdict" id="verdict" aria-live="polite"></div>
-          <div class="small muted" id="mirror-note"></div>
+          <div class="kpi hero-kpi verdict-box"><div class="label">Can it be braided?</div><div class="value" id="v-val">–</div><div class="note" id="v-note"></div></div>
+          <div class="fixbar" id="fixbar"><button class="primary" id="b-fix">Make it braidable</button><span class="small muted" id="fix-note" style="align-self:center"></span></div>
+          <ul class="rules" id="rules" aria-live="polite"></ul>
+          <div class="stats">
+            <div class="kpi"><div class="label">Cuts, left sheet</div><div class="value" id="s-cl">–</div><div class="note" id="s-cln"></div></div>
+            <div class="kpi"><div class="label">Cuts, right sheet</div><div class="value" id="s-cr">–</div><div class="note" id="s-crn"></div></div>
+            <div class="kpi"><div class="label">Shortest cut</div><div class="value" id="s-short">–</div><div class="note" id="s-shortn"></div></div>
+            <div class="kpi"><div class="label">Strips per sheet</div><div class="value" id="s-strips">–</div><div class="note" id="s-stripsn"></div></div>
+          </div>
         </div>
       </div>
     </section>
 
-    <div class="section-label">What the counting says</div>
-    <div class="grid cols-2">
-      <div class="card">
-        <h2 id="t1">Weaves explode, and most of them still hold</h2>
-        <div class="sub">Number of weaves per heart size, log scale. All patterns = 2<sup>n²</sup>; holds = no strip loose and no block that lifts off.</div>
-        <div id="c1" class="chart"></div>
-        <details class="table-view"><summary>Show data table</summary><div id="tab1"></div></details>
+    <div class="section-label">Your cutting templates</div>
+    <div class="card">
+      <h2 id="tpl-title">Two templates: fold each sheet, cut along the lines, braid</h2>
+      <div class="sub">Each template is half a sheet: put the dashed line on the fold and cut through both layers. The dot marks the tip of the heart.</div>
+      <div class="controls" style="margin-bottom:12px">
+        <div class="control"><label for="size">Heart square <span class="val" id="size-val"></span></label><input type="range" id="size" min="6" max="14" step="1" value="10"></div>
+        <div class="control"><label for="colL">Left sheet paper</label><select id="colL"></select></div>
+        <div class="control"><label for="colR">Right sheet paper</label><select id="colR"></select></div>
+        <div class="control" style="flex-direction:row;gap:8px;display:flex"><button class="primary" id="b-print">🖨 Print templates</button><button id="b-svg">Download SVG</button></div>
       </div>
-      <div class="card">
-        <h2 id="t2">Nearly every failure is one strip that never switches</h2>
-        <div class="sub">Share of all patterns, per heart size: holds, falls apart as a block, or has a strip that never switches (it lies on top of, or under, everything it crosses).</div>
-        <div id="c2" class="chart"></div>
-        <details class="table-view"><summary>Show data table</summary><div id="tab2"></div></details>
+      <div class="templates">
+        <figure><div id="tplL"></div><figcaption id="capL"></figcaption></figure>
+        <figure><div id="tplR"></div><figcaption id="capR"></figcaption></figure>
       </div>
-      <div class="card span-2">
-        <h2 id="t3">Turning a heart over halves the count of different designs</h2>
-        <div class="sub">Designs when a heart and the same heart turned over count as one, per heart size, log scale (Burnside's lemma: half of all patterns plus half of the patterns that look identical turned over).</div>
-        <div id="c3" class="chart" style="height:330px"></div>
-        <details class="table-view"><summary>Show data table</summary><div id="tab3"></div></details>
+      <div class="legend">
+        <span><i style="border-color:#222"></i>cut through both layers</span>
+        <span><i style="border-color:#222;border-top-style:dashed"></i>fold, don't cut</span>
       </div>
     </div>
 
-    <section class="answer">
-      <div class="q">So, how many hearts can you weave, and which ones truly interlock?</div>
-      <h2 id="ans-h"></h2>
+    <div class="grid cols-2" style="margin-top:18px">
+      <div class="card">
+        <h2>How to make it</h2>
+        <ol class="steps">
+          <li>Print at 100 % (no "fit to page") and check the 1 cm bar on the print.</li>
+          <li>Fold each sheet of paper in half. Lay the template on top with its dashed line on the fold, and cut through both layers along every solid line, including the round lobe. A craft knife is easiest for cuts that start and stop inside the paper.</li>
+          <li>Hold the left sheet with its lobe up to the left and the right sheet with its lobe up to the right, so the two dots meet at the bottom tip.</li>
+          <li>Braid. Wherever the heart is drawn in the right sheet's colour, that sheet must be on the outside: pull it out through the left sheet's slits and tuck the left sheet in through the right sheet's slits. Work from the tip upwards.</li>
+          <li>Turn it over: the back shows the same picture, mirrored.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h2>Why the colours come out right</h2>
+        <p class="small">At every point of a braided heart one sheet is outermost, on both faces, and that is the colour you see. Going from one area to the next, the outer sheet can only swap if one of them is cut there. So every colour change in the drawing must be a cut, and every cut in only one sheet must be a colour change.</p>
+        <p class="small">The page cuts every change that runs along the left sheet's strips in the left sheet (blue), and every change that runs along the right sheet's strips in the right sheet (green). Then it checks Mogensen's rules, plus one extra: no piece of paper may come loose when you cut.</p>
+      </div>
+    </div>
+
+    <section class="answer" style="margin-top:22px">
+      <div class="q">So, can you braid any picture into a julehjerte?</div>
+      <h2 id="ans-h">Almost: keep it off the edge, and it braids.</h2>
       <p id="ans-p1"></p>
       <p id="ans-p2"></p>
-      <p id="ans-p3"></p>
     </section>
 
-    <div class="section-label">Going deeper</div>
-    <div class="grid cols-3">
-      <div class="kpi"><div class="label">All patterns</div><div class="value" id="k1">–</div><div class="note" id="k1n"></div></div>
-      <div class="kpi"><div class="label">Every strip switches</div><div class="value" id="k2">–</div><div class="note" id="k2n"></div></div>
-      <div class="kpi"><div class="label">Designs that hold, turned over = same</div><div class="value" id="k4">–</div><div class="note" id="k4n"></div></div>
-    </div>
-
-    <div class="card" style="margin-top:18px">
-      <h2 id="gal-t">Twelve random hearts, pulled blind</h2>
-      <div class="sub">Every tile is a uniformly random weave of the current size. Click a tile to load it into the weaver.</div>
-      <div class="toy-actions"><button id="b-gal"><span aria-hidden="true">🎲</span> Twelve more</button></div>
-      <div id="gallery" class="mini"></div>
-    </div>
-
-    <section class="card" style="margin-top:22px">
-      <div class="insight"><b>Switching is almost the whole story.</b> The simple rule "every strip goes over at least once and under at least once" is necessary but not sufficient: from four strips on, a group of strips can lie entirely on top of the rest and lift off as one piece. At four strips that adds only 144 failures on top of 42.662 loose-strip failures.</div>
-      <div class="insight"><b>Bigger hearts hold more often.</b> With two strips only 2 of 16 weaves hold (the two checkerboards); with six, 68 % do. Each strip crosses more strips, so it is less likely to be on the same side every time.</div>
-      <div class="insight"><b>The checkerboard is the most balanced weave, not the only one.</b> At four strips, 90 hearts have every strip going over exactly twice and under exactly twice; the checkerboard is just 2 of them. All 90 hold.</div>
-    </section>
-
-    <div class="section-label">How it works</div>
-    <section class="card method">
-      <h2>Method &amp; data</h2>
-      <p><b>No data.</b> This page is exact counting; nothing is measured or simulated and I make no claim about where the julehjerte comes from. A <i>flettet julehjerte</i> is woven from two pieces of paper, each folded and cut into strips; one set of strips ends in the right lobe, the other in the left.</p>
-      <p><b>The model.</b> A heart with n strips per side has n × n crossings. At each crossing exactly one of the two strips is on top, so there are <span class="formula">2<sup>n²</sup></span> patterns: 65.536 for n = 4.</p>
-      <p><b>"Holds together."</b> Draw an arrow, at every crossing, from the strip on top to the strip underneath. A group of strips lifts off as a block exactly when every arrow between the group and the rest points out of the group. So a heart holds together exactly when the arrows form a <i>strongly connected</i> graph: from any strip you can follow arrows to any other. The page's verdict runs this test on your heart. A strip that never switches is the simplest way to fail, and it is reported first; the page then reports a liftable block if there is one.</p>
-      <p><b>Counting.</b> Hearts that hold are counted with an inclusion-exclusion recursion over "source groups" (groups nothing lies on top of) and then checked: against brute force over all 2<sup>16</sup> = 65.536 patterns for n ≤ 4, against the exact share on 100,000 random hearts each for n = 5 and 6, and against the closed form for "every strip switches". Designs up to turning the heart over use Burnside's lemma. Turning the heart over (a half turn about its axis of symmetry) swaps the two lobes and flips over and under, which transposes the pattern: designs = (all patterns + patterns that look the same turned over) / 2. A true mirror image (a reflected photograph) swaps the lobes but keeps over and under, so it sends a pattern M to 1 − Mᵀ; no pattern can equal its own mirror image, since a crossing on the axis would have to be both over and under. Mirror classes are therefore exactly half of the patterns, 11.365 of the 22.730 hearts that hold for four strips. Counting turn-over and mirror together gives 5.828. All three symmetry counts were checked by brute force for up to four strips. Code and the exact integers: <code>analysis/build.py</code>, <code>data/counts.json</code>.</p>
-      <p><b>Caveats.</b> This is a model. Real strips are attached at the fold, stiff, and sometimes glued, so a heart that "falls apart" here may sag but stay in one piece in your hand, and the lobes are drawn schematically. Real julehjerter are made of two pieces of paper, each with its strips joined at the base, so a single strip cannot lift out alone; the model is a loose woven mat, and "interlock" means the mat holds together without glue or a joined base. The design counts treat a heart and its turned-over twin as one; counting mirror images as the same too gives 5.828 for four strips.</p>
+    <section class="card method" style="margin-top:16px">
+      <h2>Method & sources</h2>
+      <p><b>The guide.</b> The rules come from Torben Mogensen (Department of Computer Science, University of Copenhagen), <a href="https://alumni.ku.dk/medlemsfordele/jul/filer/christmashearts.pdf">"Braided Christmas Hearts"</a> (2021), published by KU Alumni together with his yearly heart templates (<a href="https://alumni.ku.dk/english/membershipbenefits/christmas">KU Alumni Christmas page</a>, <a href="https://hjemmesider.diku.dk/~torbenm/">his homepage</a>). His design method: draw a square with a dot at the tip, draw lines where the colour should change, give each line to the left sheet (blue) or the right sheet (green), and add red lines, cut in both sheets, where two cuts must join without a colour change. A design must then satisfy:</p>
+      <ol class="small">
+        <li>Lines that touch the lower-left or upper-right edge are green.</li>
+        <li>Lines that touch the upper-left or lower-right edge are blue.</li>
+        <li>Blue may cross green, but no two blue lines and no two green lines may touch or cross.</li>
+        <li>Each end of a red line meets the end of a blue line and the end of a green line.</li>
+        <li>The topmost green line touching one green edge is joined, through green and red lines, to the topmost green line touching the opposite edge, and so on for every pair.</li>
+        <li>The same for blue lines and the two blue edges.</li>
+      </ol>
+      <p><b>What this page adds.</b> The drawing is a 16 × 16 grid on the heart's square, so every colour change runs along one sheet's strips or the other's. The page gives each change to the sheet whose strips it runs along, merges unit edges into straight lines and checks rules 1 to 6 literally: touching points per vertex for rule 3, red line ends for rule 4, and a union-find over the cut network that pairs the k-th cut on one edge with the k-th on the opposite edge for rules 5 and 6. A seventh check floods each sheet from its lobe across uncut edges and flags any square that would fall out.</p>
+      <p><b>Why "Make it braidable" always works.</b> It paints the outer ring of squares in one colour (whichever changes fewer squares). Then no cut reaches an edge, so rules 1, 2, 5 and 6 hold with nothing to check; all cuts in one sheet are parallel, so none touch (rule 3) and none can enclose a piece; and there are no red lines (rule 4). The five Christmas designs and the classic 4 × 4 weave pass without it. <code>analysis/verify.mjs</code> runs the checker on every preset and on 20.000 random drawings.</p>
+      <p><b>Caveats.</b> Mogensen's rules are sufficient, not necessary: they describe hearts where every single-sheet cut is a colour change. Traditional weaves where a strip goes over two strips in a row braid fine but fall outside them, so this page won't produce those. A staircase edge becomes many short slits, which are fiddly at small sizes: the "Shortest cut" tile shows how short they get. Heavy paper and cuts under about 5 mm make braiding hard. The previous version of this page counted woven patterns combinatorially; it was replaced because real julehjerter are not designed that way.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
   </main>
+  <div id="print-area"></div>
+
   <script>
-  (async () => {
-    const C = (await DS.loadJSON("data/counts.json")).rows;
-    const row = (n) => C.find(r => r.n === n);
-    const f = (x) => Number(x).toLocaleString("da-DK");
-    const pc = (x, d = 1) => (x * 100).toFixed(d).replace(".", ",") + " %";
-    const WORD = { 2: "two", 3: "three", 4: "four", 5: "five", 6: "six" };
-    const $ = (id) => document.getElementById(id);
-    const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let n = 4, M = [], timer = null, galSeed = 7, uid = 0;
+  (() => {
+    const J = window.Julehjerte, N = J.N0, $ = (id) => document.getElementById(id);
+    const NS = "http://www.w3.org/2000/svg";
+    const PAPERS = [["Red", "#c8102e"], ["White", "#fbf8f1"], ["Green", "#1c6b3c"], ["Gold", "#d4a62a"], ["Blue", "#1f4f8f"], ["Black", "#1d1b1a"], ["Pink", "#ee8fb0"]];
+    let G = J.clone(J.PRESETS.heart.grid), current = "heart", brush = "auto", undo = [], last = null;
+    let colL = "#fbf8f1", colR = "#c8102e";
+    const fmt = (x, d = 0) => Number(x).toLocaleString("da-DK", { maximumFractionDigits: d, minimumFractionDigits: d });
 
-    // ---------- the maths in the page ----------
-    const checker = (k) => Array.from({ length: k }, (_, i) => Array.from({ length: k }, (_, j) => (i + j) & 1));
-    // arrow from the strip on top to the strip below at every crossing; nodes 0..n-1 red, n..2n-1 white
-    function reach(adj, s) { const seen = new Set([s]), st = [s]; while (st.length) { const u = st.pop(); adj[u].forEach(v => { if (!seen.has(v)) { seen.add(v); st.push(v); } }); } return seen; }
-    function arrows(Mx, k) {
-      const out = Array.from({ length: 2 * k }, () => []), inn = Array.from({ length: 2 * k }, () => []);
-      for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) { const [u, v] = Mx[i][j] ? [i, k + j] : [k + j, i]; out[u].push(v); inn[v].push(u); }
-      return { out, inn };
-    }
-    const sname = (s, k) => s < k ? `red ${s + 1}` : `white ${s - k + 1}`;
-    const join = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
-    function analyse(Mx, k) {
-      const rs = Mx.map(r => r.reduce((a, b) => a + b, 0)), cs = Array.from({ length: k }, (_, j) => Mx.reduce((a, r) => a + r[j], 0));
-      const loose = [];   // {s, dir}
-      rs.forEach((v, i) => { if (v === k) loose.push({ s: i, dir: "over" }); else if (v === 0) loose.push({ s: i, dir: "under" }); });
-      cs.forEach((v, j) => { if (v === 0) loose.push({ s: k + j, dir: "over" }); else if (v === k) loose.push({ s: k + j, dir: "under" }); });
-      const { out, inn } = arrows(Mx, k), fw = reach(out, 0), bw = reach(inn, 0);
-      const strong = fw.size === 2 * k && bw.size === 2 * k;
-      let block = null;
-      if (!strong) {
-        if (fw.size < 2 * k) block = { set: [...fw], pos: "under" };      // everything reachable from strip 0 is below the rest
-        else block = { set: [...bw], pos: "over" };                     // everything that reaches strip 0 is above the rest
-        const other = Array.from({ length: 2 * k }, (_, s) => s).filter(s => !block.set.includes(s));
-        if (other.length < block.set.length) block = { set: other, pos: block.pos === "under" ? "over" : "under" };
-        block.set.sort((a, b) => a - b);
+    // ---------- heart drawing ----------
+    // Grid units: square 0..N with y down; the tip is the bottom-left corner (0,N).
+    // rotate(-45) after moving the tip to the origin puts the tip at the bottom and the top corner straight up.
+    // Bounding box of the rotated heart: the lobes' centres sit at (-N/(2√2), -3N/(2√2)) and its mirror.
+    const R2 = Math.SQRT2, HX = N / (2 * R2) + N / 2 + 0.4, HTOP = -(3 * N / (2 * R2) + N / 2 + 0.4);
+    function heartSVG(grid, opt = {}) {
+      const { cuts = null, bad = null, cellClass = "", sw = 0.06 } = opt;
+      let s = `<svg xmlns="${NS}" viewBox="${-HX} ${HTOP} ${2 * HX} ${-HTOP + 0.6}" role="img" aria-label="${opt.label || "Heart design"}">`;
+      s += `<g transform="rotate(-45) translate(0,${-N})">`;
+      s += `<path d="M0,0 A${N / 2},${N / 2} 0 0 1 ${N},0 Z" fill="${colL}" stroke="#5a2a2a" stroke-width="${sw * 1.5}"/>`;
+      s += `<path d="M${N},0 A${N / 2},${N / 2} 0 0 1 ${N},${N} Z" fill="${colR}" stroke="#5a2a2a" stroke-width="${sw * 1.5}"/>`;
+      for (let r = 0; r < N; r++) for (let x = 0; x < N; x++)
+        s += `<rect class="${cellClass}" data-r="${r}" data-x="${x}" x="${x}" y="${r}" width="1.02" height="1.02" fill="${grid[r][x] ? colR : colL}"/>`;
+      if (opt.gridlines) {
+        let d = ""; for (let k = 1; k < N; k++) d += `M${k},0V${N}M0,${k}H${N}`;
+        s += `<path d="${d}" stroke="rgba(0,0,0,.13)" stroke-width="0.03" fill="none" pointer-events="none"/>`;
       }
-      const pin = [...rs.map(v => Math.min(v, k - v)), ...cs.map(v => Math.min(v, k - v))];
-      return { rs, cs, loose, strong, block, t: Math.min(...pin), sym: Mx.every((r, i) => r.every((v, j) => v === Mx[j][i])), switches: loose.length === 0 };
+      if (cuts) {
+        const col = { b: "var(--cut-b)", g: "var(--cut-g)", r: "var(--cut-r)" };
+        for (const l of cuts) s += `<line x1="${l.a[0]}" y1="${l.a[1]}" x2="${l.b[0]}" y2="${l.b[1]}" stroke="${col[l.t]}" stroke-width="0.2" stroke-linecap="round" pointer-events="none"/>`;
+      }
+      if (bad) {
+        for (const p of bad.pts) s += `<circle cx="${p[0]}" cy="${p[1]}" r="0.55" fill="none" stroke="var(--bad)" stroke-width="0.16" stroke-dasharray="0.25 0.18" pointer-events="none"/>`;
+        for (const [r, x] of bad.cells) s += `<rect x="${x + .15}" y="${r + .15}" width=".7" height=".7" fill="none" stroke="var(--bad)" stroke-width="0.12" pointer-events="none"/>`;
+      }
+      s += `<rect x="0" y="0" width="${N}" height="${N}" fill="none" stroke="#5a2a2a" stroke-width="${sw * 1.5}" pointer-events="none"/>`;
+      return s + `</g></svg>`;
     }
 
-    // ---------- drawing ----------
-    function cellSVG(over) {   // flat glyph: red band horizontal, white band vertical, the top one drawn last
-      const red = `<rect x=".05" y=".28" width=".9" height=".44" fill="var(--jh-red)" stroke="var(--jh-line)" stroke-width=".03"/>`;
-      const wht = `<rect x=".28" y=".05" width=".44" height=".9" fill="var(--jh-paper)" stroke="var(--jh-line)" stroke-width=".03"/>`;
-      return `<svg viewBox="0 0 1 1" aria-hidden="true">${over ? wht + red : red + wht}</svg>`;
+    // ---------- presets ----------
+    const PRE = ["heart", "tree", "star", "snowflake", "gift", "classic", "blank"];
+    function renderPresets() {
+      $("presets").innerHTML = PRE.map(k => `<button class="preset" data-k="${k}" aria-pressed="${k === current}">${heartSVG(J.PRESETS[k].grid, { sw: 0.12, label: J.PRESETS[k].name })}<span>${J.PRESETS[k].name}</span></button>`).join("");
     }
-    function heartSVG(Mx, k, hits) {
-      const r = k / 2, id = "hc" + (uid++), pts = [[0, 0], [k, 0], [0, k], [k, k]];
-      for (let a = -90; a <= 90; a += 15) pts.push([k + r * Math.cos(a * Math.PI / 180), k / 2 + r * Math.sin(a * Math.PI / 180)]);
-      for (let a = 0; a <= 180; a += 15) pts.push([k / 2 + r * Math.cos(a * Math.PI / 180), k + r * Math.sin(a * Math.PI / 180)]);
-      const X = pts.map(([j, i]) => j - i), Y = pts.map(([j, i]) => -(j + i)), pad = .15;
-      const x0 = Math.min(...X) - pad, x1 = Math.max(...X) + pad, y0 = Math.min(...Y) - pad, y1 = Math.max(...Y) + pad;
-      const L = k + r, sw = `stroke="var(--jh-line)" stroke-width="1" vector-effect="non-scaling-stroke"`;
-      let g = `<defs><clipPath id="${id}"><path d="M0 0 L${k} 0 A${r} ${r} 0 0 1 ${k} ${k} A${r} ${r} 0 0 1 0 ${k} Z"/></clipPath></defs>`;
-      g += `<g transform="matrix(1 -1 -1 -1 0 0)"><g clip-path="url(#${id})">`;
-      for (let j = 0; j < k; j++) g += `<rect x="${j}" y="0" width="1" height="${L}" fill="var(--jh-paper)" ${sw}/>`;
-      for (let i = 0; i < k; i++) g += `<rect x="0" y="${i}" width="${L}" height="1" fill="var(--jh-red)" ${sw}/>`;
-      for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) if (!Mx[i][j])
-        g += `<rect x="${j}" y="${i}" width="1" height="1" fill="var(--jh-paper)"/><path d="M${j} ${i}V${i + 1}M${j + 1} ${i}V${i + 1}" fill="none" ${sw}/>`;
-      g += `</g><path d="M0 0 L${k} 0 A${r} ${r} 0 0 1 ${k} ${k} A${r} ${r} 0 0 1 0 ${k} Z" fill="none" stroke="var(--jh-line)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
-      if (hits) for (let i = 0; i < k; i++) for (let j = 0; j < k; j++)
-        g += `<rect class="hit" data-i="${i}" data-j="${j}" x="${j}" y="${i}" width="1" height="1"><title>red ${i + 1} × white ${j + 1}: ${Mx[i][j] ? "red" : "white"} on top</title></rect>`;
-      g += `</g>`;
-      return `<svg viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" role="img" aria-label="Woven heart with ${k} strips per side">${g}</svg>`;
-    }
-    function renderGrid(an) {
-      const looseSet = new Map(an.loose.map(l => [l.s, l.dir]));
-      let h = `<div></div>`;
-      for (let j = 0; j < n; j++) { const L = looseSet.get(n + j); h += `<div class="lab${L ? " loose" : ""}"><i style="background:var(--jh-paper)"></i>w${j + 1}${L ? `<span>${L === "over" ? "always over" : "always under"}</span>` : ""}</div>`; }
-      for (let i = 0; i < n; i++) {
-        const L = looseSet.get(i);
-        h += `<div class="lab row${L ? " loose" : ""}">${L ? `<span>${L === "over" ? "always over" : "always under"}</span>` : ""}r${i + 1}<i style="background:var(--jh-red)"></i></div>`;
-        for (let j = 0; j < n; j++) h += `<button class="cell" data-i="${i}" data-j="${j}" aria-label="red ${i + 1} crossing white ${j + 1}: ${M[i][j] ? "red" : "white"} on top, click to swap">${cellSVG(M[i][j])}</button>`;
+    $("presets").addEventListener("click", (e) => {
+      const b = e.target.closest(".preset"); if (!b) return;
+      push(); current = b.dataset.k; G = J.clone(J.PRESETS[current].grid); update();
+    });
+
+    // ---------- editor ----------
+    let res = null;
+    function renderEditor() {
+      const bad = { pts: [], cells: [] };
+      for (const r of res.rules) if (!r.ok) {
+        for (const p of r.bad) if (Array.isArray(p)) bad.pts.push(p); else { bad.pts.push(p.a, p.b); }
+        if (r.cells) bad.cells.push(...r.cells.L, ...r.cells.R);
       }
-      const g = $("grid"); g.style.gridTemplateColumns = `minmax(2.4rem,auto) repeat(${n}, minmax(0,1fr))`; g.innerHTML = h;
+      $("editor").innerHTML = heartSVG(G, { cuts: $("showcuts").checked ? res.lines : null, bad, cellClass: "cell", gridlines: true, label: "Heart editor: click or drag on squares to paint" });
+      $("cut-legend").style.visibility = $("showcuts").checked ? "visible" : "hidden";
     }
-    function renderVerdict(an) {
-      const v = $("verdict");
-      if (an.strong) {
-        v.className = "verdict ok";
-        v.innerHTML = `<b class="tag">It holds.</b> Every strip is pinned: the weakest one goes over ${an.t} and under ${an.t} time${an.t > 1 ? "s" : ""} (the best any heart of this size can do is ${Math.floor(n / 2)}), and no group of strips can be lifted off.`;
-      } else if (an.loose.length) {
-        const l = an.loose[0], nm = sname(l.s, n);
-        v.className = "verdict bad";
-        v.innerHTML = `<b class="tag">It falls apart.</b> The ${nm} strip is ${l.dir === "over" ? "on top of" : "under"} every strip it crosses, so nothing pins it: lift it and it slides out.${an.loose.length > 1 ? ` (${an.loose.length} strips are loose in all.)` : ""}`;
-      } else {
-        const names = an.block.set.map(s => sname(s, n));
-        v.className = "verdict bad";
-        v.innerHTML = `<b class="tag">It falls apart.</b> Every strip switches, but ${join(names)} lie${an.block.set.length === 1 ? "s" : ""} entirely ${an.block.pos === "over" ? "on top of" : "under"} all the other strips: that group lifts off as one piece.`;
-      }
-      const mn = $("mirror-note");
-      mn.textContent = an.sym ? "Turn this heart over and it looks exactly the same." : "Turned over, this heart shows a different pattern, but the two count as one design.";
+    let painting = null;
+    function cellAt(e) {
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      return el && el.classList && el.classList.contains("cell") ? [+el.dataset.r, +el.dataset.x] : null;
     }
-    function renderTop() {
-      const an = analyse(M, n), R = row(n);
-      renderGrid(an); $("heart").innerHTML = heartSVG(M, n, true); renderVerdict(an);
-      return an;
+    function paint(r, x, v) {
+      let ch = false;
+      const set = (rr, xx) => { if (G[rr][xx] !== v) { G[rr][xx] = v; ch = true; } };
+      set(r, x); if ($("mirror").checked) set(...J.mirrorCell(N, r, x));
+      return ch;
     }
-    function renderHero() {
-      const R = row(n);
-      $("hero-label").textContent = `Hearts that hold, ${n} strips a side`;
-      DS.countUp("hero-n", R.holds, x => f(Math.round(x)));
-      $("hero-note").textContent = `of ${f(R.total)} patterns (${pc(R.holds / R.total)})`;
-      DS.countUp("k1", R.total, x => f(Math.round(x))); $("k1n").textContent = `2^${n * n}: every crossing is a coin flip`;
-      DS.countUp("k2", R.switch, x => f(Math.round(x))); $("k2n").textContent = `${pc(R.switch / R.total)}: no strip always on top or always underneath`;
-      DS.countUp("k4", R.designs_holds, x => f(Math.round(x))); $("k4n").textContent = `${f(R.holds)} weaves, a heart and its turned-over twin counted once`;
-      $("ans-h").innerHTML = `<em>${f(R.holds)}</em> of the ${f(R.total)} ${WORD[n]}-strip hearts hold together`;
-      const lost = R.total - R.switch;
-      $("ans-p1").innerHTML = `Every crossing has one strip on top, so ${WORD[n]} strips a side give 2<sup>${n * n}</sup> = <strong>${f(R.total)}</strong> patterns. <strong>${f(lost)}</strong> of them (${pc(lost / R.total)}) have a strip that is on top of everything it crosses, or underneath everything: it is not woven, just laid there. ${R.switch - R.holds ? `Another <strong>${f(R.switch - R.holds)}</strong> have every strip switching but still split, because a group of strips sits entirely above the rest.` : `At this size no weave fails any other way: if every strip switches, the heart holds.`}`;
-      $("ans-p2").innerHTML = `Count a heart and the same heart turned over as one and the ${f(R.holds)} become <strong>${f(R.designs_holds)}</strong> different designs (a true mirror image would halve them exactly, to ${f(R.designs_holds_mirror)}, because no heart is its own mirror image). ${R.balanced ? `The classic checkerboard is the most balanced weave, but it is one of ${f(R.balanced)} hearts in which every strip goes over exactly ${n / 2} times${n === 4 ? " (all of them hold)" : ""}.` : `With an odd number of strips no weave can be perfectly balanced, so the checkerboard wins by one crossing.`}`;
-      $("ans-p3").innerHTML = `<span style="opacity:.8">What would change this:</span> real strips are glued or attached at the fold, which can rescue a weave my rule rejects, and the design counts depend on what you call "the same" (see Method).`;
-    }
-    function renderGallery() {
-      const r = DS.rng(galSeed), R = row(n); let okc = 0, h = "";
-      for (let t = 0; t < 12; t++) {
-        const G = Array.from({ length: n }, () => Array.from({ length: n }, () => r() < .5 ? 1 : 0)), an = analyse(G, n);
-        if (an.strong) okc++;
-        h += `<button class="tile ${an.strong ? "ok" : "bad"}" data-m="${G.map(q => q.join("")).join("")}" aria-label="Load this heart into the weaver">${heartSVG(G, n, false)}<span class="st">${an.strong ? "holds" : an.loose.length ? "loose strip" : "lifts off"}</span></button>`;
-      }
-      $("gallery").innerHTML = h;
-      $("gal-t").textContent = `Twelve random hearts, pulled blind: ${okc} hold, ${12 - okc} fall apart`;
-    }
-    // ---------- charts ----------
-    function charts() {
-      const col = DS.colors(), c0 = DS.series(0), c1 = DS.series(1), c2 = DS.series(2), c3 = DS.series(3);
-      const N = C.map(r => r.n), lab = N.map(x => `${x} × ${x}`);
-      const tv = [2, 1e3, 1e6, 1e9, 1e11], tt = ["2", "1.000", "1 million", "1 billion", "100 billion"];
-      const logY = (title) => ({ title, type: "log", tickvals: tv, ticktext: tt, range: [Math.log10(1), 11.3] });
-      const r6 = row(6), r4 = row(4);
-      $("t1").textContent = `${f(r4.total)} four-strip weaves, ${f(r6.total)} six-strip ones, and from 5×5 on, most of them hold`;
-      Plotly.react("c1", [
-        { type: "bar", x: lab, y: C.map(r => r.total), text: C.map(r => f(r.total)), name: "All patterns", marker: { color: c0 }, hovertemplate: "%{x}: %{text} patterns<extra>all</extra>" },
-        { type: "bar", x: lab, y: C.map(r => r.holds), text: C.map(r => f(r.holds)), name: "Holds together", marker: { color: c2 }, hovertemplate: "%{x}: %{text} hold<extra>holds</extra>" }],
-        DS.layout({ barmode: "group", bargap: .3, xaxis: { title: "Strips per side" }, yaxis: logY("Number of weaves (log scale)") }), DS.config);
-      DS.table($("tab1"), ["Strips", "All patterns", "Every strip switches", "Holds together", "Share that holds"], C.map(r => [r.n, f(r.total), f(r.switch), f(r.holds), pc(r.holds / r.total)]));
-      const sh = (k) => C.map(r => 100 * k(r) / r.total);
-      $("t2").textContent = `Of the ${f(r4.total - r4.holds)} four-strip weaves that fail, ${pc((r4.total - r4.switch) / (r4.total - r4.holds), 1)} have a loose strip`;
-      Plotly.react("c2", [
-        { type: "bar", orientation: "h", y: lab, x: sh(r => r.holds), text: C.map(r => pc(r.holds / r.total, 2)), name: "Holds together", marker: { color: c2 }, hovertemplate: "%{y}: %{text} hold<extra></extra>" },
-        { type: "bar", orientation: "h", y: lab, x: sh(r => r.switch - r.holds), name: "Falls apart as a block", marker: { color: c3 }, text: C.map(r => pc((r.switch - r.holds) / r.total, 3)), hovertemplate: "%{y}: %{text} lift off as a block<extra></extra>" },
-        { type: "bar", orientation: "h", y: lab, x: sh(r => r.total - r.switch), name: "Has a loose strip", marker: { color: c0 }, text: C.map(r => pc((r.total - r.switch) / r.total, 2)), hovertemplate: "%{y}: %{text} have a loose strip<extra></extra>" }],
-        DS.layout({ barmode: "stack", bargap: .3, xaxis: { title: "Share of all patterns (%)", range: [0, 100] }, yaxis: { title: "Strips per side", autorange: "reversed" }, legend: { orientation: "h", y: -.3 } }), DS.config);
-      DS.table($("tab2"), ["Strips", "Holds", "Falls apart as a block", "Has a loose strip"], C.map(r => [r.n, pc(r.holds / r.total, 2), pc((r.switch - r.holds) / r.total, 3), pc((r.total - r.switch) / r.total, 2)]));
-      $("t3").textContent = `Counting a heart and its turned-over twin once leaves ${f(r4.designs_holds)} four-strip designs that hold, about half of ${f(r4.holds)}`;
-      Plotly.react("c3", [
-        { type: "bar", x: lab, y: C.map(r => r.holds), text: C.map(r => f(r.holds)), name: "Weaves that hold", marker: { color: c2 }, hovertemplate: "%{x}: %{text} weaves<extra></extra>" },
-        { type: "bar", x: lab, y: C.map(r => r.designs_holds), text: C.map(r => f(r.designs_holds)), name: "Designs (turned over = same)", marker: { color: c1 }, hovertemplate: "%{x}: %{text} designs<extra></extra>" }],
-        DS.layout({ barmode: "group", bargap: .3, xaxis: { title: "Strips per side" }, yaxis: logY("Number (log scale)") }), DS.config);
-      DS.table($("tab3"), ["Strips", "Weaves that hold", "Weaves that look the same turned over", "Designs that hold", "Designs ÷ weaves"], C.map(r => [r.n, f(r.holds), f(r.sym_holds), f(r.designs_holds), pc(r.designs_holds / r.holds)]));
+    $("editor").addEventListener("pointerdown", (e) => {
+      const c = cellAt(e); if (!c) return;
+      e.preventDefault();
+      push(); current = null;
+      const v = brush === "auto" ? 1 - G[c[0]][c[1]] : +brush;
+      painting = { v, id: e.pointerId };
+      paint(c[0], c[1], v); update();
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!painting || e.pointerId !== painting.id) return;
+      const c = cellAt(e); if (c && paint(c[0], c[1], painting.v)) update();
+    });
+    const stopPaint = () => { painting = null; };
+    window.addEventListener("pointerup", stopPaint); window.addEventListener("pointercancel", stopPaint);
+
+    function push() { undo.push(J.clone(G)); if (undo.length > 80) undo.shift(); }
+    $("b-undo").onclick = () => { if (undo.length) { G = undo.pop(); current = null; update(); } };
+    window.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "z") { e.preventDefault(); $("b-undo").click(); } });
+    $("b-clear").onclick = () => { push(); G = J.blank(N); current = "blank"; update(); };
+    $("b-invert").onclick = () => { push(); G = G.map(r => r.map(v => 1 - v)); current = null; update(); };
+    $("b-fix").onclick = () => { push(); G = J.fixRing(G); current = null; update(); };
+    for (const k of ["auto", "1", "0"]) $("br-" + k).onclick = () => { brush = k; for (const j of ["auto", "1", "0"]) $("br-" + j).setAttribute("aria-pressed", j === k); };
+    $("showcuts").onchange = () => renderEditor();
+
+    // ---------- verdict ----------
+    function renderVerdict() {
+      const ok = res.ok, st = res.stats;
+      $("v-val").textContent = ok ? "Yes ✓" : "Not yet ✗";
+      const failing = res.rules.filter(r => !r.ok);
+      $("v-note").textContent = ok ? "Every rule holds. The templates below braid into this picture." : `${failing.length === 1 ? "One rule is" : failing.length + " rules are"} broken: see the dotted marks on the heart.`;
+      $("rules").innerHTML = res.rules.map(r => `<li class="${r.ok ? "ok" : "bad"}"><span class="m">${r.ok ? "✓" : "✗"}</span><span><span class="n">${r.id <= 6 ? "RULE " + r.id : "EXTRA"}</span>${r.title}</span><span class="d">${r.detail}</span></li>`).join("");
+      const fixed = J.fixRing(G), changed = G.flat().reduce((s, v, i) => s + (v !== fixed.flat()[i]), 0);
+      $("fixbar").classList.toggle("show", !ok);
+      $("fix-note").textContent = ok ? "" : `Repaints ${changed} square${changed === 1 ? "" : "s"} on the outer ring.`;
+      const cm = +$("size").value / N;
+      $("s-cl").textContent = st.cutsL; $("s-cln").textContent = `${fmt(st.lenL * cm, 1)} cm of cutting`;
+      $("s-cr").textContent = st.cutsR; $("s-crn").textContent = `${fmt(st.lenR * cm, 1)} cm of cutting`;
+      $("s-short").textContent = st.shortest ? fmt(st.shortest * cm * 10) + " mm" : "–";
+      $("s-shortn").textContent = !st.shortest ? "nothing to cut" : st.shortest * cm * 10 < 7 ? "fiddly: try a bigger heart" : "comfortable to braid";
+      const sL = st.strips.L, sR = st.strips.R;
+      $("s-strips").textContent = sL && sR ? `${sL} + ${sR}` : "–";
+      $("s-stripsn").textContent = sL && sR ? (sL === 1 && sR === 1 ? "no strips: a picture held by slits" : "cuts that run edge to edge") : "edge cuts don't pair up";
     }
 
-    // ---------- interaction ----------
-    function setSize(k) { n = k; M = checker(k); $("n-val").textContent = `${k} × ${k}`; stop(); renderTop(); renderHero(); renderGallery(); }
-    function stop() { if (timer) { clearInterval(timer); timer = null; } }
-    function weaveTo(target) {   // animate the weave cell by cell (instant if reduced motion)
-      stop();
-      if (reduced()) { M = target.map(r => r.slice()); renderTop(); return; }
-      let step = 0; const k = n;
-      timer = setInterval(() => {
-        if (n !== k) return stop();
-        const i = Math.floor(step / k), j = step % k; M[i][j] = target[i][j]; step++;
-        renderTop(); if (step >= k * k) stop();
-      }, 45);
+    // ---------- templates ----------
+    // Each template: the half sheet with the lobe on top and the fold at the bottom; cuts run from the fold towards the lobe.
+    // Left sheet: the grid as drawn. Right sheet: the grid turned 90° counter-clockwise, (x,y) -> (y, N-x).
+    function sheetSVG(which, opts = {}) {
+      const m = 1.2, w = N + 2 * m, top = -N / 2 - m, h = N + N / 2 + 2 * m + 1.4;
+      const paper = which === "L" ? colL : colR;
+      const T = which === "L" ? (p) => p : (p) => [p[1], N - p[0]];
+      const tip = which === "L" ? [0, N] : [N, N];
+      const sizeAttr = opts.cm ? `width="${(w * opts.cm / N).toFixed(2)}cm" height="${(h * opts.cm / N).toFixed(2)}cm"` : "";
+      let s = `<svg xmlns="${NS}" ${sizeAttr} viewBox="${-m} ${top} ${w} ${h}" font-family="Arial,Helvetica,sans-serif">`;
+      s += `<path d="M0,${N} V0 A${N / 2},${N / 2} 0 0 1 ${N},0 V${N} Z" fill="${paper}" fill-opacity=".22" stroke="#222" stroke-width=".09"/>`;
+      let d = ""; for (let k = 1; k < N; k++) d += `M${k},0V${N}M0,${k}H${N}`;
+      s += `<path d="${d}" stroke="#000" stroke-opacity=".08" stroke-width=".03" fill="none"/>`;
+      s += `<line x1="0" y1="0" x2="${N}" y2="0" stroke="#000" stroke-opacity=".25" stroke-width=".04" stroke-dasharray=".2 .2"/>`;
+      s += `<line x1="-.4" y1="${N}" x2="${N + .4}" y2="${N}" stroke="#222" stroke-width=".09" stroke-dasharray=".45 .3"/>`;
+      const want = which === "L" ? "b" : "g", col = { b: "#1d5fd1", g: "#0a8a3a", r: "#d0142c" };
+      for (const l of res.lines) if (l.t === want || l.t === "r") {
+        const a = T(l.a), b = T(l.b);
+        s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${col[l.t]}" stroke-width=".14" stroke-linecap="butt"/>`;
+      }
+      s += `<circle cx="${tip[0] + (which === "L" ? .7 : -.7)}" cy="${tip[1] - .7}" r=".35" fill="#222"/>`;
+      s += `<text x="${N / 2}" y="${N + .95}" font-size=".62" text-anchor="middle" fill="#444">FOLD · ${which === "L" ? "left" : "right"} sheet</text>`;
+      if (opts.ruler) s += `<rect x="0" y="${N + 1.5}" width="${N / opts.cm}" height=".25" fill="#222"/><text x="${N / opts.cm + .3}" y="${N + 1.75}" font-size=".55" fill="#444">1 cm</text>`;
+      return s + `</svg>`;
     }
-    const randHeart = () => Array.from({ length: n }, () => Array.from({ length: n }, () => Math.random() < .5 ? 1 : 0));
-    function flip(i, j) { stop(); M[i][j] ^= 1; renderTop(); }
-    for (const id of ["grid", "heart"]) $(id).addEventListener("click", e => { const t = e.target.closest("[data-i]"); if (t) flip(+t.dataset.i, +t.dataset.j); });
-    $("gallery").addEventListener("click", e => { const t = e.target.closest("[data-m]"); if (!t) return; stop(); const s = t.dataset.m; M = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => +s[i * n + j])); renderTop(); $("grid").scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" }); });
-    $("b-rand").onclick = () => weaveTo(randHeart());
-    $("b-check").onclick = () => weaveTo(checker(n));
-    $("b-sym").onclick = () => { const G = randHeart(); for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) G[i][j] = G[j][i]; weaveTo(G); };
-    $("b-loose").onclick = () => weaveTo(Array.from({ length: n }, () => Array(n).fill(1)));
-    $("b-gal").onclick = () => { galSeed++; renderGallery(); };
-    DS.bind("n", v => setSize(+v), v => `${v} × ${v}`);
+    function paperName(hex) { return (PAPERS.find(p => p[1] === hex) || ["Coloured"])[0].toLowerCase(); }
+    function renderTemplates() {
+      $("tplL").innerHTML = sheetSVG("L"); $("tplR").innerHTML = sheetSVG("R");
+      $("capL").textContent = `Left sheet: ${paperName(colL)} paper, ${res.stats.cutsL} cut${res.stats.cutsL === 1 ? "" : "s"}`;
+      $("capR").textContent = `Right sheet: ${paperName(colR)} paper, ${res.stats.cutsR} cut${res.stats.cutsR === 1 ? "" : "s"}`;
+      $("size-val").textContent = `${$("size").value} cm`;
+    }
+    for (const id of ["colL", "colR"]) {
+      $(id).innerHTML = PAPERS.map(([n, h]) => `<option value="${h}">${n}</option>`).join("");
+      $(id).onchange = () => { colL = $("colL").value; colR = $("colR").value; renderPresets(); update(); };
+    }
+    $("colL").value = colL; $("colR").value = colR;
+    $("size").oninput = () => { renderTemplates(); renderVerdict(); };
+    function printHTML() {
+      const cm = +$("size").value;
+      return `<div class="pa-sheet"><p><b>Flettet julehjerte</b> · ${cm} cm square · ${res.ok ? "passes all of Mogensen's design rules" : "WARNING: this design breaks a design rule"} · Print at 100 %. Fold each sheet, dashed line on the fold, cut through both layers along the solid lines. The dots meet at the tip.</p>` +
+        `${sheetSVG("L", { cm, ruler: true })}<p>Left sheet (${paperName(colL)})</p></div>` +
+        `<div class="pa-sheet">${sheetSVG("R", { cm, ruler: true })}<p>Right sheet (${paperName(colR)})</p></div>`;
+    }
+    $("b-print").onclick = () => { $("print-area").innerHTML = printHTML(); window.print(); };
+    $("b-svg").onclick = () => {
+      const cm = +$("size").value, m = 1.2, w = (N + 2 * m) * cm / N, h = (N * 1.5 + 2 * m + 1.4) * cm / N;
+      const strip = (s) => s.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+      const vb = (x) => `${-m + x} ${-N / 2 - m}`;
+      const svg = `<svg xmlns="${NS}" width="${(2 * w + 1).toFixed(2)}cm" height="${h.toFixed(2)}cm" viewBox="${-m} ${-N / 2 - m} ${2 * (N + 2 * m) + N / cm} ${N * 1.5 + 2 * m + 1.4}">` +
+        `<g>${strip(sheetSVG("L", { cm, ruler: true }))}</g><g transform="translate(${N + 2 * m + N / cm},0)">${strip(sheetSVG("R", { cm, ruler: true }))}</g></svg>`;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+      a.download = `julehjerte-${current || "design"}-${cm}cm.svg`; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
 
-    DS.onRender(charts, "charts");
-    setSize(4);
+    // ---------- answer text: how many random scribbles pass, before and after the ring fix ----------
+    function scribbleStats() {
+      const rnd = DS.rng(2024), trials = 400; let pass = 0, edge = 0;
+      for (let t = 0; t < trials; t++) {
+        const H = J.blank(N), blobs = 1 + Math.floor(rnd() * 4);
+        for (let b = 0; b < blobs; b++) {
+          const w = 2 + Math.floor(rnd() * 7), h = 2 + Math.floor(rnd() * 7), x0 = Math.floor(rnd() * (N - w + 1)), y0 = Math.floor(rnd() * (N - h + 1));
+          for (let r = y0; r < y0 + h; r++) for (let x = x0; x < x0 + w; x++) H[r][x] = 1;
+        }
+        const c = J.check(H); if (c.ok) pass++;
+        const touch = H.some((row, r) => row.some((v, x) => v && (r === 0 || x === 0 || r === N - 1 || x === N - 1)));
+        if (!c.ok && touch) edge++;
+      }
+      return { trials, pass, fail: trials - pass, edge };
+    }
+    function renderAnswer() {
+      const s = scribbleStats();
+      $("lede-n").textContent = `${fmt(100 * s.pass / s.trials)} % of random drawings pass`;
+      $("ans-p1").innerHTML = `I drew ${fmt(s.trials)} random designs of one to four rectangles. <b>${fmt(s.pass)}</b> passed every rule as drawn. Of the ${fmt(s.fail)} that failed, <b>${fmt(s.edge)}</b> touched the edge of the square, where a cut has to run all the way across its sheet and pair up with a cut on the opposite edge (rules 5 and 6). After "Make it braidable" repaints the outer ring, all of them pass.`;
+      $("ans-p2").textContent = "Inside the edge, anything goes: with pixel drawings, the cuts in each sheet are parallel slits, which never touch each other and can't cut a piece loose. The cost is braiding effort, not correctness. A diagonal edge on the heart is a staircase of short slits, so bold shapes along the heart's 45° lines, like the five designs above, braid much more easily.";
+    }
+
+    function update() {
+      res = J.check(G);
+      for (const b of document.querySelectorAll(".preset")) b.setAttribute("aria-pressed", b.dataset.k === current);
+      $("sw-1").style.background = colR; $("sw-0").style.background = colL;
+      renderEditor(); renderVerdict(); renderTemplates();
+    }
+    renderPresets(); update(); renderAnswer();
   })();
   </script>
 </body>

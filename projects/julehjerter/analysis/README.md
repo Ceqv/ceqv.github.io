@@ -1,12 +1,19 @@
-# Julehjerter: how many woven hearts hold together?
+# Julehjerter: design your own braided heart
 
-`python3 analysis/build.py` writes `data/counts.json` (exact integers, n = 2..6 strips per side). No external data, no network.
+The page turns a drawing on the heart into two cutting templates, following Torben Mogensen's
+"Braided Christmas Hearts" (DIKU / KU Alumni, 2021,
+https://alumni.ku.dk/medlemsfordele/jul/filer/christmashearts.pdf). No data, no build step.
 
-A heart is an n x n 0/1 matrix (1 = the red strip lies over the white strip at that crossing).
+- `../heart.js` – the model. A design is a 16 x 16 grid on the heart's square (1 = right sheet outermost).
+  Every colour change is a cut in exactly one sheet: changes along the left sheet's strips are cut in the
+  left sheet (blue), changes along the right sheet's strips in the right sheet (green). Unit edges are merged
+  into straight lines and checked against Mogensen's six rules (edge colours, no same-sheet touching, red line
+  ends, and edge-to-edge pairing of cuts via union-find), plus a flood fill that flags paper that would fall out.
+  `fixRing` paints the outer ring one colour, which provably makes any drawing valid.
+- `verify.mjs` – `node projects/julehjerter/analysis/verify.mjs`: every preset passes, n x n checkerboards
+  give n strips, 20,000 random drawings never break rules 1-4 or cut a piece loose, every failure has a
+  mixed-colour outer ring, the ring fix always works, and known bad designs are caught.
 
-- **Every strip switches**: each of the 2n strips goes over at least once and under at least once. Closed form by inclusion-exclusion.
-- **Holds together** (the real rule): no group of strips can be lifted off as a block. Put an arrow from the strip on top to the strip underneath at every crossing; the heart holds exactly when this arrow graph (an orientation of the complete bipartite graph K(n,n)) is strongly connected. Counted with an inclusion-exclusion recursion over "source components".
-- **Distinct designs up to turning the heart over** (a rigid motion = transpose of the matrix): Burnside's lemma, (all + symmetric) / 2. A true mirror image maps M to 1 - transpose, has no fixed pattern, so mirror classes are exactly half the patterns (11,365 for 4 strips that hold).
-- **Checks**: brute force over all 2^(n^2) matrices for n <= 4 (and rectangles up to 4 x 3 in development); 100,000 random hearts each for n = 5 and 6 against the exact share; all 90 perfectly balanced 4 x 4 hearts hold.
-
-Findings: with 4 strips per side, 22,730 of 65,536 patterns hold (34.7 %); 22,874 have every strip switching, so only 144 patterns fail purely because a block lifts off (the first appear at n = 4). Up to mirror image there are 11,656 four-strip designs that hold. At n = 6 the share rises to 68.3 % of 68.7 billion patterns.
+Findings: about a quarter of random drawings (27 % in verify.mjs, 44 % of the rectangle drawings on the page)
+pass as drawn; every failure comes from a colour change that reaches the edge of the square without a
+partner cut on the opposite edge (rules 5 and 6).
