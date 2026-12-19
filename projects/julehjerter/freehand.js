@@ -813,7 +813,7 @@
     for (const i of loops) if (!geo[i].kids) moves.push([i, "q"]);
     outer: for (let K = 0; K <= (opt.maxK || 4); K++) {
       for (const sub of subsets(moves, K)) {
-        if (evals > (opt.maxEvals || 30000) || good.length >= 6) break outer;
+        if (evals > (opt.maxEvals || 12000) || good.length >= 6) break outer;
         if (new Set(sub.map(m => m[0])).size < sub.length) continue;
         const sw = new Map(natural), quad = new Set(); for (const [i, d] of sub) if (d === "q") quad.add(i); else sw.set(i, sw.get(i) + d);
         for (const [i, c] of [...sw]) if (!c) sw.delete(i);
@@ -839,7 +839,7 @@
             const found = (() => {
               const used = new Array(pts.length).fill(false), acc = [];
               const rec = () => {
-                if (++evals > (opt.maxEvals || 30000)) return null;
+                if (++evals > (opt.maxEvals || 12000)) return null;
                 const a = used.indexOf(false);
                 if (a < 0) { const all = segs.concat(acc.map(([x, y]) => ({ t: 2, a: wk(pts[x]), b: wk(pts[y]) }))); return pathsOK(all) ? acc.slice() : null; }
                 used[a] = true;
@@ -849,7 +849,7 @@
                   used[b] = true; acc.push([a, b, f]);
                   if (partialOK(segs.concat(acc.map(([x, y]) => ({ t: 2, a: wk(pts[x]), b: wk(pts[y]) }))))) { const r = rec(); if (r) return r; }
                   acc.pop(); used[b] = false;
-                  if (evals > (opt.maxEvals || 30000)) break;
+                  if (evals > (opt.maxEvals || 12000)) break;
                 }
                 used[a] = false; return null;
               };
