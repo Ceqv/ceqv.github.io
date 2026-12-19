@@ -181,5 +181,16 @@ function cutsMatchColours(r, M) {
   const ec = FH.edgeCounts(grid(.2, [[0, 0], [2, 0], [4, 0], [2, 2], [4, 2], [4, 4], [2, 4]]), M);
   console.log(`grid weave: staircase ok, separate boxes don't lock; their edge colour changes top/bottom/left/right ${ec.join("/")}`);
 }
+// 11. Four corner squares (the guide's Pac-Man, page 10): a closed shape may be split in four.
+{ const M = 120, F = new Float32Array(M * M);
+  for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) { const u = (x + .5) / M, v = (y + .5) / M, dx = u - .42, dy = v - .55; F[y * M + x] = (dx * dx + dy * dy < .03 && Math.abs(Math.atan2(dy, dx) + Math.PI / 4) > .6) || (u - .72) ** 2 + (v - .3) ** 2 < .002 ? 1 : 0; }
+  const r = FH.analysePlain(F, M, { mask: F, corners: 4 });
+  assert(r.ok && !r.warn.some(w => /Four corner/.test(w)), "Pac-Man with a square in every corner");
+  assert(cutsMatchColours(r, M) === 0, "four corners: crossing the cuts gives exactly the colours shown");
+  let ok = 0; for (let t = 0; t < 30; t++) { const cs = Array.from({ length: 1 + t % 3 }, () => { const q = .05 + rand() * .15; return [q + .1 + rand() * (.8 - 2 * q), q + .1 + rand() * (.8 - 2 * q), q]; });
+    const G = new Float32Array(M * M); for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) G[y * M + x] = cs.some(([a, b, q]) => ((x + .5) / M - a) ** 2 + ((y + .5) / M - b) ** 2 < q * q) ? 1 : 0;
+    const rr = FH.analysePlain(G, M, { mask: G, corners: 4 }); if (rr.ok && !rr.warn.some(w => /Four corner/.test(w))) ok++; }
+  console.log(`four corners: Pac-Man ok, random circles inside the square keep all four corners ${ok}/30`); assert(ok >= 27, "four corners kept for at least 90% of drawings inside the square");
+}
 console.log(fails ? `${fails} check(s) failed` : "all checks passed");
 process.exit(fails ? 1 : 0);

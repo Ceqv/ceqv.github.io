@@ -808,18 +808,21 @@
     // start from the natural number of sheet changes on every stretch, then try small changes to it
     const natural = new Map(cands.map(i => [i, geo[i].nat]));
     const moves = cands.flatMap(i => [-1, 1].filter(d => geo[i].nat + d >= 0 && geo[i].nat + d <= 2).map(d => [i, d]));
-    outer: for (let K = 0; K <= 4; K++) {
+    // a closed shape may also be split in four (blue, green, blue, green), with a red line at each split:
+    // the guide's Pac-Man with four corner squares (page 10)
+    for (const i of loops) if (!geo[i].kids) moves.push([i, "q"]);
+    outer: for (let K = 0; K <= (opt.maxK || 4); K++) {
       for (const sub of subsets(moves, K)) {
         if (evals > (opt.maxEvals || 30000) || good.length >= 6) break outer;
         if (new Set(sub.map(m => m[0])).size < sub.length) continue;
-        const sw = new Map(natural); for (const [i, d] of sub) sw.set(i, sw.get(i) + d);
+        const sw = new Map(natural), quad = new Set(); for (const [i, d] of sub) if (d === "q") quad.add(i); else sw.set(i, sw.get(i) + d);
         for (const [i, c] of [...sw]) if (!c) sw.delete(i);
         const sols = parity(sw); if (!sols) continue;
         for (const type of sols) {
           // red line ends: one or two on each stretch that changes sheet, two or four on each loop
           const pts = [];
           for (const [i, c] of sw) for (let sl = 0; sl < c; sl++) pts.push({ i, slot: sl, faces: geo[i].sides, p: geo[i].at(geo[i].L * (sl + 1) / (c + 1)).p });
-          for (const i of loops) { const g = geo[i], outF = g.sides.filter(f => f !== g.inside), P = (sl, n) => g.at(g.L * sl / n).p; if (g.kids) { for (const sl of [0, 2]) pts.push({ i, slot: sl, faces: outF, p: P(sl, 4) }); for (const sl of [1, 3]) pts.push({ i, slot: sl, faces: [g.inside], p: P(sl, 4) }); } else for (const sl of [0, 1]) pts.push({ i, slot: sl, faces: outF, p: P(sl, 2) }); }
+          for (const i of loops) { const g = geo[i], outF = g.sides.filter(f => f !== g.inside), P = (sl, n) => g.at(g.L * sl / n).p; if (g.kids) { for (const sl of [0, 2]) pts.push({ i, slot: sl, faces: outF, p: P(sl, 4) }); for (const sl of [1, 3]) pts.push({ i, slot: sl, faces: [g.inside], p: P(sl, 4) }); } else if (quad.has(i)) { for (const sl of [0, 1, 2, 3]) pts.push({ i, slot: sl, faces: outF, p: P(sl, 4) }); } else for (const sl of [0, 1]) pts.push({ i, slot: sl, faces: outF, p: P(sl, 2) }); }
           if (pts.length % 2 || pts.length > 20) continue;
           for (const X of [0, 1]) {
             const segs = [], wk = (q) => `w${q.i}.${q.slot}`;
@@ -830,7 +833,7 @@
               else if (c === 2) { segs.push({ t: t0, a, b: `w${i}.0`, pa }); segs.push({ t: 1 - t0, a: `w${i}.0`, b: `w${i}.1` }); segs.push({ t: t1, a: `w${i}.1`, b, pb }); }
               else segs.push({ t: t0, a, b, pa, pb });
             });
-            for (const i of loops) { const g = geo[i]; if (g.kids) [0, 1, 2, 3].forEach(sl => segs.push({ t: (sl % 2) ^ X, a: `w${i}.${sl}`, b: `w${i}.${(sl + 1) % 4}` })); else { segs.push({ t: 0, a: `w${i}.0`, b: `w${i}.1` }); segs.push({ t: 1, a: `w${i}.0`, b: `w${i}.1` }); } }
+            for (const i of loops) { const g = geo[i]; if (g.kids || quad.has(i)) [0, 1, 2, 3].forEach(sl => segs.push({ t: (sl % 2) ^ X, a: `w${i}.${sl}`, b: `w${i}.${(sl + 1) % 4}` })); else { segs.push({ t: 0, a: `w${i}.0`, b: `w${i}.1` }); segs.push({ t: 1, a: `w${i}.0`, b: `w${i}.1` }); } }
             // pair the red line ends depth first, nearest partner first, dropping any partial pairing that
             // already closes a loop, branches, or joins two ends on the same edge of a sheet
             const found = (() => {
@@ -852,8 +855,8 @@
               };
               return rec();
             })();
-            if (found) good.push({ sw, type, X, pts, m: found });
-            if (!loops.some(i => geo[i].kids)) break;
+            if (found) good.push({ sw, type, X, pts, m: found, quad });
+            if (!loops.some(i => geo[i].kids || quad.has(i))) break;
           }
           if (good.length >= 6) break;
         }
@@ -880,6 +883,11 @@
           return !o || (q.slot === 0 ? s < o.s - m : s > o.s + m) || (cand.sw.get(q.i) || 0) < 2;
         }
         const P = (sl) => placed.get(`${q.i}.${sl}`);
+        if (cand.quad.has(q.i)) {           // four splits, in order around the shape, well apart
+          const pl = [0, 1, 2, 3].filter(sl => sl !== q.slot && P(sl)).map(sl => [sl, P(sl).s]).concat([[q.slot, s]]).sort((u, v) => u[0] - v[0]);
+          let prev = 0; for (let k = 1; k < pl.length; k++) { const d = cyc(q.i, pl[0][1], pl[k][1]); if (d - prev < 0.1 * g.L) return false; prev = d; }
+          return pl.length < 2 || g.L - prev > 0.1 * g.L;
+        }
         if (g.kids) {
           if (q.slot === 0) return true;
           if (q.slot === 2) return P(0) ? cyc(q.i, P(0).s, s) > 0.25 * g.L && cyc(q.i, s, P(0).s) > 0.25 * g.L : true;
@@ -916,8 +924,8 @@
       const sub = (i, s0, s1) => { const g = geo[i], e = g.loop ? cyc(i, s0, s1) : s1 - s0, mid = []; for (let k = 0; k < g.pts.length; k++) { const d = g.loop ? cyc(i, s0, g.cum[k]) : g.cum[k] - s0; if (d > 1e-12 && d < e - 1e-12) mid.push([d, g.pts[k]]); } return [g.at(s0).p, ...mid.sort((u, v) => u[0] - v[0]).map(u => u[1]), g.at(g.loop ? s1 : s1).p]; };
       geo.forEach((g, i) => {
         if (g.loop) {
-          const slots = g.kids ? [0, 1, 2, 3] : [0, 1], W = slots.map(s => placed.get(`${i}.${s}`));
-          W.forEach((w, k) => { const w2 = W[(k + 1) % W.length], q = sub(i, w.s, w2.s); q[0] = w.p; q[q.length - 1] = w2.p; outline.push({ t: T[g.kids ? (k % 2) ^ cand.X : k % 2], pts: q, kind: "outline", len: plen(q) }); });
+          const four = g.kids || cand.quad.has(i), slots = four ? [0, 1, 2, 3] : [0, 1], W = slots.map(s => placed.get(`${i}.${s}`));
+          W.forEach((w, k) => { const w2 = W[(k + 1) % W.length], q = sub(i, w.s, w2.s); q[0] = w.p; q[q.length - 1] = w2.p; outline.push({ t: T[four ? (k % 2) ^ cand.X : k % 2], pts: q, kind: "outline", len: plen(q) }); });
           return;
         }
         const t0 = cand.type(g.ends[0]), t1 = cand.type(g.ends[1]);
@@ -1015,11 +1023,17 @@
   function analysePlain(F, M, opt = {}) {
     const A = opt.mask || F.map(v => v > 0.5 ? 1 : 0);
     const D0 = compose(F, A, M, () => 0);
-    let r = solveDesign(D0, M, opt); if (r) return r;
+    const d = Math.round((opt.cap || 0.07) * M) / M;
+    let r;
+    // a small square in every corner, the drawing threaded to them with red lines (the guide's Pac-Man, page 10)
+    if (opt.corners === 4) {
+      const D4 = compose(F, A, M, (x, y) => (Math.min(x, 1 - x) < d && Math.min(y, 1 - y) < d) ? 1 : 0);
+      r = solveDesign(D4, M, { ...opt, maxEvals: 12000 }); if (r) return r;
+    }
+    r = solveDesign(D0, M, opt); if (r) { if (opt.corners === 4) r.warn.unshift("Four corner squares need a drawing in the middle, without holes, to join them to, so this uses fewer."); return r; }
     // Every cut runs from an edge to the opposite edge, so the top and bottom need as many colour changes
     // as each other, and so do the left and right. Small squares in the corners (the guide's page 10) and
     // small notches along an edge fix the counts; try the fewest that balance them.
-    const d = Math.round((opt.cap || 0.07) * M) / M;
     const marks = [[0, 0], [1, 1], [1, 0], [0, 1]].map(([cx, cy]) => ({ cx, cy, w: d, h: d }));
     for (const t of [0.2, 0.35, 0.5, 0.65, 0.8]) marks.push({ cx: t, cy: 0, w: d / 2, h: d }, { cx: t, cy: 1, w: d / 2, h: d }, { cx: 0, cy: t, w: d, h: d / 2 }, { cx: 1, cy: t, w: d, h: d / 2 });
     const bgOf = (set) => (x, y) => set.some(m => Math.abs(x - m.cx) < m.w && Math.abs(y - m.cy) < m.h) ? 1 : 0;
@@ -1032,7 +1046,7 @@
       if (!set.length) continue;
       const D = compose(F, A, M, bgOf(set)); if (!balanced(D)) continue;
       if (++evals > 8) break;
-      r = solveDesign(D, M, { ...opt, maxEvals: 6000 }); if (r) { if (set.some(m => m.w !== m.h)) r.warn.unshift("Small notches were added along the edge: every cut runs from one edge to the opposite one, so opposite edges need the same number of colour changes."); return r; }
+      r = solveDesign(D, M, { ...opt, maxEvals: 6000 }); if (r) { if (opt.corners === 4) r.warn.unshift("Four corner squares need a drawing in the middle, without holes, to join them to, so this uses fewer."); if (set.some(m => m.w !== m.h)) r.warn.unshift("Small notches were added along the edge: every cut runs from one edge to the opposite one, so opposite edges need the same number of colour changes."); return r; }
     }
     const k = analyseKeep(F, M, opt); if (k.ok) return k;
     return failRes("Couldn't join the cuts into strips from edge to edge. Opposite edges of the heart's square need the same number of colour changes, and shapes need room for red lines between them.", D0);
