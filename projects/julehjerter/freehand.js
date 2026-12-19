@@ -734,6 +734,8 @@
         const runs = []; for (let k = 0; k < n; k++) if (!free[k] && segLen(P[k], P[k + 1]) > 1e-9) { const d = [P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1]]; runs.push(d); }
         if (runs.length >= 2) { const a = runs[0], b = runs[runs.length - 1], va = Math.abs(a[1]) > Math.abs(a[0]), vb = Math.abs(b[1]) > Math.abs(b[0]);
           nat = va !== vb ? 1 : (a[0] * b[0] + a[1] * b[1] < 0 ? 2 : 0); }
+        // edge to edge with no strip edges to go by: a corner needs one change, a U back to the same edge two
+        else if (pc.ends && pc.ends[0].kind === "e" && pc.ends[1].kind === "e") nat = pc.ends[0].et !== pc.ends[1].et ? 1 : pc.ends[0].edge === pc.ends[1].edge ? 2 : 0;
       }
       let inside = null;
       if (pc.loop) { const { p, d } = at(L / 2), l = Math.hypot(d[0], d[1]) || 1, q = [p[0] - d[1] / l * 1.3 * px, p[1] + d[0] / l * 1.3 * px]; const fin = inPoly(q, P) ? faceAt(q) : faceAt([p[0] + d[1] / l * 1.3 * px, p[1] - d[0] / l * 1.3 * px]); inside = fin; }
@@ -781,6 +783,19 @@
       }
       return true;
     };
+    const partialOK = (segs) => {          // no branching, no closed loops, no path from an edge back to the same edge
+      for (const t of [0, 1]) {
+        const L = segs.filter(s => s.t === t || s.t === 2);
+        const par = new Map(), deg = new Map(), find = (x) => { while (par.get(x) !== x) { par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
+        for (const s of L) for (const k of [s.a, s.b]) { if (!par.has(k)) par.set(k, k); deg.set(k, (deg.get(k) || 0) + 1); if (deg.get(k) > 2) return false; }
+        for (const s of L) { const ra = find(s.a), rb = find(s.b); if (ra === rb) return false; par.set(ra, rb); }
+        const ax = t === 0 ? 1 : 0, side = new Map(), lo = [], hi = [];
+        for (const s of L) for (const [k, p] of [[s.a, s.pa], [s.b, s.pb]]) if (p && (p[ax] === 0 || p[ax] === 1)) { (p[ax] === 0 ? lo : hi).push([k, p[1 - ax]]); const r = find(k), v = side.get(r); if (v === undefined) side.set(r, p[ax]); else if (v === p[ax] || v === 2) return false; else side.set(r, 2); }
+        // a finished path must join the k-th end on one edge to the k-th on the opposite edge
+        if (lo.length === hi.length) { lo.sort((u, v) => u[1] - v[1]); hi.sort((u, v) => u[1] - v[1]); const rank = new Map(); lo.forEach(([k], i) => rank.set(find(k), i)); for (let i = 0; i < hi.length; i++) { const r = rank.get(find(hi[i][0])); if (r !== undefined && r !== i) return false; } }
+      }
+      return true;
+    };
     const endKey = (i, j) => { const e = geo[i].ends[j]; return e.kind === "s" ? e.id : `e${i}.${j}`; };
     const endPt = (i, j) => geo[i].ends[j].kind === "e" ? geo[i].pts[j ? geo[i].pts.length - 1 : 0] : null;
     const matchings = (pts) => {           // pair red line ends that share an area
@@ -803,9 +818,9 @@
         for (const type of sols) {
           // red line ends: one or two on each stretch that changes sheet, two or four on each loop
           const pts = [];
-          for (const [i, c] of sw) for (let sl = 0; sl < c; sl++) pts.push({ i, slot: sl, faces: geo[i].sides });
-          for (const i of loops) { const g = geo[i], outF = g.sides.filter(f => f !== g.inside); if (g.kids) { for (const sl of [0, 2]) pts.push({ i, slot: sl, faces: outF }); for (const sl of [1, 3]) pts.push({ i, slot: sl, faces: [g.inside] }); } else for (const sl of [0, 1]) pts.push({ i, slot: sl, faces: outF }); }
-          if (pts.length % 2 || pts.length > 14) continue;
+          for (const [i, c] of sw) for (let sl = 0; sl < c; sl++) pts.push({ i, slot: sl, faces: geo[i].sides, p: geo[i].at(geo[i].L * (sl + 1) / (c + 1)).p });
+          for (const i of loops) { const g = geo[i], outF = g.sides.filter(f => f !== g.inside), P = (sl, n) => g.at(g.L * sl / n).p; if (g.kids) { for (const sl of [0, 2]) pts.push({ i, slot: sl, faces: outF, p: P(sl, 4) }); for (const sl of [1, 3]) pts.push({ i, slot: sl, faces: [g.inside], p: P(sl, 4) }); } else for (const sl of [0, 1]) pts.push({ i, slot: sl, faces: outF, p: P(sl, 2) }); }
+          if (pts.length % 2 || pts.length > 20) continue;
           for (const X of [0, 1]) {
             const segs = [], wk = (q) => `w${q.i}.${q.slot}`;
             geo.forEach((g, i) => {
@@ -816,17 +831,35 @@
               else segs.push({ t: t0, a, b, pa, pb });
             });
             for (const i of loops) { const g = geo[i]; if (g.kids) [0, 1, 2, 3].forEach(sl => segs.push({ t: (sl % 2) ^ X, a: `w${i}.${sl}`, b: `w${i}.${(sl + 1) % 4}` })); else { segs.push({ t: 0, a: `w${i}.0`, b: `w${i}.1` }); segs.push({ t: 1, a: `w${i}.0`, b: `w${i}.1` }); } }
-            for (const m of matchings(pts)) {
-              if (++evals > (opt.maxEvals || 30000)) break;
-              const all = segs.concat(m.map(([a, b]) => ({ t: 2, a: wk(pts[a]), b: wk(pts[b]) })));
-              if (pathsOK(all)) { good.push({ sw, type, X, pts, m }); break; }
-            }
+            // pair the red line ends depth first, nearest partner first, dropping any partial pairing that
+            // already closes a loop, branches, or joins two ends on the same edge of a sheet
+            const found = (() => {
+              const used = new Array(pts.length).fill(false), acc = [];
+              const rec = () => {
+                if (++evals > (opt.maxEvals || 30000)) return null;
+                const a = used.indexOf(false);
+                if (a < 0) { const all = segs.concat(acc.map(([x, y]) => ({ t: 2, a: wk(pts[x]), b: wk(pts[y]) }))); return pathsOK(all) ? acc.slice() : null; }
+                used[a] = true;
+                const opts = []; for (let b = a + 1; b < pts.length; b++) if (!used[b]) { const f = pts[a].faces.filter(x => pts[b].faces.includes(x)); if (f.length) opts.push([b, f, segLen(pts[a].p, pts[b].p)]); }
+                opts.sort((u, v) => u[2] - v[2]);
+                for (const [b, f] of opts) {
+                  used[b] = true; acc.push([a, b, f]);
+                  if (partialOK(segs.concat(acc.map(([x, y]) => ({ t: 2, a: wk(pts[x]), b: wk(pts[y]) }))))) { const r = rec(); if (r) return r; }
+                  acc.pop(); used[b] = false;
+                  if (evals > (opt.maxEvals || 30000)) break;
+                }
+                used[a] = false; return null;
+              };
+              return rec();
+            })();
+            if (found) good.push({ sw, type, X, pts, m: found });
             if (!loops.some(i => geo[i].kids)) break;
           }
           if (good.length >= 6) break;
         }
       }
     }
+    if (opt.debug) opt.debug({ geo, good, evals, cands, loops });
     if (!good.length) return null;
     // geometry: place the red line ends and route the red lines
     const K = kit(M, face);
@@ -948,19 +981,63 @@
   }
   // Plain background: your drawing as drawn; if nothing reaches the edge, two small corner squares
   // are added and the shapes are threaded between them with red lines (the guide's Pac-Man, page 10).
+  // A drawing made of boxes that line up into straight strips can also be braided as a weave in which
+  // some strips go over (or under) two in a row: one straight cut per line, and each crossing's
+  // over/under taken from the colour of its box. Returns the strip design, or null.
+  function gridWeave(D, M) {
+    const lines = (vert) => {
+      const cnt = new Float32Array(M - 1);
+      for (let a = 0; a + 1 < M; a++) for (let b = 0; b < M; b++) { const p = vert ? b * M + a : a * M + b, q = vert ? b * M + a + 1 : (a + 1) * M + b; if ((D[p] > 0.5) !== (D[q] > 0.5)) cnt[a]++; }
+      const out = []; let k = 0;
+      while (k < M - 1) { if (!cnt[k]) { k++; continue; } let s = 0, w = 0, j = k; while (j < M - 1 && cnt[j]) { s += cnt[j] * (j + 1); w += cnt[j]; j++; } if (j - k > 4) return null; out.push(s / w / M); k = j; }
+      return out;
+    };
+    const xs = lines(true), ys = lines(false);
+    if (!xs || !ys || !xs.length || xs.length > 9 || ys.length > 9) return null;
+    const X = [0, ...xs, 1], Y = [0, ...ys, 1];
+    for (let k = 1; k < X.length; k++) if (X[k] - X[k - 1] < 0.06) return null;
+    for (let k = 1; k < Y.length; k++) if (Y[k] - Y[k - 1] < 0.06) return null;
+    const col = [];
+    for (let i = 0; i + 1 < X.length; i++) { col.push([]); for (let j = 0; j + 1 < Y.length; j++) {
+      let one = 0, all = 0;
+      for (let y = Math.ceil(Y[j] * M) + 1; y < Math.floor(Y[j + 1] * M) - 1; y++) for (let x = Math.ceil(X[i] * M) + 1; x < Math.floor(X[i + 1] * M) - 1; x++) { all++; if (D[y * M + x] > 0.5) one++; }
+      if (!all || (one > 0.03 * all && one < 0.97 * all)) return null;
+      col[i].push(one > all / 2 ? 1 : 0);
+    } }
+    const cut = (p) => ({ a: p, b: p, shape: "straight", amp: 0, n: 2, dir: 1 });
+    return { symmetric: false, blue: xs.map(cut), green: ys.map(cut), flips: col.map((r, i) => r.map((c, j) => ((i + j + 1) & 1) ^ c)) };
+  }
+  function edgeCounts(D, M) {     // colour changes along the top, bottom, left and right edges
+    const c = [0, 0, 0, 0], v = (x, y) => D[y * M + x] > 0.5;
+    for (let k = 0; k + 1 < M; k++) { if (v(k, 0) !== v(k + 1, 0)) c[0]++; if (v(k, M - 1) !== v(k + 1, M - 1)) c[1]++; if (v(0, k) !== v(0, k + 1)) c[2]++; if (v(M - 1, k) !== v(M - 1, k + 1)) c[3]++; }
+    return c;
+  }
   function analysePlain(F, M, opt = {}) {
     const A = opt.mask || F.map(v => v > 0.5 ? 1 : 0);
     const D0 = compose(F, A, M, () => 0);
     let r = solveDesign(D0, M, opt); if (r) return r;
+    // Every cut runs from an edge to the opposite edge, so the top and bottom need as many colour changes
+    // as each other, and so do the left and right. Small squares in the corners (the guide's page 10) and
+    // small notches along an edge fix the counts; try the fewest that balance them.
     const d = Math.round((opt.cap || 0.07) * M) / M;
-    for (const pair of [[[0, 0], [1, 1]], [[1, 0], [0, 1]]]) {
-      const capped = (x, y) => pair.some(([cx, cy]) => Math.abs(x - cx) < d && Math.abs(y - cy) < d) ? 1 : 0;
-      const D = compose(F, A, M, capped);
-      r = solveDesign(D, M, opt); if (r) return r;
+    const marks = [[0, 0], [1, 1], [1, 0], [0, 1]].map(([cx, cy]) => ({ cx, cy, w: d, h: d }));
+    for (const t of [0.2, 0.35, 0.5, 0.65, 0.8]) marks.push({ cx: t, cy: 0, w: d / 2, h: d }, { cx: t, cy: 1, w: d / 2, h: d }, { cx: 0, cy: t, w: d, h: d / 2 }, { cx: 1, cy: t, w: d, h: d / 2 });
+    const bgOf = (set) => (x, y) => set.some(m => Math.abs(x - m.cx) < m.w && Math.abs(y - m.cy) < m.h) ? 1 : 0;
+    const tried = []; let evals = 0;
+    const balanced = (D) => { const c = edgeCounts(D, M); return c[0] === c[1] && c[2] === c[3]; };
+    const sets = [[]]; for (let i = 0; i < marks.length; i++) sets.push([marks[i]]);
+    for (let i = 0; i < marks.length; i++) for (let j = i + 1; j < marks.length; j++) sets.push([marks[i], marks[j]]);
+    for (let i = 0; i < marks.length; i++) for (let j = i + 1; j < marks.length; j++) for (let k = j + 1; k < marks.length; k++) sets.push([marks[i], marks[j], marks[k]]);
+    for (const set of sets) {
+      if (!set.length) continue;
+      const D = compose(F, A, M, bgOf(set)); if (!balanced(D)) continue;
+      if (++evals > 8) break;
+      r = solveDesign(D, M, { ...opt, maxEvals: 6000 }); if (r) { if (set.some(m => m.w !== m.h)) r.warn.unshift("Small notches were added along the edge: every cut runs from one edge to the opposite one, so opposite edges need the same number of colour changes."); return r; }
     }
     const k = analyseKeep(F, M, opt); if (k.ok) return k;
-    return failRes("Couldn't join the cuts into strips from edge to edge. Try giving the shapes more room.", D0);
+    return failRes("Couldn't join the cuts into strips from edge to edge. Opposite edges of the heart's square need the same number of colour changes, and shapes need room for red lines between them.", D0);
   }
+
 
   // Paint the outer ring of the field one colour (the "keep it off the edge" fix).
   function ringFix(F, M, w = 2) {
@@ -972,6 +1049,6 @@
     return G;
   }
 
-  const API = { blur, trace, simplify, splitChain, analyse, analyseKeep, analyseWoven, analyseWoven2, analysePlain, solveDesign, traceGraph, compose, checkLines, ringFix, edgeOf, polyDist, flipsAt };
+  const API = { blur, trace, simplify, splitChain, analyse, analyseKeep, analyseWoven, analyseWoven2, analysePlain, edgeCounts, gridWeave, solveDesign, traceGraph, compose, checkLines, ringFix, edgeOf, polyDist, flipsAt };
   if (typeof module !== "undefined" && module.exports) module.exports = API; else root.JulehjerteFree = API;
 })(typeof window !== "undefined" ? window : globalThis);
