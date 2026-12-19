@@ -74,7 +74,7 @@
       <div class="kicker">Danish Christmas · <span class="badge">Geometry, no data</span></div>
       <h1>Can you braid any picture into a <em>flettet julehjerte</em>?</h1>
       <p class="question">A real julehjerte is two folded sheets of paper, cut and braided into each other. The picture on the heart comes from where each sheet is cut, so you can't just colour in squares.</p>
-      <p class="lede">Draw freehand on the heart, start from one of five Christmas designs, or design the strips themselves: change their widths, slant them, make them wavy or scalloped with semicircles. The page works out where each sheet has to be cut. It checks the design against the six rules in <a href="https://alumni.ku.dk/medlemsfordele/jul/filer/christmashearts.pdf">DIKU associate professor Torben Mogensen's guide</a> and gives you two cutting templates to print. Every cut runs from one edge of its sheet to the opposite edge, as in the guide, so what you get is an ordinary braided heart whose strips bend around your picture. <strong id="lede-n">Most drawings pass</strong>.</p>
+      <p class="lede">Draw freehand on the heart, start from one of five Christmas designs, or design the strips themselves: change their widths, slant them, make them wavy or scalloped with semicircles. The page works out where each sheet has to be cut. It checks the design against the six rules in <a href="https://alumni.ku.dk/medlemsfordele/jul/filer/christmashearts.pdf">DIKU associate professor Torben Mogensen's guide</a> and gives you two cutting templates to print. Every cut runs from one edge of its sheet to the opposite edge, as in the guide. By default the page keeps your colours with Mogensen's Pac-Man trick: red lines, cut in both sheets, thread your shapes to two corners without changing any colour. <strong id="lede-n">Most drawings pass</strong>.</p>
     </section>
 
     <section class="toy">
@@ -104,6 +104,12 @@
           </div>
           <div id="free-tools">
             <div class="tools">
+              <div class="seg" role="group" aria-label="How the cuts reach the edge">
+                <button id="fs-keep" aria-pressed="true" title="Red lines, cut in both sheets, join your shapes to two corners: the colours stay as drawn">Keep my colours</button>
+                <button id="fs-weave" aria-pressed="false" title="Straight cuts to the edges: the background becomes woven squares">Woven background</button>
+              </div>
+            </div>
+            <div class="tools">
               <div class="seg" role="group" aria-label="Tool">
                 <button id="ft-brush" aria-pressed="true">✎ Brush</button>
                 <button id="ft-fill" aria-pressed="false" title="Draw an outline; it fills when you let go">◯ Fill an outline</button>
@@ -119,7 +125,7 @@
               <button id="f-undo">↶ Undo</button>
               <button id="f-clear">Clear</button>
             </div>
-            <p class="hint">Draw anything. When you let go, the page traces the outline of what you drew and decides, stretch by stretch, which sheet each cut goes in: stretches running along the left sheet's strips are cut in the left sheet, the rest in the right sheet. Then it extends every stretch with straight cuts out to the edges of its sheet, the way Mogensen does in his letter A, so the picture sits on a woven background of strips. No AI, just geometry.</p>
+            <p class="hint">Draw anything. When you let go, the page traces the outline of what you drew and decides, stretch by stretch, which sheet each cut goes in: stretches running along the left sheet's strips are cut in the left sheet, the rest in the right sheet. Then it joins everything to the edges. <b>Keep my colours</b> threads every shape on red lines, cut in both sheets, between two small corner squares, like Mogensen's Pac-Man: only those two squares change colour. <b>Woven background</b> extends every stretch straight to the edges, like his letter A, so the picture sits on woven squares. No AI, just geometry.</p>
           </div>
           <div id="strip-tools" hidden>
             <div class="tools">
@@ -149,13 +155,14 @@
           <div class="legend" id="cut-legend">
             <span><i style="border-color:var(--cut-b)"></i>cut in the left sheet</span>
             <span><i style="border-color:var(--cut-g)"></i>cut in the right sheet</span>
+            <span><i style="border-color:var(--cut-r)"></i>cut in both sheets</span>
             <span><i style="border-color:var(--bad);border-top-style:dotted"></i>breaks a rule</span>
             <span id="sel-legend" hidden><i style="border-color:var(--text-primary);border-top-width:5px"></i>picked cut</span>
           </div>
         </div>
         <div class="toy-side">
           <div class="kpi hero-kpi verdict-box"><div class="label">Can it be braided?</div><div class="value" id="v-val">–</div><div class="note" id="v-note"></div></div>
-          <div class="fixbar" id="fixbar"><button class="primary" id="b-fix">Make it braidable</button><span class="small muted" id="fix-note" style="align-self:center"></span></div>
+          <div class="fixbar" id="fixbar"><button class="primary" id="b-fix">Make it braidable</button><button id="b-weave" hidden>Try the woven background</button><span class="small muted" id="fix-note" style="align-self:center"></span></div>
           <ul class="rules" id="rules" aria-live="polite"></ul>
           <div class="warns" id="warns"></div>
           <div class="stats">
@@ -200,12 +207,13 @@
         </ol>
         <details style="margin-top:12px">
           <summary><b>Braiding a freehand picture</b></summary>
-          <p class="small">Every cut on the template runs from the round lobe to the fold, so each sheet falls into strips, exactly like the classic heart. The strips just aren't straight: they bend around your picture, and where a cut from the picture has to reach the edge it continues as a straight line.</p>
+          <p class="small"><b>Keep my colours.</b> Each sheet has a single cut from the base of the lobe to the fold: part red, part blue in the left sheet, part red, part green in the right sheet. Cut the red parts in both sheets. The two sheets are different, so fold and cut them one at a time (the guide does the same for its Pac-Man).</p>
           <ol class="small steps">
-            <li>Braid it like the classic heart: take the bottom strip of the left sheet and weave it through the right sheet's strips, starting at the tip, then the next strip, and so on.</li>
-            <li>The coloured preview tells you, at every crossing, which strip goes on the outside. Where the picture is drawn, the crossing is flipped compared to the plain checkerboard around it.</li>
-            <li>Wide crossings in the middle of the picture are just large squares of the same weave. Thin paper and a heart of 10 to 12 cm make the curves easier.</li>
+            <li>Each sheet is now two strips with wiggly edges, so this is a 2 × 2 heart: braid it like the smallest classic heart, starting at the tip.</li>
+            <li>Where a red line runs, the two sheets are cut in the same place and the colour doesn't change, so line them up carefully; a sloppy red line shows as a thin stripe of the other colour.</li>
+            <li>The preview shows which sheet is on the outside everywhere. The two small corner squares are the only places where the colour differs from your drawing.</li>
           </ol>
+          <p class="small"><b>Woven background.</b> More strips: every stretch of the outline continues straight to the edge, so you braid it like the classic heart, strip by strip from the tip, following the preview at each crossing.</p>
         </details>
       </div>
       <div class="card">
@@ -217,7 +225,7 @@
 
     <section class="answer" style="margin-top:22px">
       <div class="q">So, can you braid any picture into a julehjerte?</div>
-      <h2 id="ans-h">Most simple pictures, as long as every cut can reach the edge.</h2>
+      <h2 id="ans-h">Almost: with red lines, nearly any simple picture keeps its colours.</h2>
       <p id="ans-p1"></p>
       <p id="ans-p2"></p>
     </section>
@@ -233,10 +241,11 @@
         <li>The topmost green line touching one green edge is joined, through green and red lines, to the topmost green line touching the opposite edge, and so on for every pair.</li>
         <li>The same for blue lines and the two blue edges.</li>
       </ol>
-      <p><b>"Make it braidable".</b> It repaints a thin ring along the edge of the heart in one colour (whichever changes less). That keeps shapes from being sliced by the edge into slivers whose extensions crowd each other. <code>analysis/verify.mjs</code> runs the checker on every design, on random drawings of one to three circles, and on all 65.536 four-strip weaves.</p>
+      <p><b>"Make it braidable"</b> (woven background). It repaints a thin ring along the edge of the heart in one colour (whichever changes less). That keeps shapes from being sliced by the edge into slivers whose extensions crowd each other. <code>analysis/verify.mjs</code> runs the checker on every design, on random drawings of one to four circles with both methods, and on all 65.536 four-strip weaves.</p>
       <p><b>Freehand drawing.</b> The drawing is replayed onto a 128 × 128 canvas, lightly blurred, and its outlines are traced with marching squares. Each outline is split into stretches by direction: where it runs along the left sheet's strips it becomes a cut in the left sheet (blue), where it runs across them a cut in the right sheet (green), with some hysteresis around 45° and stretches under 5 % of the square merged into their neighbours.</p>
-      <p><b>Cuts that reach the edge.</b> A stretch on its own would be a slit floating in the middle of a sheet, and a sheet with slits but no strips can't be braided. Rules 5 and 6 say every cut has to belong to a line that runs from one edge of its sheet to the opposite one. So, as in the guide's letter A (page 13), the page extends both ends of every stretch with a straight cut along its sheet's strips out to the edge. It tries both directions and keeps the one that crosses the fewest other cuts. If an extension would run into another cut of the same sheet (rule 3), it bends to meet that cut's nearest end instead, so the two stretches share one edge-to-edge line. The extensions change the colour: crossing one swaps which sheet is on the outside, which is why the background becomes a checkerboard of strips. The preview is coloured from the final cuts, so what you see is what you braid. Then rules 1 to 6 are checked on the finished set of lines, with a union-find that pairs the k-th cut on one edge with the k-th on the opposite edge, plus warnings for strips under 4 mm and cuts under 5 mm.</p>
-      <p><b>Limits.</b> The guide also uses red lines, cut in both sheets, to join a blue and a green cut without a colour change; that is how it makes holes such as the inside of the A. The page does not place red lines yet. For a ring or a concave shape, an extension may have to run through the picture, which swaps its colour there; the page warns when that happens. Shapes placed side by side across the strips work best.</p>
+      <p><b>Keep my colours (default).</b> This is the method of the guide's Pac-Man heart (pages 8 to 10). Crossing a cut swaps which sheet is outside, so crossing a red line, cut in both sheets, swaps twice and changes nothing. The page puts a small corner square at two opposite corners of the heart's square (a blue and a green line from a point near the corner to the two edges) and runs red lines from one corner square, through every shape, to the other. The red lines are found by a breadth-first search over the free pixels, kept at least 1,5 pixels from every other cut, then pulled tight. Where a red line meets a shape's outline, the outline is split: one side is cut in the left sheet (blue), the other in the right sheet (green), whichever runs more along that sheet's strips. A shape with holes gets two more meeting points, one on each side, and its holes are threaded inside it the same way, recursively. So every red end meets one blue and one green end (rule 4), and each sheet gets exactly one cut from edge to edge, corner square to corner square (rules 5 and 6). The page tries both pairs of corners and keeps the one that passes, with the least drawing under the corner squares and the shortest red lines. Shapes that touch the edge are trimmed by a thin ring first.</p>
+      <p><b>Woven background.</b> A stretch on its own would be a slit floating in the middle of a sheet, and a sheet with slits but no strips can't be braided. Rules 5 and 6 say every cut has to belong to a line that runs from one edge of its sheet to the opposite one. So, as in the guide's letter A (page 13), the page extends both ends of every stretch with a straight cut along its sheet's strips out to the edge. It tries both directions and keeps the one that crosses the fewest other cuts. If an extension would run into another cut of the same sheet (rule 3), it bends to meet that cut's nearest end instead, so the two stretches share one edge-to-edge line. The extensions change the colour: crossing one swaps which sheet is on the outside, which is why the background becomes a checkerboard of strips. The preview is coloured from the final cuts, so what you see is what you braid. Then rules 1 to 6 are checked on the finished set of lines, with a union-find that pairs the k-th cut on one edge with the k-th on the opposite edge, plus warnings for strips under 4 mm and cuts under 5 mm.</p>
+      <p><b>Limits.</b> Keeping the colours gives each sheet only two strips, so the pieces are large and the red lines must be cut precisely in both sheets. It fails when shapes are packed so tightly that no red line fits between them. With the woven background, an extension may have to run through a ring or a concave shape and swap its colour there; the page warns when that happens.</p>
       <p><b>Designing the strips.</b> The second mode follows the guide's other advice: strips need not be even (a narrow middle is a common style), cuts can be slanted, and they can curve, including semicircles that "must face the correct way" (the flip button). Each left-sheet cut is a curve x = f(y) from lobe to fold, each right-sheet cut a curve y = g(x); with "Mirror" on, the right sheet's cuts are the exact mirror image of the left sheet's. Because every cut runs edge to edge with no red lines, rules 4 to 6 hold by construction, and the page checks rules 1 to 3 numerically at 400 points along every cut (no cut leaves through a side edge, neighbouring cuts never meet). It also reports the narrowest strip in millimetres and Mogensen's warning when a bottom strip widens towards the tip.</p>
       <p><b>Over two, under two.</b> The guide also says a strip can pass over several strips in a row (for dogtooth or pixel patterns). Clicking a crossing swaps it, and the page then checks the weave the way the previous version of this page did: put an arrow from the strip on top to the strip below at every crossing; the heart holds exactly when every strip can reach every other along the arrows (a strongly connected graph), otherwise a strip or a block of strips lifts off. As a check, this rule accepts 22.730 of the 65.536 possible 4 × 4 patterns, the same exact count as before.</p>
       <p><b>Caveats.</b> Mogensen's six rules are sufficient, not necessary: they describe hearts where every single-sheet cut is a colour change. Weaves where a strip goes over two strips in a row fall outside them, so the page checks those with the weave rule instead. A staircase edge becomes many short slits, which are fiddly at small sizes: the "Shortest cut" tile shows how short they get. Heavy paper and cuts under about 5 mm make braiding hard. The previous version of this page counted woven patterns combinatorially; it was replaced because real julehjerter are not designed that way.</p>
@@ -281,6 +290,7 @@
       if (cuts) for (const l of cuts) s += `<line x1="${l.a[0]}" y1="${l.a[1]}" x2="${l.b[0]}" y2="${l.b[1]}" stroke="${col[l.t]}" stroke-width="0.2" stroke-linecap="round" pointer-events="none"/>`;
       if (opt.paths) for (const q of opt.paths) {
         if (q.sel) s += `<path d="${poly(q.pts)}" stroke="var(--text-primary)" stroke-opacity=".55" stroke-width=".55" fill="none" pointer-events="none"/>`;
+        if (q.t === "r") s += `<path d="${poly(q.pts)}" stroke="#fff" stroke-opacity=".85" stroke-width="${opt.thin ? .6 : .42}" fill="none" stroke-linecap="round" pointer-events="none"/>`;   // halo: red lines on red paper
         s += `<path d="${poly(q.pts)}" stroke="${q.bad ? "var(--bad)" : col[q.t]}" stroke-width="${opt.thin ? .35 : .2}" ${q.bad ? 'stroke-dasharray=".3 .2"' : ""} fill="none" stroke-linecap="round" pointer-events="none"/>`;
       }
       if (opt.handles) for (const h of opt.handles)
@@ -315,7 +325,7 @@
     const PRES = Object.keys(S.STRIP_PRESETS);
     function renderPresets() {
       if (mode === "free") {
-        $("presets").innerHTML = FREEPRE.map(k => `<button class="preset" data-k="${k}" aria-pressed="${k === currentF}">${(() => { const F0 = buildField(FREE_PRESETS[k].ops()); return heartSVG(null, { sw: 0.12, img: freeImage(F0, 96, FH.analyse(F0, FM).conns), label: FREE_PRESETS[k].name }); })()}<span>${FREE_PRESETS[k].name}</span></button>`).join("");
+        $("presets").innerHTML = FREEPRE.map(k => `<button class="preset" data-k="${k}" aria-pressed="${k === currentF}">${(() => { const F0 = buildField(FREE_PRESETS[k].ops()); return heartSVG(null, { sw: 0.12, img: (() => { const r0 = freeAnalyse(F0); return freeImage(r0.field || F0, 96, r0.conns); })(), label: FREE_PRESETS[k].name }); })()}<span>${FREE_PRESETS[k].name}</span></button>`).join("");
         return;
       }
       $("presets").innerHTML = mode === "pic"
@@ -489,7 +499,7 @@
     // The drawing is a list of operations (brush strokes, filled outlines, the edge fix), replayed
     // onto a 128 x 128 canvas; freehand.js traces the outlines of that picture and splits them into cuts.
     const FM = 128;
-    let ops = [], currentF = "bauble", fundo = [], ftool = "brush", fval = 1, drawing = null, field = null, fieldOps = null;
+    let ops = [], currentF = "pacman", fundo = [], ftool = "brush", fval = 1, drawing = null, field = null, fieldOps = null;
     const fcv = document.createElement("canvas"); fcv.width = fcv.height = FM;
     const fctx = fcv.getContext("2d", { willReadFrequently: true });
     function buildField(list) {
@@ -536,7 +546,7 @@
     function renderFreeEditor() {
       const bad = new Set(); for (const r of res.rules) if (!r.ok) for (const p of r.bad) bad.add(p);
       const paths = drawing ? [] : res.pieces.map(p => ({ t: p.t, pts: p.pts, bad: bad.has(p) }));
-      let svg = heartSVG(null, { gid: "hg", img: freeImage(field, 240, drawing ? [] : res.conns), paths: $("showcuts").checked ? paths : paths.filter(q => q.bad), thin: false, label: "Freehand editor: draw on the heart" });
+      let svg = heartSVG(null, { gid: "hg", img: freeImage(drawing ? field : res.field || field, 240, drawing ? [] : res.conns), paths: $("showcuts").checked ? paths : paths.filter(q => q.bad), thin: false, label: "Freehand editor: draw on the heart" });
       if (drawing && ftool === "fill" && drawing.op.pts.length > 1)
         svg = svg.replace("</g></svg>", `<path d="${poly(drawing.op.pts)}Z" fill="none" stroke="var(--text-primary)" stroke-width=".12" stroke-dasharray=".3 .2"/></g></svg>`);
       $("editor").innerHTML = svg;
@@ -559,6 +569,10 @@
       if (ftool === "brush" || pts.length % 3 === 0) { field = buildField(ops); renderFreeEditor(); }
     }
     $("f-undo").onclick = () => { if (fundo.length) { const o = JSON.parse(fundo.pop()); ops = o.ops; currentF = o.currentF; update(); } };
+    let fstyle = "keep";
+    const freeAnalyse = (F, o = {}) => fstyle === "keep" ? FH.analyseKeep(F, FM, o) : FH.analyse(F, FM, o);
+    for (const k of ["keep", "weave"]) $("fs-" + k).onclick = () => { fstyle = k; for (const j of ["keep", "weave"]) $("fs-" + j).setAttribute("aria-pressed", j === k); renderPresets(); update(); };
+    $("b-weave").onclick = () => $("fs-weave").click();
     $("f-clear").onclick = () => { fpush(); ops = []; currentF = "blank"; update(); };
     for (const k of ["brush", "fill"]) $("ft-" + k).onclick = () => { ftool = k; for (const j of ["brush", "fill"]) $("ft-" + j).setAttribute("aria-pressed", j === k); };
     for (const k of [1, 0]) $("fc-" + k).onclick = () => { fval = k; for (const j of [1, 0]) $("fc-" + j).setAttribute("aria-pressed", j === k); };
@@ -566,6 +580,8 @@
     const H = (u, h) => [(h + u) / 2, 1 - (h - u) / 2];
     const ring = (cu, ch, r, n = 72) => Array.from({ length: n }, (_, k) => H(cu + r * Math.cos(2 * Math.PI * k / n), ch + r * Math.sin(2 * Math.PI * k / n)));
     const FREE_PRESETS = {
+      pacman: { name: "Pac-Man", ops: () => [{ type: "fill", v: 1, pts: [H(-0.12, 0.92), ...Array.from({ length: 61 }, (_, k) => { const t = 0.62 + (2 * Math.PI - 1.24) * k / 60; return H(-0.12 + 0.34 * Math.cos(t), 0.92 + 0.34 * Math.sin(t)); })] },
+        { type: "fill", v: 1, pts: ring(0.42, 0.92, 0.075, 36) }] },
       bauble: { name: "Bauble", ops: () => [{ type: "fill", v: 1, pts: ring(0, 0.95, 0.38) }] },
       tree: { name: "Christmas tree", ops: () => [{ type: "fill", v: 1, pts: [H(0, 1.5), H(0.42, 0.6), H(0.1, 0.6), H(0.1, 0.42), H(-0.1, 0.42), H(-0.1, 0.6), H(-0.42, 0.6)] }] },
       star: { name: "Star", ops: () => [{ type: "fill", v: 1, pts: Array.from({ length: 8 }, (_, k) => { const a = Math.PI / 2 + Math.PI * k / 4, r = k % 2 ? 0.17 : 0.5; return H(r * Math.cos(a), 0.95 + r * Math.sin(a)); }) }] },
@@ -577,7 +593,7 @@
       blank: { name: "Blank", ops: () => [] },
     };
     const FREEPRE = Object.keys(FREE_PRESETS);
-    ops = FREE_PRESETS.bauble.ops();
+    ops = FREE_PRESETS.pacman.ops();
 
     // ---------- verdict ----------
     function renderVerdict() {
@@ -602,9 +618,12 @@
         $("s-stripsn").textContent = sL && sR ? (sL === 1 && sR === 1 ? "no strips: a picture held by slits" : "cuts that run edge to edge") : "edge cuts don't pair up";
       } else if (mode === "free") {
         const st = res.stats, sz = sizeCm();
-        const canFix = !ok && FH.analyse(FH.ringFix(field, FM, 6), FM, { sizeCm: sz }).ok;   // only offer the fix when it works
-        $("fixbar").classList.toggle("show", canFix);
-        $("fix-note").textContent = canFix ? "Repaints a thin ring along the edge of the heart." : "";
+        // only offer a fix that works: the edge ring for the woven background, the woven background for "keep my colours"
+        const canFix = !ok && fstyle === "weave" && FH.analyse(FH.ringFix(field, FM, 6), FM, { sizeCm: sz }).ok;
+        const canWeave = !ok && fstyle === "keep" && FH.analyse(FH.ringFix(field, FM, 6), FM, { sizeCm: sz }).ok;
+        $("b-fix").hidden = !canFix; $("b-weave").hidden = !canWeave;
+        $("fixbar").classList.toggle("show", canFix || canWeave);
+        $("fix-note").textContent = canFix ? "Repaints a thin ring along the edge of the heart." : canWeave ? "Straight cuts to the edges instead of red lines: the background turns into woven squares." : "";
         $("s-cl").textContent = st.cutsL; $("s-cln").textContent = `${fmt(st.lenL * sz, 1)} cm of cutting`;
         $("s-cr").textContent = st.cutsR; $("s-crn").textContent = `${fmt(st.lenR * sz, 1)} cm of cutting`;
         $("s-short-l").textContent = "Shortest cut";
@@ -632,7 +651,7 @@
     // Left sheet: the square as drawn. Right sheet: the square turned 90° counter-clockwise, (x,y) -> (y, N-x).
     function sheetCuts(which) {
       const col = { b: "#1d5fd1", g: "#0a8a3a", r: "#d0142c" };
-      if (mode === "free") return res.pieces.filter(p => p.t === (which === "L" ? "b" : "g")).map(p => ({ pts: p.pts.map(q => [q[0] * N, q[1] * N]), col: col[p.t] }));
+      if (mode === "free") return res.pieces.filter(p => p.t === (which === "L" ? "b" : "g") || p.t === "r").map(p => ({ pts: p.pts.map(q => [q[0] * N, q[1] * N]), col: col[p.t] }));
       if (mode === "pic") {
         const want = which === "L" ? "b" : "g";
         return res.lines.filter(l => l.t === want || l.t === "r").map(l => ({ pts: [l.a, l.b], col: col[l.t] }));
@@ -690,30 +709,33 @@
     };
 
     // ---------- answer text: how many random scribbles pass, before and after the ring fix ----------
-    function scribbleStats() {
+    // Random circles through both methods, a few at a time so the page stays responsive.
+    async function scribbleStats() {
       let seed = 2024; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
       const A = new Float32Array(FM * FM), out = [];
       for (const n of [1, 2, 3]) {
-        let pass = 0, fixed = 0; const trials = 60;
+        let keep = 0, weave = 0; const trials = 40;
         for (let t = 0; t < trials; t++) {
           const cs = Array.from({ length: n }, () => [rnd(), rnd(), 0.05 + rnd() * 0.25]);
           for (let y = 0; y < FM; y++) for (let x = 0; x < FM; x++) { const u = (x + .5) / FM, v = (y + .5) / FM; A[y * FM + x] = cs.some(([cx, cy, r]) => (u - cx) ** 2 + (v - cy) ** 2 < r * r) ? 1 : 0; }
-          if (FH.analyse(A, FM).ok) pass++;
-          if (FH.analyse(FH.ringFix(A, FM, 6), FM).ok) fixed++;
+          if (FH.analyseKeep(A, FM).ok) keep++;
+          if (FH.analyse(FH.ringFix(A, FM, 6), FM).ok) weave++;
+          if (t % 4 === 3) await new Promise(r => setTimeout(r, 0));
         }
-        out.push({ n, trials, pass, fixed });
+        out.push({ n, trials, keep, weave });
       }
       return out;
     }
-    function renderAnswer() {
-      const s = scribbleStats(), pc = (a, b) => fmt(100 * a / b) + " %", one = s[0], two = s[1], three = s[2];
-      $("lede-n").textContent = `${pc(one.fixed, one.trials)} of random one-shape drawings pass`;
-      $("ans-p1").innerHTML = `I dropped random circles on the heart, of random size and place, sometimes overlapping and sometimes cut off by the edge, and ran each drawing through the same check as above. With one circle, <b>${pc(one.pass, one.trials)}</b> pass as drawn and <b>${pc(one.fixed, one.trials)}</b> after "Make it braidable". With two, ${pc(two.pass, two.trials)} and ${pc(two.fixed, two.trials)}; with three, ${pc(three.pass, three.trials)} and ${pc(three.fixed, three.trials)}.`;
-      $("ans-p2").textContent = "The limit is rule 3. Every stretch of outline needs its own cut out to the edge, and two cuts in the same sheet may never meet. With several shapes, one shape's extension tends to run into the side of another, and when bending it to that shape's nearest end doesn't help, the drawing fails. Shapes side by side across the strips, rather than stacked along them, braid best. Holes need Mogensen's red lines, which this page does not place yet. Strip designs are freer: any widths, slants, waves or semicircles braid, as long as two cuts in the same sheet never meet and the strips stay wide enough to pull through.";
+    async function renderAnswer() {
+      $("ans-p1").textContent = "Testing random drawings…";
+      const s = await scribbleStats(), pc = (a, b) => fmt(100 * a / b) + " %", [one, two, three] = s;
+      $("lede-n").textContent = `${pc(one.keep, one.trials)} of random one-shape drawings keep their colours`;
+      $("ans-p1").innerHTML = `I dropped random circles on the heart, of random size and place, sometimes overlapping and sometimes cut off by the edge, and ran each drawing through the same checks as above. With <b>Keep my colours</b>, <b>${pc(one.keep, one.trials)}</b> of one-circle drawings pass, ${pc(two.keep, two.trials)} with two circles and ${pc(three.keep, three.trials)} with three. With the woven background (after "Make it braidable") it's ${pc(one.weave, one.trials)}, ${pc(two.weave, two.trials)} and ${pc(three.weave, three.trials)}.`;
+      $("ans-p2").textContent = "Red lines are what make the difference. They are cut in both sheets, so they join shapes to the edges without changing any colour, and the only price is two small corner squares. The drawings that still fail have shapes packed so tightly that no red line fits between them. The woven background fails more often because every stretch of outline needs its own straight cut to the edge, and with several shapes those cuts run into each other (rule 3). Strip designs are freer still: any widths, slants, waves or semicircles braid, as long as two cuts in the same sheet never meet and the strips stay wide enough to pull through.";
     }
 
     function update() {
-      if (mode === "free") { field = buildField(ops); res = FH.analyse(field, FM, { sizeCm: sizeCm() }); D = null; }
+      if (mode === "free") { field = buildField(ops); res = freeAnalyse(field, { sizeCm: sizeCm() }); D = null; }
       else if (mode === "pic") { res = J.check(G); D = null; }
       else { if (!SD.symmetric) ensureGreen(); D = S.design(SD); res = S.check(D, { sizeCm: sizeCm() }); }
       for (const b of document.querySelectorAll(".preset")) b.setAttribute("aria-pressed", b.dataset.k === (mode === "pic" ? current : mode === "free" ? currentF : currentS));
