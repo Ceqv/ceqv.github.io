@@ -56,6 +56,11 @@ https://alumni.ku.dk/medlemsfordele/jul/filer/christmashearts.pdf). No data, no 
 - `../freehand.js` `gridWeave` – a drawing of boxes that line up into straight strips becomes a strip design with
   swapped crossings (strips over two in a row); the page offers it when the cut solver fails. `verify.mjs`
   section 10: a staircase braids; separate boxes on a 5 x 5 grid don't (four strips never change side).
+- Four corner squares (`analysePlain` with `corners: 4`, the page's default): a small square in every corner and the
+  drawing threaded to all four, as in the guide's Pac-Man (page 10). For this the solver may split a closed shape in
+  four (blue, green, blue, green) with a red line at each split. Shapes with holes fall back to fewer corners.
+  Stripes along all four edges can't be combined with this: their cuts would wall the picture off from the corners
+  (a red line may not cross a cut), and a picture alone inside one strip crossing has nothing to join to.
 - `verify.mjs` – `node projects/julehjerter/analysis/verify.mjs`: the pixel model's presets and random drawings,
   all strip presets, mirroring, the weave rule (exactly 22,730 of the 65,536 four-strip over/under patterns, the
   count from the earlier version of this project), and freehand shapes whose cuts must reach the edges.
