@@ -61,6 +61,12 @@ https://alumni.ku.dk/medlemsfordele/jul/filer/christmashearts.pdf). No data, no 
   four (blue, green, blue, green) with a red line at each split. Shapes with holes fall back to fewer corners.
   Stripes along all four edges can't be combined with this: their cuts would wall the picture off from the corners
   (a red line may not cross a cut), and a picture alone inside one strip crossing has nothing to join to.
+- Woven canvas (page option, on by default): the square 0.3-0.7 is left plain in the middle of the woven heart so you
+  can draw in it. Its edges sit between the strip lines for 3 to 6 strips, so the solver can start red lines there;
+  a canvas whose edges lie on strip lines can't be cut (every stretch of its outline would be a strip edge). Tested
+  with empty canvases, circles and a Pac-Man for 3 to 6 strips.
+- Speed: the page no longer reruns the random-drawing tests on load (the numbers come from this file), no longer
+  solves each drawing a second time for the other background, and the search stops after 12,000 tries.
 - `verify.mjs` – `node projects/julehjerter/analysis/verify.mjs`: the pixel model's presets and random drawings,
   all strip presets, mirroring, the weave rule (exactly 22,730 of the 65,536 four-strip over/under patterns, the
   count from the earlier version of this project), and freehand shapes whose cuts must reach the edges.
