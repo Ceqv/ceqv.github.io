@@ -287,6 +287,43 @@
     return f ^ (conns.flip0 ? 1 : 0);
   }
 
+  // Pixel-grid helpers for routing red lines: distance stamps, breadth-first search, pulling paths tight.
+  // reg gives each pixel a region id; a route stays inside one region.
+  function kit(M, reg) {
+    const px = 1 / M;
+    const ptSeg = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1e-12; let t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L; t = Math.max(0, Math.min(1, t)); return [Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy), t]; };
+    const stamp = (mask, pts, r, closed) => {       // mark cells within r of a polyline
+      const m = closed ? pts.length : pts.length - 1;
+      for (let k = 0; k < m; k++) {
+        const a = pts[k], b = pts[(k + 1) % pts.length];
+        const x0 = Math.max(0, Math.floor((Math.min(a[0], b[0]) - r) * M)), x1 = Math.min(M - 1, Math.ceil((Math.max(a[0], b[0]) + r) * M));
+        const y0 = Math.max(0, Math.floor((Math.min(a[1], b[1]) - r) * M)), y1 = Math.min(M - 1, Math.ceil((Math.max(a[1], b[1]) + r) * M));
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (ptSeg([(x + .5) * px, (y + .5) * px], a, b)[0] < r) mask[y * M + x] = 1;
+      }
+    };
+    const cell = (k) => [((k % M) + .5) * px, (Math.floor(k / M) + .5) * px];
+    // breadth-first search over free pixels of one region, then pull the path tight
+    function route(blk, R, sources, isTarget) {
+      const prev = new Int32Array(M * M).fill(-2), q = [];
+      for (const k of sources) if (!blk[k] && reg[k] === R && prev[k] === -2) { prev[k] = -1; q.push(k); }
+      for (let h = 0; h < q.length; h++) {
+        const k = q[h];
+        if (isTarget(k)) { const path = []; for (let c = k; c >= 0; c = prev[c]) path.push(c); return path.reverse(); }
+        const x = k % M, y = (k - x) / M;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx, yy = y + dy; if ((!dx && !dy) || xx < 0 || yy < 0 || xx >= M || yy >= M) continue;
+          const j = yy * M + xx; if (prev[j] !== -2 || blk[j] || reg[j] !== R) continue;
+          if (dx && dy && (blk[y * M + xx] || blk[yy * M + x])) continue;
+          prev[j] = k; q.push(j);
+        }
+      }
+      return null;
+    }
+    const clear = (blk, R, a, b) => { const L = segLen(a, b), m = Math.ceil(L / (0.4 * px)); for (let t = 0; t <= m; t++) { const x = Math.floor((a[0] + (b[0] - a[0]) * t / m) * M), y = Math.floor((a[1] + (b[1] - a[1]) * t / m) * M), k = y * M + x; if (blk[k] || reg[k] !== R) return false; } return true; };
+    const pull = (blk, R, pts) => { const out = [pts[0]]; let i = 0; while (i < pts.length - 1) { let j = pts.length - 1; while (j > i + 1 && !clear(blk, R, pts[i], pts[j])) j--; out.push(pts[j]); i = j; } return out; };
+    return { ptSeg, stamp, cell, route, clear, pull };
+  }
+
   // ---------- "Keep my colours": Mogensen's Pacman method (guide pages 8-10) ----------
   // Every shape is threaded on red lines (cut in both sheets, so no colour change) between two small
   // squares in opposite corners. A shape's outline is split where the red lines meet it: one side is cut
@@ -327,22 +364,12 @@
         for (let t = 0; t + 1 < xs.length; t += 2) for (let x = Math.max(0, Math.ceil(xs[t] * M - .5)); x < M && (x + .5) * px <= xs[t + 1]; x++) reg[y * M + x] = i;
       }
     });
-    const ptSeg = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1e-12; let t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L; t = Math.max(0, Math.min(1, t)); return [Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy), t]; };
-    const stamp = (mask, pts, r, closed) => {       // mark cells within r of a polyline
-      const m = closed ? pts.length : pts.length - 1;
-      for (let k = 0; k < m; k++) {
-        const a = pts[k], b = pts[(k + 1) % pts.length];
-        const x0 = Math.max(0, Math.floor((Math.min(a[0], b[0]) - r) * M)), x1 = Math.min(M - 1, Math.ceil((Math.max(a[0], b[0]) + r) * M));
-        const y0 = Math.max(0, Math.floor((Math.min(a[1], b[1]) - r) * M)), y1 = Math.min(M - 1, Math.ceil((Math.max(a[1], b[1]) + r) * M));
-        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (ptSeg([(x + .5) * px, (y + .5) * px], a, b)[0] < r) mask[y * M + x] = 1;
-      }
-    };
+    const { ptSeg, stamp, cell, route, pull } = kit(M, reg);
     const base = new Uint8Array(M * M);
     for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) if (x < 2 || y < 2 || x >= M - 2 || y >= M - 2) base[y * M + x] = 1;
     for (const g of G) stamp(base, g.P, D, true);
     const nearCache = new Map();
     const near = (i) => { if (!nearCache.has(i)) { const m = new Uint8Array(M * M); stamp(m, G[i].P, 3.2 * px, true); nearCache.set(i, m); } return nearCache.get(i); };
-    const cell = (k) => [((k % M) + .5) * px, (Math.floor(k / M) + .5) * px];
     const project = (i, p) => {              // nearest point of outline i to p, with its arc-length position
       const g = G[i]; let best = [Infinity];
       for (let k = 0; k < g.P.length; k++) { const a = g.P[k], b = g.P[(k + 1) % g.P.length], [d, t] = ptSeg(p, a, b); if (d < best[0]) best = [d, k, t]; }
@@ -357,25 +384,6 @@
       const mid = out.slice(1).sort((u, v) => u[0] - v[0]).map(u => u[1]);
       return [j0.p, ...mid, j1.p];
     };
-    // breadth-first search over free pixels of one region, then pull the path tight
-    function route(blk, R, sources, isTarget) {
-      const prev = new Int32Array(M * M).fill(-2), q = [];
-      for (const k of sources) if (!blk[k] && reg[k] === R && prev[k] === -2) { prev[k] = -1; q.push(k); }
-      for (let h = 0; h < q.length; h++) {
-        const k = q[h];
-        if (isTarget(k)) { const path = []; for (let c = k; c >= 0; c = prev[c]) path.push(c); return path.reverse(); }
-        const x = k % M, y = (k - x) / M;
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-          const xx = x + dx, yy = y + dy; if ((!dx && !dy) || xx < 0 || yy < 0 || xx >= M || yy >= M) continue;
-          const j = yy * M + xx; if (prev[j] !== -2 || blk[j] || reg[j] !== R) continue;
-          if (dx && dy && (blk[y * M + xx] || blk[yy * M + x])) continue;
-          prev[j] = k; q.push(j);
-        }
-      }
-      return null;
-    }
-    const clear = (blk, R, a, b) => { const L = segLen(a, b), m = Math.ceil(L / (0.4 * px)); for (let t = 0; t <= m; t++) { const x = Math.floor((a[0] + (b[0] - a[0]) * t / m) * M), y = Math.floor((a[1] + (b[1] - a[1]) * t / m) * M), k = y * M + x; if (blk[k] || reg[k] !== R) return false; } return true; };
-    const pull = (blk, R, pts) => { const out = [pts[0]]; let i = 0; while (i < pts.length - 1) { let j = pts.length - 1; while (j > i + 1 && !clear(blk, R, pts[i], pts[j])) j--; out.push(pts[j]); i = j; } return out; };
     // A terminal is where a red line starts or ends: a fixed point, or anywhere on part of an outline.
     const fixedT = (p) => ({ p, cells: (() => { const out = []; for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) if (Math.hypot((x + .5) * px - p[0], (y + .5) * px - p[1]) < 4 * px) out.push(y * M + x); return out; })() });
     const arcT = (i, R, from, len) => {       // outline i, positions from..from+len (forward), seen from region R
@@ -468,6 +476,180 @@
       stats: { cutsL: sb.n, cutsR: sg.n, stripsL: sb.n + 1, stripsR: sg.n + 1, lenL: plen0(best.lines, "b"), lenR: plen0(best.lines, "g"), shortest, closest, through: 0, reds } };
   }
 
+  // ---------- "Woven background": a classic n x n heart with a one-colour picture on top ----------
+  // Like the Pac-Man on page 8 of the guide: the strips' straight edges are cut everywhere outside the
+  // picture; inside it nothing changes colour, so the edges stop at its outline. Along the outline, a
+  // cut is needed only where the woven square next to it has the other colour. Those outline cuts join
+  // two strip edges. When they join a left-sheet edge (blue) to a right-sheet edge (green), the outline
+  // cut takes one of the two colours and a red line (cut in both sheets, no colour change) runs from its
+  // other end, through the picture, to another such point. The page searches the choices and keeps
+  // one where every cut in each sheet runs from edge to opposite edge (rules 5-6).
+  const inPoly = (p, P) => { let o = false; for (let k = 0, j = P.length - 1; k < P.length; j = k++) { const a = P[k], b = P[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) o = !o; } return o; };
+  function analyseWoven(F0, M, opt = {}) {
+    const n = opt.n || 4;
+    const uni = Array.from({ length: n - 1 }, (_, i) => (i + 1) / n);
+    const r0 = wovenAt(F0, M, opt, uni, uni);
+    if ((r0.ok && !r0.stats.hidden) || !r0.shapes || opt.even) return r0;
+    // The guide (page 9): make the middle strips wider to give the figure room. Put one strip edge through
+    // the middle of each shape in each direction and keep the other edges clear of it.
+    const xs = layoutAxis(r0.shapes, 0, n), ys = layoutAxis(r0.shapes, 1, n);
+    if (!xs || !ys) return r0;
+    const r1 = wovenAt(F0, M, opt, xs, ys);
+    if (r1.ok && !(r0.ok && r1.stats.hidden >= r0.stats.hidden)) { r1.warn.unshift("Some strips are wider than others to make room for your picture, as the guide suggests."); return r1; }
+    return r0;
+  }
+  function layoutAxis(shapes, ax, n) {
+    const pins = [], bad = [];
+    for (const sh of shapes.slice().sort((a, b) => b.area - a.area)) {
+      const c = sh.c[ax], lo = sh.box[ax] - 0.03, hi = sh.box[ax + 2] + 0.03;
+      if (!pins.some(p => p > lo && p < hi)) pins.push(c);
+      bad.push([lo, hi]);
+    }
+    if (pins.length > n - 1) return null;
+    pins.sort((a, b) => a - b);
+    const anchors = [0, ...pins, 1], extra = n - 1 - pins.length, gaps = [];
+    for (let k = 0; k + 1 < anchors.length; k++) gaps.push(anchors[k + 1] - anchors[k]);
+    const total = gaps.reduce((a, b) => a + b, 0), share = gaps.map(g => g / total * extra), cnt = share.map(Math.floor);
+    const left = extra - cnt.reduce((a, b) => a + b, 0);
+    share.map((s, k) => [s - cnt[k], k]).sort((a, b) => b[0] - a[0]).slice(0, left).forEach(([, k]) => cnt[k]++);
+    const out = pins.slice();
+    gaps.forEach((g, k) => { for (let j = 1; j <= cnt[k]; j++) {
+      let x = anchors[k] + g * j / (cnt[k] + 1);
+      for (const [lo, hi] of bad) if (x > lo && x < hi) x = (x - lo < hi - x && lo > anchors[k] + 0.04) ? lo : hi;
+      out.push(x);
+    } });
+    out.sort((a, b) => a - b);
+    for (let k = 0; k < out.length; k++) if (out[k] < 0.05 || out[k] > 0.95 || (k && out[k] - out[k - 1] < 0.065) || (!k && out[k] < 0.065) || (k === out.length - 1 && out[k] > 0.935)) return null;
+    return out;
+  }
+  function wovenAt(F0, M, opt, XS, YS) {
+    const n = XS.length + 1, sizeMm = (opt.sizeCm || 10) * 10, px = 1 / M, D = 1.5 * px;
+    const cellIdx = (q, P) => P.reduce((c, x) => c + (q >= x), 0);
+    const F = ringFix(F0, M, opt.ring ?? 3), b0 = F[0] > 0.5 ? 1 : 0, v = 1 - b0;
+    const chains = trace(blur(F, M, opt.blur ?? 1), M).filter(c => c.closed && c.pts.length >= 3);
+    const G = chains.map(ch => { const P = ch.pts, cum = [0]; for (let k = 1; k <= P.length; k++) cum.push(cum[k - 1] + segLen(P[k - 1], P[k % P.length])); return { P, cum, L: cum[P.length] }; });
+    const inS = (p) => chains.reduce((o, ch) => o ^ inPoly(p, ch.pts), false);
+    // pixels inside the picture, and its connected pieces
+    const S = new Uint8Array(M * M);
+    for (let y = 0; y < M; y++) {
+      const yc = (y + .5) * px, xs = [];
+      for (const { P } of G) for (let k = 0, j = P.length - 1; k < P.length; j = k++) { const a = P[k], b = P[j]; if ((a[1] > yc) !== (b[1] > yc)) xs.push((b[0] - a[0]) * (yc - a[1]) / (b[1] - a[1]) + a[0]); }
+      xs.sort((u, w) => u - w);
+      for (let t = 0; t + 1 < xs.length; t += 2) for (let x = Math.max(0, Math.ceil(xs[t] * M - .5)); x < M && (x + .5) * px <= xs[t + 1]; x++) S[y * M + x] = 1;
+    }
+    const comp = new Int32Array(M * M).fill(-1); let nc = 0;
+    for (let k = 0; k < M * M; k++) if (S[k] && comp[k] < 0) { const st = [k]; comp[k] = nc; while (st.length) { const c = st.pop(), x = c % M, y = (c - x) / M; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy, j = yy * M + xx; if (xx >= 0 && yy >= 0 && xx < M && yy < M && S[j] && comp[j] < 0) { comp[j] = nc; st.push(j); } } } nc++; }
+    const shapes = () => { const out = []; for (let c = 0; c < nc; c++) out.push({ area: 0, sx: 0, sy: 0, box: [1, 1, 0, 0] }); for (let k = 0; k < M * M; k++) if (comp[k] >= 0) { const o = out[comp[k]], x = (k % M + .5) * px, y = (Math.floor(k / M) + .5) * px; o.area++; o.sx += x; o.sy += y; o.box = [Math.min(o.box[0], x), Math.min(o.box[1], y), Math.max(o.box[2], x), Math.max(o.box[3], y)]; } return out.map(o => ({ area: o.area, c: [o.sx / o.area, o.sy / o.area], box: o.box })); };
+    const compAt = (p) => { const x = Math.min(M - 1, Math.max(0, Math.floor(p[0] * M))), y = Math.min(M - 1, Math.max(0, Math.floor(p[1] * M))); return comp[y * M + x]; };
+    const atS = (g, s) => { s = ((s % g.L) + g.L) % g.L; let k = 0; while (k < g.P.length - 1 && g.cum[k + 1] < s) k++; const a = g.P[k], b = g.P[(k + 1) % g.P.length], t = (s - g.cum[k]) / ((g.cum[k + 1] - g.cum[k]) || 1e-12); return { p: [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])], d: [b[0] - a[0], b[1] - a[1]] }; };
+    const cyc = (g, a, b) => ((b - a) % g.L + g.L) % g.L;
+    const sub = (g, r0, r1) => { const e = cyc(g, r0.s, r1.s), mid = []; for (let k = 0; k < g.P.length; k++) { const d = cyc(g, r0.s, g.cum[k]); if (d > 1e-12 && d < e - 1e-12) mid.push([d, g.P[k]]); } return [r0.p, ...mid.sort((a, b) => a[0] - b[0]).map(u => u[1]), r1.p]; };
+    // where the outlines cross the strip edges
+    const lines0 = [], recs = [];
+    for (let i = 1; i < n; i++) for (const t of ["b", "g"]) {
+      const pos = (t === "b" ? XS : YS)[i - 1], c = pos + 1e-7, ax = t === "b" ? 0 : 1;
+      const on = [];
+      G.forEach((g, ci) => { for (let k = 0; k < g.P.length; k++) { const a = g.P[k], b = g.P[(k + 1) % g.P.length]; if ((a[ax] - c) * (b[ax] - c) < 0) { const u = (c - a[ax]) / (b[ax] - a[ax]), p = [a[0] + u * (b[0] - a[0]), a[1] + u * (b[1] - a[1])]; p[ax] = pos; const r = { ci, s: g.cum[k] + u * (g.cum[k + 1] - g.cum[k]), p, t }; on.push(r); recs.push(r); } } });
+      on.sort((u, w) => u.p[1 - ax] - w.p[1 - ax]);
+      const st = ax ? [0, pos] : [pos, 0], en = ax ? [1, pos] : [pos, 1];
+      const pts = [st, ...on.map(r => r.p), en];
+      if (pts.length % 2) return fail("A shape touches a strip edge exactly at a corner of its outline. Move it a little.");
+      for (let k = 0; k < pts.length; k += 2) lines0.push({ t, pts: [pts[k], pts[k + 1]], kind: "grid" });
+    }
+    function fail(msg) {
+      const rules = [{ id: "woven", ok: false, bad: [], title: "The picture fits the woven strips", detail: msg }];
+      return { ok: false, rules, warn: [], pieces: [], arcs: [], conns: [], chains, field: F, shapes: shapes(), stats: { cutsL: 0, cutsR: 0, stripsL: 0, stripsR: 0, lenL: 0, lenR: 0, shortest: 0, closest: Infinity, through: 0, reds: 0 } };
+    }
+    // pieces of every outline between crossings, with the woven square on their outer side
+    const pieces = [];
+    G.forEach((g, ci) => {
+      const rs = recs.filter(r => r.ci === ci).sort((a, b) => a.s - b.s);
+      const look = (s) => { const { p, d } = atS(g, s), L = Math.hypot(d[0], d[1]) || 1, nn = [-d[1] / L * 2 * px, d[0] / L * 2 * px], q1 = [p[0] + nn[0], p[1] + nn[1]], q2 = [p[0] - nn[0], p[1] - nn[1]]; const o = inS(q1) ? q2 : q1, i = o === q1 ? q2 : q1; return { par: (cellIdx(o[0], XS) + cellIdx(o[1], YS)) & 1, comp: compAt(i) }; };
+      if (!rs.length) { pieces.push({ ci, float: true, ...look(0) }); return; }
+      rs.forEach((r0, k) => { const r1 = rs[(k + 1) % rs.length], sm = r0.s + cyc(g, r0.s, r1.s) / 2; pieces.push({ ci, r0, r1, pts: sub(g, r0, r1), ...look(sm) }); });
+    });
+    const results = [];
+    for (const phase of [0, 1]) {
+      const change = pieces.filter(q => (q.par ^ phase) !== v);
+      if (change.some(q => q.float)) { results.push({ msg: "A shape sits inside one woven square without touching a strip edge, so its cut would float in the middle of a sheet. Move it onto an edge between two squares, change the number of strips, or use Keep my colours." }); continue; }
+      const hidden = pieces.filter(q => q.float && (q.par ^ phase) === v).length;
+      const arcs = change.map(q => ({ ...q, len: plen(q.pts) }));
+      // Each outline cut belongs to one sheet. Where its end meets a strip edge of the other sheet, a red
+      // line starts there (rule 4). Try the natural choices first (no red line where the edges agree).
+      const K0 = arcs.length;
+      const order = [...Array(Math.min(1 << K0, 1 << 14)).keys()].map(m => [m, arcs.reduce((c, a, k) => c + (a.r0.t === a.r1.t && ((m >> k) & 1) ? 1 : 0), 0)]).sort((x, y) => x[1] - y[1]).map(x => x[0]);
+      const ids = new Map(), id = (p) => { if (!ids.has(p)) ids.set(p, ids.size); return ids.get(p); };
+      const pathsOK = (typed, reds) => {
+        for (const t of ["b", "g"]) {
+          const L = lines0.filter(l => l.t === t).map(l => l.pts).concat(typed.filter(a => a.t === t).map(a => [a.r0.p, a.r1.p]), reds);
+          const par = new Map(), deg = new Map(), find = (x) => { while (par.get(x) !== x) { par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
+          for (const [a, b] of L) for (const p of [a, b]) { const k = id(p); if (!par.has(k)) par.set(k, k); deg.set(k, (deg.get(k) || 0) + 1); if (deg.get(k) > 2) return false; }
+          for (const [a, b] of L) par.set(find(id(a)), find(id(b)));
+          const ax = t === "b" ? 1 : 0, lo = [], hi = [], seen = new Map();
+          for (const [a, b] of L) for (const p of [a, b]) if (p[ax] === 0 || p[ax] === 1) { (p[ax] === 0 ? lo : hi).push(p); const r = find(id(p)); seen.set(r, (seen.get(r) || 0) + 1); }
+          for (const [a] of L) if ((seen.get(find(id(a))) || 0) !== 2) return false;
+          if (lo.length !== hi.length) return false;
+          lo.sort((p, q) => p[1 - ax] - q[1 - ax]); hi.sort((p, q) => p[1 - ax] - q[1 - ax]);
+          for (let k = 0; k < lo.length; k++) if (find(id(lo[k])) !== find(id(hi[k]))) return false;
+        }
+        return true;
+      };
+      const matchings = (list) => { if (!list.length) return [[]]; const [a, ...rest] = list, out = []; rest.forEach((b, k) => { for (const m of matchings(rest.filter((_, j) => j !== k))) out.push([[a, b], ...m]); }); return out; };
+      const good = []; let evals = 0;
+      for (const mask of order) {
+        if (evals > 20000 || good.length >= 8) break;
+        const typed = arcs.map((a, k) => ({ ...a, t: a.r0.t === a.r1.t ? ((mask >> k) & 1 ? (a.r0.t === "b" ? "g" : "b") : a.r0.t) : ((mask >> k) & 1 ? a.r1.t : a.r0.t) }));
+        const pts = []; typed.forEach(a => { for (const r of [a.r0, a.r1]) if (r.t !== a.t) pts.push({ p: r.p, comp: a.comp }); });
+        const byComp = new Map(); pts.forEach((q, k) => { if (!byComp.has(q.comp)) byComp.set(q.comp, []); byComp.get(q.comp).push(k); });
+        if ([...byComp.values()].some(l => l.length % 2)) continue;
+        let combos = [[]];
+        for (const l of byComp.values()) { if (l.length > 10) { combos = []; break; } const ms = matchings(l); combos = combos.flatMap(c => ms.map(m => c.concat(m))); if (combos.length > 2000) combos = combos.slice(0, 2000); }
+        for (const pairs of combos) {
+          if (++evals > 20000) break;
+          const reds = pairs.map(([i, j]) => [pts[i].p, pts[j].p]);
+          if (pathsOK(typed, reds)) good.push({ typed, reds, len: reds.reduce((s, [a, b]) => s + segLen(a, b), 0) });
+        }
+      }
+      if (!good.length) { results.push({ msg: "The cuts can't be joined into strips from edge to edge here. Try moving the shape so it covers a crossing of two strip edges, or change the number of strips." }); continue; }
+      good.sort((a, b) => a.len - b.len);
+      const zero = new Int16Array(M * M), K = kit(M, zero);
+      for (const cand of good) {
+        const cut = [...lines0, ...cand.typed].map(l => ({ t: l.t, pts: l.pts, kind: l.kind || "outline", len: plen(l.pts), chain: l.ci }));
+        const blk = new Uint8Array(M * M);
+        for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) if (x < 2 || y < 2 || x >= M - 2 || y >= M - 2) blk[y * M + x] = 1;
+        for (const l of cut) K.stamp(blk, l.pts, D, false);
+        const near = (p) => { const out = []; for (let y = Math.max(0, Math.floor((p[1] - 5 * px) * M)); y <= Math.min(M - 1, Math.ceil((p[1] + 5 * px) * M)); y++) for (let x = Math.max(0, Math.floor((p[0] - 5 * px) * M)); x <= Math.min(M - 1, Math.ceil((p[0] + 5 * px) * M)); x++) if (Math.hypot((x + .5) * px - p[0], (y + .5) * px - p[1]) < 4 * px) out.push(y * M + x); return out; };
+        const reds = []; let ok = true;
+        for (const [a, b] of cand.reds.slice().sort((u, w) => segLen(u[0], u[1]) - segLen(w[0], w[1]))) {
+          const tgt = new Set(near(b)), path = K.route(blk, 0, near(a), k => tgt.has(k));
+          if (!path) { ok = false; break; }
+          const pts = [a, ...K.pull(blk, 0, path.map(K.cell)), b];
+          reds.push({ t: "r", pts, kind: "red", len: plen(pts) }); K.stamp(blk, pts.slice(1, -1), D, false);
+        }
+        if (!ok) continue;
+        const lines = [...cut, ...reds], outline = lines.filter(l => l.kind === "outline");
+        const chk = checkLines(lines, outline, []);
+        if (!chk.rules.every(r => r.ok)) continue;
+        const unseen = pieces.filter(q => !q.float && (q.par ^ phase) === v).reduce((t, q) => t + plen(q.pts), 0);   // outline that blends into a square of its own colour
+        results.push({ ok: true, lines, outline, chk, phase, hidden, cost: hidden * 100 + unseen * 20 + reds.length * 0.3 + cand.len });
+        break;
+      }
+      if (!results.some(r => r.ok && r.phase === phase)) results.push({ msg: "There's no room for the red lines the picture needs. Give the shape more space, or change the number of strips." });
+    }
+    const best = results.filter(r => r.ok).sort((a, b) => a.cost - b.cost)[0];
+    if (!best) return fail(results[0].msg);
+    const { rules, warn, sb, sg, closest } = best.chk;
+    const field = new Float32Array(M * M);
+    for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) { const k = y * M + x; field[k] = S[k] ? v : ((cellIdx((x + .5) * px, XS) + cellIdx((y + .5) * px, YS) + best.phase) & 1); }
+    if (best.hidden) warn.push(`${best.hidden} shape(s) sit inside a woven square of their own colour, so they don't show. Move them onto an edge between two squares.`);
+    if (isFinite(closest) && closest * sizeMm < 4) warn.push(`Two cuts in the same sheet come within ${(closest * sizeMm).toFixed(1)} mm of each other: a strip that narrow is hard to braid.`);
+    const shortest = best.outline.length ? Math.min(...best.outline.map(p => p.len)) : 0;
+    if (best.outline.length && shortest * sizeMm < 5) warn.push(`The shortest cut is ${(shortest * sizeMm).toFixed(1)} mm: fiddly.`);
+    const reds = best.lines.filter(l => l.t === "r").length;
+    return { ok: true, rules, warn, pieces: best.lines, arcs: best.outline, conns: [], chains, field, n, xs: XS, ys: YS,
+      stats: { cutsL: sb.n, cutsR: sg.n, stripsL: sb.n + 1, stripsR: sg.n + 1, lenL: plen0(best.lines, "b"), lenR: plen0(best.lines, "g"), shortest, closest, through: 0, reds, hidden: best.hidden }, shapes: shapes() };
+  }
+
   // Paint the outer ring of the field one colour (the "keep it off the edge" fix).
   function ringFix(F, M, w = 2) {
     let ones = 0, n = 0;
@@ -478,6 +660,6 @@
     return G;
   }
 
-  const API = { blur, trace, simplify, splitChain, analyse, analyseKeep, checkLines, ringFix, edgeOf, polyDist, flipsAt };
+  const API = { blur, trace, simplify, splitChain, analyse, analyseKeep, analyseWoven, checkLines, ringFix, edgeOf, polyDist, flipsAt };
   if (typeof module !== "undefined" && module.exports) module.exports = API; else root.JulehjerteFree = API;
 })(typeof window !== "undefined" ? window : globalThis);

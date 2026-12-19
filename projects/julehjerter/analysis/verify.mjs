@@ -87,6 +87,19 @@ for (const [k, p] of Object.entries(S.STRIP_PRESETS)) {
     assert(rp / rt >= need, `edge fix: at least ${need * 100}% of ${n}-circle drawings braidable`);
   }
 }
+// The colours shown must follow from the cuts: crossing a cut in one sheet swaps the colour, a red line
+// (cut in both) doesn't. Walk from random points to a reference point and count crossings.
+function cutsMatchColours(r, M) {
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const hit = (p, q, a, b) => { const d1 = cr(a, b, p), d2 = cr(a, b, q), d3 = cr(p, q, a), d4 = cr(p, q, b); return (d1 > 0) !== (d2 > 0) && (d3 > 0) !== (d4 > 0); };
+  const segs = r.pieces.filter(l => l.t !== "r").flatMap(l => l.pts.slice(1).map((p, k) => [l.pts[k], p]));
+  const col = (p) => r.field[Math.min(M - 1, Math.floor(p[1] * M)) * M + Math.min(M - 1, Math.floor(p[0] * M))] > .5 ? 1 : 0;
+  const near = (p) => segs.some(([a, b]) => FH.polyDist([p, p], [a, b]) < 2.5 / M);
+  let R; do R = [rand(), rand()]; while (near(R));
+  let bad = 0;
+  for (let t = 0; t < 300; t++) { const P = [rand(), rand()]; if (near(P)) continue; let f = 0; for (const [a, b] of segs) if (hit(P, R, a, b)) f ^= 1; if ((col(P) ^ col(R)) !== f) bad++; }
+  return bad;
+}
 // 7. Keep my colours (the guide's Pac-Man method): red lines from corner square to corner square through every shape.
 { const M = 128, field = (f) => { const A = new Float32Array(M * M); for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) A[y * M + x] = f((x + .5) / M, (y + .5) / M) ? 1 : 0; return A; };
   const shapes = { blank: () => 0, circle: (x, y) => (x - .5) ** 2 + (y - .5) ** 2 < .09, ring: (x, y) => { const r = (x - .5) ** 2 + (y - .5) ** 2; return r < .1 && r > .03; },
@@ -105,6 +118,30 @@ for (const [k, p] of Object.entries(S.STRIP_PRESETS)) {
     for (let t = 0; t < rt; t++) { const cs = Array.from({ length: n }, () => [rand(), rand(), 0.05 + rand() * 0.25]);
       if (FH.analyseKeep(field((x, y) => cs.some(([cx, cy, r]) => (x - cx) ** 2 + (y - cy) ** 2 < r * r)), M).ok) ok++; }
     console.log(`keep colours, ${n} random circle(s): ${ok}/${rt}`); assert(ok / rt >= need, `keep colours: at least ${need * 100}% of ${n}-circle drawings`);
+  }
+}
+// 8. Woven background with a one-colour picture (the guide's page 8 Pac-Man): strip edges stop at the picture,
+//    outline stretches join them, red lines through the picture where a left-sheet edge meets a right-sheet edge.
+{ const M = 128, field = (f) => { const A = new Float32Array(M * M); for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) A[y * M + x] = f((x + .5) / M, (y + .5) / M) ? 1 : 0; return A; };
+  const shapes = { blank: () => 0, circle: (x, y) => (x - .5) ** 2 + (y - .5) ** 2 < .04, big: (x, y) => (x - .5) ** 2 + (y - .5) ** 2 < .09,
+    ring: (x, y) => { const r = (x - .5) ** 2 + (y - .5) ** 2; return r < .1 && r > .03; },
+    pacman: (x, y) => { const dx = x - .45, dy = y - .5; return (dx * dx + dy * dy < .06 && Math.abs(Math.atan2(dy, dx) + Math.PI / 4) > 0.6) || (x - .75) ** 2 + (y - .25) ** 2 < .003; },
+    square: (x, y) => Math.abs(x - .5) < .2 && Math.abs(y - .5) < .2 };
+  for (const n of [3, 4]) for (const [k, f] of Object.entries(shapes)) {
+    const F = field(f), r = FH.analyseWoven(F, M, { n });
+    console.log(`woven ${n} strips ${k.padEnd(7)} ${r.ok ? "ok " : "BAD"} red lines ${r.stats.reds}, strips ${r.stats.stripsL}+${r.stats.stripsR}`);
+    assert(r.ok, `woven ${n}: ${k}`);
+    assert(r.stats.stripsL === n && r.stats.stripsR === n, `woven ${n}: ${k} has ${n} strips per sheet`);
+    assert(cutsMatchColours(r, M) === 0, `woven ${n}: ${k}: crossing the cuts gives exactly the colours shown`);
+    let wrong = 0; for (let t = 0; t < 300; t++) { const x = .1 + .8 * rand(), y = .1 + .8 * rand(), q = Math.floor(y * M) * M + Math.floor(x * M); if (f(x, y) && FH.polyDist([[x, y], [x, y]], r.arcs.flatMap(a => a.pts)) > 3 / M && r.field[q] < .5) wrong++; }
+    assert(!wrong, `woven ${n}: ${k}: the picture keeps its colour`);
+  }
+  { const r = FH.analyseWoven(field(() => 0), M, { n: 4 }); assert(r.pieces.every(l => l.t !== "r") && r.pieces.length === 6, "a blank woven heart is the classic 4 x 4 heart: 3 + 3 straight cuts"); }
+  for (const [n, need] of [[1, 0.9], [2, 0.75], [3, 0.65]]) {
+    let ok = 0; const rt = 60;
+    for (let t = 0; t < rt; t++) { const cs = Array.from({ length: n }, () => [rand(), rand(), 0.05 + rand() * 0.25]);
+      if (FH.analyseWoven(field((x, y) => cs.some(([cx, cy, r]) => (x - cx) ** 2 + (y - cy) ** 2 < r * r)), M, { n: 4 }).ok) ok++; }
+    console.log(`woven, ${n} random circle(s): ${ok}/${rt}`); assert(ok / rt >= need, `woven: at least ${need * 100}% of ${n}-circle drawings`);
   }
 }
 console.log(fails ? `${fails} check(s) failed` : "all checks passed");
