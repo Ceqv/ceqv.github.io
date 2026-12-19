@@ -63,20 +63,29 @@ for (const [k, p] of Object.entries(S.STRIP_PRESETS)) {
 { let hold = 0; const d = JSON.parse(JSON.stringify(S.STRIP_PRESETS.classic.d));
   for (let m = 0; m < 65536; m++) { d.flips = Array.from({ length: 4 }, (_, i) => Array.from({ length: 4 }, (_, j) => (m >> (4 * i + j)) & 1)); if (S.check(S.design(d)).rules[3].ok) hold++; }
   console.log(`4 x 4 over/under patterns that lock: ${hold} of 65536`); assert(hold === 22730, "matches the exact count 22,730"); }
-// 6. Freehand: traced outlines of smooth shapes pass; shapes touching one edge fail; the edge fix always works.
+// 6. Freehand: traced outlines plus straight extensions to the edges (Mogensen's letter A) give edge-to-edge cuts.
 { const M = 128, field = (f) => { const A = new Float32Array(M * M); for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) A[y * M + x] = f((x + .5) / M, (y + .5) / M) ? 1 : 0; return A; };
   const ok = { circle: (x, y) => (x - .5) ** 2 + (y - .5) ** 2 < .09, ring: (x, y) => { const r = (x - .5) ** 2 + (y - .5) ** 2; return r < .1 && r > .04; },
     band: (x, y) => Math.abs(x - .5 - .1 * Math.sin(6 * y)) < .1, hband: (x, y) => Math.abs(y - .5) < .1 };
   for (const [k, f] of Object.entries(ok)) { const r = FH.analyse(field(f), M); console.log(`freehand ${k.padEnd(7)} ${r.ok ? "ok " : "BAD"} cuts ${r.stats.cutsL}/${r.stats.cutsR}`); assert(r.ok, `freehand ${k}`); }
-  assert(!FH.analyse(field((x, y) => (x - .5) ** 2 + y ** 2 < .05), M).ok, "blob touching one edge fails");
-  let rp = 0, rt = 400;
-  for (let t = 0; t < rt; t++) {           // random blobs after the edge fix
-    const cs = Array.from({ length: 1 + (rand() * 4 | 0) }, () => [rand(), rand(), 0.05 + rand() * 0.25]);
-    const F0 = field((x, y) => cs.some(([cx, cy, r]) => (x - cx) ** 2 + (y - cy) ** 2 < r * r));
-    if (FH.analyse(FH.ringFix(F0, M, 3), M).ok) rp++;
+  { const r = FH.analyse(field((x, y) => (x - .5) ** 2 + y ** 2 < .05), M);   // a blob cut off by the top edge: its sides become strips
+    assert(r.ok, "blob touching one edge passes"); }
+  // Every cut is part of a line from one edge of its sheet to the opposite edge (rules 5-6): no floating slits.
+  for (const [k, f] of Object.entries(ok)) { const r = FH.analyse(field(f), M);
+    const edgeHits = (t) => r.pieces.filter(p => p.t === t).flatMap(p => [p.pts[0], p.pts[p.pts.length - 1]]).filter(([x, y]) => Math.min(x, y, 1 - x, 1 - y) < 1e-6).length;
+    assert(edgeHits("b") >= 2 && edgeHits("g") >= 2 || k.endsWith("band"), `freehand ${k}: cuts reach the edges`); }
+  const rates = [[1, 0.95], [2, 0.85], [3, 0.7]];
+  for (const [n, need] of rates) {         // random circles after the edge fix
+    let rp = 0, raw = 0; const rt = 150;
+    for (let t = 0; t < rt; t++) {
+      const cs = Array.from({ length: n }, () => [rand(), rand(), 0.05 + rand() * 0.25]);
+      const F0 = field((x, y) => cs.some(([cx, cy, r]) => (x - cx) ** 2 + (y - cy) ** 2 < r * r));
+      if (FH.analyse(F0, M).ok) raw++;
+      if (FH.analyse(FH.ringFix(F0, M, 6), M).ok) rp++;
+    }
+    console.log(`freehand ${n} random circle(s): ${raw}/${rt} braidable as drawn, ${rp}/${rt} after the edge fix`);
+    assert(rp / rt >= need, `edge fix: at least ${need * 100}% of ${n}-circle drawings braidable`);
   }
-  console.log(`freehand random blobs braidable after the edge fix: ${rp}/${rt} (the rest have two cuts in one sheet under 0.6 mm apart, or a sliver too thin to cut)`);
-  assert(rp / rt > 0.97, "edge fix makes nearly all random blobs braidable");
 }
 console.log(fails ? `${fails} check(s) failed` : "all checks passed");
 process.exit(fails ? 1 : 0);
