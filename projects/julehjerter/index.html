@@ -74,7 +74,7 @@
       <div class="kicker">Danish Christmas · <span class="badge">Geometry, no data</span></div>
       <h1>Can you braid any picture into a <em>flettet julehjerte</em>?</h1>
       <p class="question">A real julehjerte is two folded sheets of paper, cut and braided into each other. The picture on the heart comes from where each sheet is cut, so you can't just colour in squares.</p>
-      <p class="lede">Draw freehand on the heart, start from one of five Christmas designs, or design the strips themselves: change their widths, slant them, make them wavy or scalloped with semicircles. The page works out where each sheet has to be cut. It checks the design against the six rules in <a href="https://alumni.ku.dk/medlemsfordele/jul/filer/christmashearts.pdf">DIKU associate professor Torben Mogensen's guide</a> and gives you two cutting templates to print. Every cut runs from one edge of its sheet to the opposite edge, as in the guide. Freehand pictures sit on a classic woven background in one colour, like the Pac-Man in the guide, or keep their colours on a plain heart; red lines, cut in both sheets, join the cuts up where needed. <strong id="lede-n">Most drawings pass</strong>.</p>
+      <p class="lede">Draw freehand on the heart, start from one of five Christmas designs, or design the strips themselves: change their widths, slant them, make them wavy or scalloped with semicircles. The page works out where each sheet has to be cut. It checks the design against the six rules in <a href="https://alumni.ku.dk/medlemsfordele/jul/filer/christmashearts.pdf">DIKU associate professor Torben Mogensen's guide</a> and gives you two cutting templates to print. Every cut runs from one edge of its sheet to the opposite edge, as in the guide. Freehand pictures keep exactly the colours you draw, on a classic woven background that shows wherever you haven't drawn (like the Pac-Man in the guide) or on a plain heart; red lines, cut in both sheets, join the cuts up where needed. <strong id="lede-n">Most drawings pass</strong>.</p>
     </section>
 
     <section class="toy">
@@ -105,8 +105,8 @@
           <div id="free-tools">
             <div class="tools">
               <div class="seg" role="group" aria-label="How the cuts reach the edge">
-                <button id="fs-keep" aria-pressed="false" title="Red lines, cut in both sheets, join your shapes to two corners: the colours stay as drawn">Keep my colours</button>
-                <button id="fs-weave" aria-pressed="true" title="A classic woven heart with your picture in one colour on top">Woven background</button>
+                <button id="fs-keep" aria-pressed="false" title="Your drawing on a plain heart, exactly as drawn">Plain background</button>
+                <button id="fs-weave" aria-pressed="true" title="A classic woven heart that shows wherever you haven't drawn">Woven background</button>
               </div>
               <label id="fn-wrap">Strips per sheet <input type="number" id="fn" min="2" max="6" value="4"></label>
             </div>
@@ -129,7 +129,7 @@
               <button id="f-undo">↶ Undo</button>
               <button id="f-clear">Clear</button>
             </div>
-            <p class="hint" id="fhint">Click points to place the corners of a shape, drag out a rectangle or a circle, or paint with the brush. Shapes snap to a grid so straight edges stay straight. <b>Keep my colours</b> joins every shape to two small corner squares with red lines, cut in both sheets, so only those squares change colour (the guide's Pac-Man, page 10). <b>Woven background</b> gives a classic woven heart with your picture in one colour on top (the Pac-Man on page 8). No AI, just geometry.</p>
+            <p class="hint" id="fhint">Click points to place the corners of a shape, drag out a rectangle or a circle, or paint with the brush. Shapes snap to a grid so straight edges stay straight. Your drawing is kept exactly as drawn, in both colours, and may run to the edge, so you can paint your own boxes or stripes. On the <b>woven background</b> the checkerboard shows only where you haven't drawn: draw a frame rectangle, then a picture inside it in the other colour (the guide's Pac-Man, page 8). The <b>plain background</b> keeps everything else one colour and adds two small corner squares only if it needs them (page 10). No AI, just geometry.</p>
           </div>
           <div id="strip-tools" hidden>
             <div class="tools">
@@ -211,13 +211,13 @@
         </ol>
         <details style="margin-top:12px">
           <summary><b>Braiding a freehand picture</b></summary>
-          <p class="small"><b>Keep my colours.</b> Each sheet has a single cut from the base of the lobe to the fold: part red, part blue in the left sheet, part red, part green in the right sheet. Cut the red parts in both sheets. The two sheets are different, so fold and cut them one at a time (the guide does the same for its Pac-Man).</p>
+          <p class="small"><b>Plain background.</b> Each sheet falls into a few strips from the base of the lobe to the fold, cut along the blue lines in the left sheet and the green lines in the right sheet. Cut the red parts in both sheets. The two sheets are different, so fold and cut them one at a time (the guide does the same for its Pac-Man).</p>
           <ol class="small steps">
             <li>Each sheet is now two strips with wiggly edges, so this is a 2 × 2 heart: braid it like the smallest classic heart, starting at the tip.</li>
             <li>Where a red line runs, the two sheets are cut in the same place and the colour doesn't change, so line them up carefully; a sloppy red line shows as a thin stripe of the other colour.</li>
             <li>The preview shows which sheet is on the outside everywhere. The two small corner squares are the only places where the colour differs from your drawing.</li>
           </ol>
-          <p class="small"><b>Woven background.</b> This is a classic woven heart with your picture on top, like the guide's Pac-Man on page 8. Outside the picture, the strips' straight edges are cut as usual; inside it nothing changes colour, so the edges stop at its outline and a few red lines (cut in both sheets) join them up. Each sheet still falls into strips from lobe to fold, so you braid it strip by strip from the tip, following the preview at every crossing. The two sheets are cut differently, so cut them one at a time.</p>
+          <p class="small"><b>Woven background.</b> This is a classic woven heart with your drawing on top, like the guide's Pac-Man on page 8. Where you haven't drawn, the strips' straight edges are cut as usual; where you have, the cuts follow your drawing's outlines instead, and a few red lines (cut in both sheets) join them up. Each sheet still falls into strips from lobe to fold, so you braid it strip by strip from the tip, following the preview at every crossing. The two sheets are cut differently, so cut them one at a time.</p>
         </details>
       </div>
       <div class="card">
@@ -245,11 +245,12 @@
         <li>The topmost green line touching one green edge is joined, through green and red lines, to the topmost green line touching the opposite edge, and so on for every pair.</li>
         <li>The same for blue lines and the two blue edges.</li>
       </ol>
-      <p><b>"Make it braidable"</b> (woven background). It repaints a thin ring along the edge of the heart in one colour (whichever changes less). That keeps shapes from being sliced by the edge into slivers whose extensions crowd each other. <code>analysis/verify.mjs</code> runs the checker on every design, on random drawings of one to four circles with both methods, and on all 65.536 four-strip weaves.</p>
+      <p><code>analysis/verify.mjs</code> runs the checker on every design, on random drawings of one to four circles with both methods, and on all 65.536 four-strip weaves.</p>
       <p><b>Freehand drawing.</b> The drawing is replayed onto a 128 × 128 canvas, lightly blurred, and its outlines are traced with marching squares. Each outline is split into stretches by direction: where it runs along the left sheet's strips it becomes a cut in the left sheet (blue), where it runs across them a cut in the right sheet (green), with some hysteresis around 45° and stretches under 5 % of the square merged into their neighbours.</p>
-      <p><b>Keep my colours (default).</b> This is the method of the guide's Pac-Man heart (pages 8 to 10). Crossing a cut swaps which sheet is outside, so crossing a red line, cut in both sheets, swaps twice and changes nothing. The page puts a small corner square at two opposite corners of the heart's square (a blue and a green line from a point near the corner to the two edges) and runs red lines from one corner square, through every shape, to the other. The red lines are found by a breadth-first search over the free pixels, kept at least 1,5 pixels from every other cut, then pulled tight. Where a red line meets a shape's outline, the outline is split: one side is cut in the left sheet (blue), the other in the right sheet (green), whichever runs more along that sheet's strips. A shape with holes gets two more meeting points, one on each side, and its holes are threaded inside it the same way, recursively. So every red end meets one blue and one green end (rule 4), and each sheet gets exactly one cut from edge to edge, corner square to corner square (rules 5 and 6). The page tries both pairs of corners and keeps the one that passes, with the least drawing under the corner squares and the shortest red lines. Shapes that touch the edge are trimmed by a thin ring first.</p>
-      <p><b>Woven background (default).</b> The page lays out a classic heart with n strips per sheet and puts your picture on top in one colour. Inside the picture there must be no colour change, so the strip edges are only cut outside it. Along the picture's outline a cut is needed only where the woven square next to it has the other colour; each such stretch runs between two strip edges. If both are edges of the same sheet, the stretch simply joins them. If one is a left-sheet edge and the other a right-sheet edge, the stretch is cut in one sheet and a red line starts at its other end and runs through the picture to another such point (rule 4); this is the line through the Pac-Man's mouth on page 8 of the guide. The page tries the choices (which sheet each stretch goes to, and how red line ends pair up), keeps those where every cut in each sheet joins up into a line from edge to opposite edge (rules 5 and 6), routes the red lines around the other cuts, and checks all six rules on the result. It tries both colourings of the checkerboard and prefers the one where more of the outline shows against the opposite colour. When the picture covers several crossings of strip edges and no choice works, it follows the guide's advice on page 9 and widens the strips the picture sits on: one strip edge runs through the middle of each shape and the others are moved clear of it.</p>
-      <p><b>Limits.</b> On the woven background, where the picture meets a square of its own colour the two merge, as with the guide's Pac-Man; the guide's fix (page 9, a band of space around the figure) isn't automatic yet, but you can draw that band yourself in the other colour. A shape that sits inside one square without touching a strip edge can't be cut, so the page asks you to move it. Keeping the colours gives each sheet only two strips, so the pieces are large and the red lines must be cut precisely in both sheets. It fails when shapes are packed so tightly that no red line fits between them. With the woven background, an extension may have to run through a ring or a concave shape and swap its colour there; the page warns when that happens.</p>
+      <p><b>One solver for both backgrounds.</b> The page first builds the picture the heart should show: your drawing, exactly as drawn, and the background (the woven checkerboard, or one plain colour) only where you haven't drawn. So a red frame with a white Pac-Man inside stays a red frame with a white Pac-Man. Every boundary between the two colours must be a cut. The page traces those boundaries; where four squares meet in a checkerboard crossing, the boundary branches. That splits the boundaries into pieces running between crossings, the edge, or back to themselves. Each piece is cut in the left sheet (blue), the right sheet (green), or switches sheet once or twice along the way; a switch is a point where a red line, cut in both sheets, begins and runs through a single colour to another switch (rule 4). Crossing a red line swaps twice and changes nothing. At each crossing the page picks which pair of opposite pieces goes to which sheet, pieces touching the top or bottom go to the left sheet and those touching the sides to the right sheet (rule 1), and red ends are only paired inside the same patch of colour. It searches over these choices, keeps those where every cut in each sheet joins up into lines from edge to opposite edge (rules 5 and 6), routes the red lines by a breadth-first search over free pixels, at least 1,5 pixels from other cuts, and checks all six rules on the result. A closed shape needs two switches, or four if other shapes sit inside it, and those get threaded on through it.</p>
+      <p><b>Woven background (default).</b> The page tries both colourings of the checkerboard and prefers the one where more of your outline shows against the opposite colour. If no choice works, it follows the guide's advice on page 9 and widens the strips your drawing sits on. A drawing that is all one colour falls back to the earlier method: strip edges stop at the picture's outline and red lines join them up through it.</p>
+      <p><b>Plain background.</b> The page first tries the drawing on its own; drawings that already run edge to edge, like stripes or boxes in the corners, often need nothing else. Otherwise it adds a small square at two opposite corners of the heart (a blue and a green line near the corner) and tries again, so the red lines have edges to reach.</p>
+      <p><b>Limits.</b> On the woven background, where your drawing meets a square of its own colour the two merge, as with the guide's Pac-Man; draw a frame in the other colour around the picture to keep it apart (page 9). A shape that sits inside one square without touching a strip edge on the woven background, or shapes packed so tightly that no red line fits between them, can't be cut, and the page says so. Plain hearts have few strips, so the pieces are large and the red lines must be cut precisely in both sheets.</p>
       <p><b>Designing the strips.</b> The second mode follows the guide's other advice: strips need not be even (a narrow middle is a common style), cuts can be slanted, and they can curve, including semicircles that "must face the correct way" (the flip button). Each left-sheet cut is a curve x = f(y) from lobe to fold, each right-sheet cut a curve y = g(x); with "Mirror" on, the right sheet's cuts are the exact mirror image of the left sheet's. Because every cut runs edge to edge with no red lines, rules 4 to 6 hold by construction, and the page checks rules 1 to 3 numerically at 400 points along every cut (no cut leaves through a side edge, neighbouring cuts never meet). It also reports the narrowest strip in millimetres and Mogensen's warning when a bottom strip widens towards the tip.</p>
       <p><b>Over two, under two.</b> The guide also says a strip can pass over several strips in a row (for dogtooth or pixel patterns). Clicking a crossing swaps it, and the page then checks the weave the way the previous version of this page did: put an arrow from the strip on top to the strip below at every crossing; the heart holds exactly when every strip can reach every other along the arrows (a strongly connected graph), otherwise a strip or a block of strips lifts off. As a check, this rule accepts 22.730 of the 65.536 possible 4 × 4 patterns, the same exact count as before.</p>
       <p><b>Caveats.</b> Mogensen's six rules are sufficient, not necessary: they describe hearts where every single-sheet cut is a colour change. Weaves where a strip goes over two strips in a row fall outside them, so the page checks those with the weave rule instead. A staircase edge becomes many short slits, which are fiddly at small sizes: the "Shortest cut" tile shows how short they get. Heavy paper and cuts under about 5 mm make braiding hard. The previous version of this page counted woven patterns combinatorially; it was replaced because real julehjerter are not designed that way.</p>
@@ -506,7 +507,7 @@
     // ---------- freehand editor ----------
     // The drawing is a list of operations (brush strokes, filled outlines, the edge fix), replayed
     // onto a 128 x 128 canvas; freehand.js traces the outlines of that picture and splits them into cuts.
-    const FM = 128;
+    const FM = 120;                        // 120 divides evenly into 2, 3, 4, 5 and 6 strips
     let ops = [], currentF = "pacman", fundo = [], ftool = "poly", fval = 1, drawing = null, pend = null, field = null, fieldOps = null;
     const fcv = document.createElement("canvas"); fcv.width = fcv.height = FM;
     const fctx = fcv.getContext("2d", { willReadFrequently: true });
@@ -521,7 +522,7 @@
           for (let k = 0; k < FM * FM; k++) { const v = Math.round(F1[k] * 255); im.data[4 * k] = im.data[4 * k + 1] = im.data[4 * k + 2] = v; }
           ctx.putImageData(im, 0, 0); continue;
         }
-        const col = op.v ? "#fff" : "#000";
+        const col = op.v ? "#ffff00" : "#00ff00";      // red channel = colour, green channel = "drawn here"
         for (const mir of op.mirror ? [false, true] : [false]) {
           if (mir) ctx.setTransform(0, -1, -1, 0, FM, FM); else ctx.setTransform(1, 0, 0, 1, 0, 0);
           ctx.beginPath();
@@ -534,9 +535,9 @@
         }
       }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      const im = ctx.getImageData(0, 0, FM, FM), F = new Float32Array(FM * FM);
-      for (let k = 0; k < FM * FM; k++) F[k] = im.data[4 * k] / 255;
-      return F;
+      const im = ctx.getImageData(0, 0, FM, FM), F = new Float32Array(FM * FM), A = new Float32Array(FM * FM);
+      for (let k = 0; k < FM * FM; k++) { F[k] = im.data[4 * k] / 255; A[k] = im.data[4 * k + 1] / 255; }
+      F.mask = A; return F;
     }
     // Colour image of the field, sampled bilinearly from the same blurred field the outlines are traced on.
     function freeImage(F, px = 240, conns = []) {
@@ -618,7 +619,7 @@
     $("f-undo").onclick = () => { if (fundo.length) { const o = JSON.parse(fundo.pop()); ops = o.ops; currentF = o.currentF; update(); } };
     let fstyle = "weave";
     const nStrips = () => Math.min(6, Math.max(2, Math.round(+$("fn").value) || 4));
-    const freeAnalyse = (F, o = {}, style = fstyle) => style === "keep" ? FH.analyseKeep(F, FM, o) : FH.analyseWoven(F, FM, { n: nStrips(), ...o });
+    const freeAnalyse = (F, o = {}, style = fstyle) => style === "keep" ? FH.analysePlain(F, FM, { mask: F.mask, ...o }) : FH.analyseWoven2(F, FM, { n: nStrips(), mask: F.mask, ...o });
     const setStyle = (k) => { fstyle = k; for (const j of ["keep", "weave"]) $("fs-" + j).setAttribute("aria-pressed", j === k); $("fn-wrap").hidden = k !== "weave"; renderPresets(); update(); };
     for (const k of ["keep", "weave"]) $("fs-" + k).onclick = () => setStyle(k);
     $("fn").oninput = () => { if ($("fn").value) { renderPresets(); update(); } };
@@ -636,7 +637,7 @@
         { type: "fill", v: 1, pts: ring(0.42, 0.92, 0.075, 36) }] },
       bauble: { name: "Bauble", ops: () => [{ type: "fill", v: 1, pts: ring(0, 0.95, 0.38) }] },
       tree: { name: "Christmas tree", ops: () => [{ type: "fill", v: 1, pts: [H(0, 1.5), H(0.42, 0.6), H(0.1, 0.6), H(0.1, 0.42), H(-0.1, 0.42), H(-0.1, 0.6), H(-0.42, 0.6)] }] },
-      star: { name: "Star", ops: () => [{ type: "fill", v: 1, pts: Array.from({ length: 8 }, (_, k) => { const a = Math.PI / 2 + Math.PI * k / 4, r = k % 2 ? 0.17 : 0.5; return H(r * Math.cos(a), 0.95 + r * Math.sin(a)); }) }] },
+      star: { name: "Star", ops: () => [{ type: "fill", v: 1, pts: Array.from({ length: 8 }, (_, k) => { const a = Math.PI / 2 + Math.PI * k / 4, r = k % 2 ? 0.17 : 0.46; return H(r * Math.cos(a), 0.95 + r * Math.sin(a)); }) }] },
       roundheart: { name: "Round heart", ops: () => [{ type: "fill", v: 1, pts: Array.from({ length: 120 }, (_, k) => { const t = 2 * Math.PI * k / 120, s = 0.03;
         return H(s * 16 * Math.sin(t) ** 3, 0.98 + s * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))); }) }] },
       stripe: { name: "Wavy stripe", ops: () => [{ type: "fill", v: 1, pts: [
@@ -673,7 +674,7 @@
         // only offer the other style when it works for this drawing
         const other = fstyle === "keep" ? "weave" : "keep", canSwap = !ok && freeAnalyse(field, { sizeCm: sz }, other).ok;
         $("b-fix").hidden = true; $("b-weave").hidden = !canSwap;
-        $("b-weave").textContent = other === "weave" ? "Try the woven background" : "Try keeping my colours";
+        $("b-weave").textContent = other === "weave" ? "Try the woven background" : "Try a plain background";
         $("fixbar").classList.toggle("show", canSwap);
         $("fix-note").textContent = !canSwap ? "" : other === "weave" ? "This drawing works on a woven background." : "This drawing works with red lines and a plain background.";
         $("s-cl").textContent = st.cutsL; $("s-cln").textContent = `${fmt(st.lenL * sz, 1)} cm of cutting`;
@@ -770,8 +771,8 @@
         for (let t = 0; t < trials; t++) {
           const cs = Array.from({ length: n }, () => [rnd(), rnd(), 0.05 + rnd() * 0.25]);
           for (let y = 0; y < FM; y++) for (let x = 0; x < FM; x++) { const u = (x + .5) / FM, v = (y + .5) / FM; A[y * FM + x] = cs.some(([cx, cy, r]) => (u - cx) ** 2 + (v - cy) ** 2 < r * r) ? 1 : 0; }
-          if (FH.analyseKeep(A, FM).ok) keep++;
-          if (FH.analyseWoven(A, FM, { n: 4 }).ok) weave++;
+          if (FH.analysePlain(A, FM).ok) keep++;
+          if (FH.analyseWoven2(A, FM, { n: 4 }).ok) weave++;
           if (t % 4 === 3) await new Promise(r => setTimeout(r, 0));
         }
         out.push({ n, trials, keep, weave });
@@ -782,8 +783,8 @@
       $("ans-p1").textContent = "Testing random drawings…";
       const s = await scribbleStats(), pc = (a, b) => fmt(100 * a / b) + " %", [one, two, three] = s;
       $("lede-n").textContent = `${pc(one.weave, one.trials)} of random one-shape drawings braid on a woven background`;
-      $("ans-p1").innerHTML = `I dropped random circles on the heart, of random size and place, sometimes overlapping and sometimes cut off by the edge, and ran each drawing through the same checks as above. On the <b>woven background</b> (4 strips), <b>${pc(one.weave, one.trials)}</b> of one-circle drawings pass, ${pc(two.weave, two.trials)} with two circles and ${pc(three.weave, three.trials)} with three. With <b>Keep my colours</b> it's ${pc(one.keep, one.trials)}, ${pc(two.keep, two.trials)} and ${pc(three.keep, three.trials)}.`;
-      $("ans-p2").textContent = "Red lines are what make the difference. They are cut in both sheets, so they join cuts up without changing any colour: through the middle of a picture on the woven background, and from the picture to two small corner squares on a plain one. The drawings that still fail have several shapes crowding the same strips, so the cuts in one sheet can't all be joined into lines from edge to edge without meeting. Moving shapes apart, or changing the number of strips, usually fixes it. Strip designs are freer still: any widths, slants, waves or semicircles braid, as long as two cuts in the same sheet never meet and the strips stay wide enough to pull through.";
+      $("ans-p1").innerHTML = `I dropped random circles on the heart, of random size and place, sometimes overlapping and sometimes cut off by the edge, and ran each drawing through the same checks as above. On the <b>woven background</b> (4 strips), <b>${pc(one.weave, one.trials)}</b> of one-circle drawings pass, ${pc(two.weave, two.trials)} with two circles and ${pc(three.weave, three.trials)} with three. On a <b>plain background</b> it's ${pc(one.keep, one.trials)}, ${pc(two.keep, two.trials)} and ${pc(three.keep, three.trials)}.`;
+      $("ans-p2").textContent = "Red lines are what make the difference. They are cut in both sheets, so they join cuts up without changing any colour: through the middle of a picture on the woven background, and and from the drawing to the edges or two small corner squares on a plain one. The drawings that still fail have several shapes crowding the same strips, so the cuts in one sheet can't all be joined into lines from edge to edge without meeting. Moving shapes apart, or changing the number of strips, usually fixes it. Strip designs are freer still: any widths, slants, waves or semicircles braid, as long as two cuts in the same sheet never meet and the strips stay wide enough to pull through.";
     }
 
     function update() {
@@ -794,6 +795,7 @@
       $("sw-1").style.background = $("fsw-1").style.background = colR; $("sw-0").style.background = $("fsw-0").style.background = colL;
       renderEditor(); renderVerdict(); renderTemplates();
     }
+    window.JulehjerteDebug = { get field() { return field; }, get res() { return res; } };   // for tests
     renderPresets(); syncStripControls(); update(); renderAnswer();
   })();
   </script>

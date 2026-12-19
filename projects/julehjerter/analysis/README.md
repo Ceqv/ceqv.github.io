@@ -38,11 +38,26 @@ https://alumni.ku.dk/medlemsfordele/jul/filer/christmashearts.pdf). No data, no 
   keeps those where both sheets' cuts form edge-to-edge lines (a union-find check), routes the red lines by
   breadth-first search and checks rules 1-6 on the result. If nothing works it widens the strips under the picture
   (page 9 of the guide). `verify.mjs` also checks that crossing the cuts reproduces the colours shown.
+- `../freehand.js` `solveDesign` / `analyseWoven2` / `analysePlain` – the general solver the page now uses for
+  both backgrounds. The target picture is the drawing exactly as drawn (both colours, may touch the edge, a frame
+  with a picture inside keeps both) composited over the background (woven checkerboard or plain), which shows only
+  where nothing is drawn (the canvas's second channel is a "drawn" mask). Its colour boundaries are traced by
+  marching squares, with branch nodes at checkerboard crossings, and split into pieces. Each piece is cut in one
+  sheet or switches sheet 1-2 times, a switch being a red end; one parity bit per crossing chooses which pair of
+  opposite pieces is left-sheet; edge pieces are fixed by rule 1; red ends pair only within one colour region.
+  A search over these choices keeps those whose cuts form edge-to-edge lines in each sheet (union-find), routes the
+  red lines by BFS and checks rules 1-6. Woven tries both checkerboard phases, then widened strips, then falls back
+  to `analyseWoven` for one-colour pictures. Plain tries the drawing alone, then with corner squares at either pair
+  of opposite corners, then `analyseKeep`. `verify.mjs` section 9 checks that every drawn pixel keeps its colour.
 - `verify.mjs` – `node projects/julehjerter/analysis/verify.mjs`: the pixel model's presets and random drawings,
   all strip presets, mirroring, the weave rule (exactly 22,730 of the 65,536 four-strip over/under patterns, the
   count from the earlier version of this project), and freehand shapes whose cuts must reach the edges.
 
-Findings: on a 4-strip woven background, random drawings of one circle pass 98 %, two circles 90 %, three
+Findings (general solver, verify.mjs section 9): a frame with a Pac-Man inside, boxes and stripes touching the
+edge all pass on both backgrounds; random one-circle drawings pass about 95 % on the woven background and always on
+the plain one, two circles about 90 % and 100 %.
+
+Earlier methods: on a 4-strip woven background, random drawings of one circle pass 98 %, two circles 90 %, three
 circles 77 % (verify.mjs). Keeping the colours with red lines, random drawings of one circle always pass, two circles 99 % and
 three circles 88 % (verify.mjs). With the woven background and the edge-to-edge extensions, random drawings of one circle braid 98 % of the time after
 "Make it braidable", two circles 91 % and three circles 75 %. The failures are rule 3: an extension from one

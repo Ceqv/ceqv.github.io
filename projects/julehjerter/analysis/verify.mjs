@@ -144,5 +144,30 @@ function cutsMatchColours(r, M) {
     console.log(`woven, ${n} random circle(s): ${ok}/${rt}`); assert(ok / rt >= need, `woven: at least ${need * 100}% of ${n}-circle drawings`);
   }
 }
+// 9. The general solver: the drawing is kept exactly as drawn (any colours, may touch the edge) and the
+//    background (woven checkerboard or plain) shows only where nothing is drawn.
+{ const M = 120, sq = (u, v, a, b, c, d) => u > a && u < c && v > b && v < d;
+  const mk = (f) => { const F = new Float32Array(M * M), A = new Float32Array(M * M); for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) { const c = f((x + .5) / M, (y + .5) / M); if (c !== null) { A[y * M + x] = 1; F[y * M + x] = c; } } return [F, A]; };
+  const shapes = { blank: () => null, circle: (u, v) => (u - .5) ** 2 + (v - .5) ** 2 < .04 ? 1 : null,
+    framePac: (u, v) => { if (!sq(u, v, .25, .25, .75, .75)) return null; const dx = u - .5, dy = v - .5; return dx * dx + dy * dy < .03 && Math.abs(Math.atan2(dy, dx) + Math.PI / 4) > .6 ? 0 : 1; },
+    edgeBox: (u, v) => sq(u, v, 0, 0, .25, .25) ? 1 : null, cellBox: (u, v) => sq(u, v, .25, .25, .5, .5) ? 1 : null,
+    stripeToEdge: (u, v) => Math.abs(u - .5) < .1 ? 1 : null };
+  for (const mode of ["woven", "plain"]) for (const [k, f] of Object.entries(shapes)) {
+    const [F, A] = mk(f), r = mode === "woven" ? FH.analyseWoven2(F, M, { n: 4, mask: A }) : FH.analysePlain(F, M, { mask: A });
+    console.log(`${mode} ${k.padEnd(12)} ${r.ok ? "ok " : "BAD"} red lines ${r.stats.reds}, strips ${r.stats.stripsL}+${r.stats.stripsR}`);
+    assert(r.ok, `${mode}: ${k}`);
+    assert(cutsMatchColours(r, M) === 0, `${mode}: ${k}: crossing the cuts gives exactly the colours shown`);
+    let wrong = 0; for (let t = 0; t < 400; t++) { const x = rand(), y = rand(), q = Math.floor(y * M) * M + Math.floor(x * M), c = f(x, y);
+      if (c !== null && FH.polyDist([[x, y], [x, y]], r.arcs.flatMap(a => a.pts)) > 3 / M && (r.field[q] > .5 ? 1 : 0) !== c) wrong++; }
+    assert(!wrong, `${mode}: ${k}: every drawn pixel keeps the colour it was drawn in`);
+  }
+  for (const mode of ["woven", "plain"]) for (const [n, need] of [[1, 0.85], [2, 0.6]]) {
+    let ok = 0; const rt = 40;
+    for (let t = 0; t < rt; t++) { const cs = Array.from({ length: n }, () => [rand(), rand(), 0.05 + rand() * 0.25]);
+      const [F, A] = mk((x, y) => cs.some(([cx, cy, r]) => (x - cx) ** 2 + (y - cy) ** 2 < r * r) ? 1 : null);
+      if ((mode === "woven" ? FH.analyseWoven2(F, M, { n: 4, mask: A }) : FH.analysePlain(F, M, { mask: A })).ok) ok++; }
+    console.log(`${mode} (general solver), ${n} random circle(s): ${ok}/${rt}`); assert(ok / rt >= need, `${mode}: at least ${need * 100}% of ${n}-circle drawings`);
+  }
+}
 console.log(fails ? `${fails} check(s) failed` : "all checks passed");
 process.exit(fails ? 1 : 0);
