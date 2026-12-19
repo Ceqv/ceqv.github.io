@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="../../assets/theme.css">
   <script src="../../assets/common.js"></script>
   <script src="heart.js"></script>
+  <script src="strips.js"></script>
   <style>
 :root{--ok:#0a7a1c;--bad:#b4350a;--cut-b:#1d5fd1;--cut-g:#0a8a3a;--cut-r:#d0142c}
 :root[data-theme="dark"]{--ok:#5fd876;--bad:#ff8f6a;--cut-b:#6aa7ff;--cut-g:#4fd17d;--cut-r:#ff5a6e}
@@ -39,6 +40,12 @@
 .legend i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
 .steps{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:8px}
 .fixbar{display:none;margin-top:4px}
+.modes{margin:0 0 14px}
+.tools input[type="number"]{width:4.2em;padding:5px 8px}
+.tools input[type="range"]{width:120px}
+.editor .h{cursor:grab}.editor .h:hover{stroke-width:.32}
+.warns{font-size:.8rem;color:var(--bad);display:flex;flex-direction:column;gap:4px}
+.hint{font-size:.8rem;color:var(--text-secondary);margin:0 0 10px}
 .fixbar.show{display:flex;gap:8px;flex-wrap:wrap}
 #print-area{display:none}
 @media (max-width:1000px){.jh-grid{grid-template-columns:minmax(0,1fr)}}
@@ -66,14 +73,19 @@
       <div class="kicker">Danish Christmas · <span class="badge">Geometry, no data</span></div>
       <h1>Can you braid any picture into a <em>flettet julehjerte</em>?</h1>
       <p class="question">A real julehjerte is two folded sheets of paper, cut and braided into each other. The picture on the heart comes from where each sheet is cut, so you can't just colour in squares.</p>
-      <p class="lede">Draw on the heart, or start from one of five Christmas designs, and the page works out where each sheet has to be cut. It checks the design against the six rules in <a href="https://alumni.ku.dk/medlemsfordele/jul/filer/christmashearts.pdf">DIKU associate professor Torben Mogensen's guide</a> and gives you two cutting templates to print. <strong id="lede-n">Most drawings pass</strong>; the usual failure is a drawing that touches the edge of the heart.</p>
+      <p class="lede">Draw a picture on the heart, start from one of five Christmas designs, or design the strips themselves: change their widths, slant them, make them wavy or scalloped with semicircles. The page works out where each sheet has to be cut. It checks the design against the six rules in <a href="https://alumni.ku.dk/medlemsfordele/jul/filer/christmashearts.pdf">DIKU associate professor Torben Mogensen's guide</a> and gives you two cutting templates to print. <strong id="lede-n">Most drawings pass</strong>; the usual failure is a drawing that touches the edge of the heart.</p>
     </section>
 
     <section class="toy">
+      <div class="seg modes" role="group" aria-label="Design mode">
+        <button data-m="pic" aria-pressed="true">Draw a picture</button>
+        <button data-m="strip" aria-pressed="false">Design the strips</button>
+      </div>
       <h2 style="font-size:1.05rem;margin:0 0 8px">Start from a design</h2>
       <div class="presets" id="presets"></div>
       <div class="jh-grid">
         <div class="editor">
+          <div id="pic-tools">
           <div class="tools">
             <div class="seg" role="group" aria-label="Brush">
               <button id="br-auto" aria-pressed="true" title="Click a square to flip its colour; drag to paint that colour">Flip</button>
@@ -88,21 +100,48 @@
             <button id="b-invert">Swap colours in the drawing</button>
             <button id="b-clear">Clear</button>
           </div>
+          </div>
+          <div id="strip-tools" hidden>
+            <div class="tools">
+              <label>Left-sheet strips <input type="number" id="nL" min="2" max="9" value="4"></label>
+              <label>Right-sheet strips <input type="number" id="nR" min="2" max="9" value="4"></label>
+              <label><input type="checkbox" id="sym" checked> Mirror: same cuts on both sheets</label>
+            </div>
+            <div class="tools">
+              <b class="small" id="sel-label">All cuts:</b>
+              <select id="shape" aria-label="Cut shape">
+                <option value="straight">Straight</option><option value="wave">Wave</option><option value="zigzag">Zigzag</option>
+                <option value="scallops">Semicircles</option><option value="bulge">One semicircle</option>
+              </select>
+              <label>Size <input type="range" id="amp" min="0" max="100" value="50"></label>
+              <label>Count <input type="number" id="cnt" min="1" max="8" value="2"></label>
+              <button id="b-dir" title="Make the curves face the other way">⇄ Flip curves</button>
+              <button id="b-all" hidden>Edit all cuts</button>
+            </div>
+            <div class="tools">
+              <button id="s-undo">↶ Undo</button>
+              <button id="b-even">Even widths</button>
+              <button id="b-unflip">Plain over-under</button>
+            </div>
+            <p class="hint">Drag the round handles: the end handles move one end of a cut (slant it, or change the strip widths), the middle handle moves the whole cut. Click a handle to pick that cut for the shape controls. Click a crossing to make that strip go over instead of under.</p>
+          </div>
           <div id="editor"></div>
           <div class="legend" id="cut-legend">
             <span><i style="border-color:var(--cut-b)"></i>cut in the left sheet</span>
             <span><i style="border-color:var(--cut-g)"></i>cut in the right sheet</span>
             <span><i style="border-color:var(--bad);border-top-style:dotted"></i>breaks a rule</span>
+            <span id="sel-legend" hidden><i style="border-color:var(--text-primary);border-top-width:5px"></i>picked cut</span>
           </div>
         </div>
         <div class="toy-side">
           <div class="kpi hero-kpi verdict-box"><div class="label">Can it be braided?</div><div class="value" id="v-val">–</div><div class="note" id="v-note"></div></div>
           <div class="fixbar" id="fixbar"><button class="primary" id="b-fix">Make it braidable</button><span class="small muted" id="fix-note" style="align-self:center"></span></div>
           <ul class="rules" id="rules" aria-live="polite"></ul>
+          <div class="warns" id="warns"></div>
           <div class="stats">
             <div class="kpi"><div class="label">Cuts, left sheet</div><div class="value" id="s-cl">–</div><div class="note" id="s-cln"></div></div>
             <div class="kpi"><div class="label">Cuts, right sheet</div><div class="value" id="s-cr">–</div><div class="note" id="s-crn"></div></div>
-            <div class="kpi"><div class="label">Shortest cut</div><div class="value" id="s-short">–</div><div class="note" id="s-shortn"></div></div>
+            <div class="kpi"><div class="label" id="s-short-l">Shortest cut</div><div class="value" id="s-short">–</div><div class="note" id="s-shortn"></div></div>
             <div class="kpi"><div class="label">Strips per sheet</div><div class="value" id="s-strips">–</div><div class="note" id="s-stripsn"></div></div>
           </div>
         </div>
@@ -166,8 +205,10 @@
         <li>The same for blue lines and the two blue edges.</li>
       </ol>
       <p><b>What this page adds.</b> The drawing is a 16 × 16 grid on the heart's square, so every colour change runs along one sheet's strips or the other's. The page gives each change to the sheet whose strips it runs along, merges unit edges into straight lines and checks rules 1 to 6 literally: touching points per vertex for rule 3, red line ends for rule 4, and a union-find over the cut network that pairs the k-th cut on one edge with the k-th on the opposite edge for rules 5 and 6. A seventh check floods each sheet from its lobe across uncut edges and flags any square that would fall out.</p>
-      <p><b>Why "Make it braidable" always works.</b> It paints the outer ring of squares in one colour (whichever changes fewer squares). Then no cut reaches an edge, so rules 1, 2, 5 and 6 hold with nothing to check; all cuts in one sheet are parallel, so none touch (rule 3) and none can enclose a piece; and there are no red lines (rule 4). The five Christmas designs and the classic 4 × 4 weave pass without it. <code>analysis/verify.mjs</code> runs the checker on every preset and on 20.000 random drawings.</p>
-      <p><b>Caveats.</b> Mogensen's rules are sufficient, not necessary: they describe hearts where every single-sheet cut is a colour change. Traditional weaves where a strip goes over two strips in a row braid fine but fall outside them, so this page won't produce those. A staircase edge becomes many short slits, which are fiddly at small sizes: the "Shortest cut" tile shows how short they get. Heavy paper and cuts under about 5 mm make braiding hard. The previous version of this page counted woven patterns combinatorially; it was replaced because real julehjerter are not designed that way.</p>
+      <p><b>Why "Make it braidable" always works.</b> It paints the outer ring of squares in one colour (whichever changes fewer squares). Then no cut reaches an edge, so rules 1, 2, 5 and 6 hold with nothing to check; all cuts in one sheet are parallel, so none touch (rule 3) and none can enclose a piece; and there are no red lines (rule 4). The five Christmas designs and the classic 4 × 4 weave pass without it. <code>analysis/verify.mjs</code> runs the checker on every preset, on 20.000 random drawings and on all 65.536 four-strip weaves.</p>
+      <p><b>Designing the strips.</b> The second mode follows the guide's other advice: strips need not be even (a narrow middle is a common style), cuts can be slanted, and they can curve, including semicircles that "must face the correct way" (the flip button). Each left-sheet cut is a curve x = f(y) from lobe to fold, each right-sheet cut a curve y = g(x); with "Mirror" on, the right sheet's cuts are the exact mirror image of the left sheet's. Because every cut runs edge to edge with no red lines, rules 4 to 6 hold by construction, and the page checks rules 1 to 3 numerically at 400 points along every cut (no cut leaves through a side edge, neighbouring cuts never meet). It also reports the narrowest strip in millimetres and Mogensen's warning when a bottom strip widens towards the tip.</p>
+      <p><b>Over two, under two.</b> The guide also says a strip can pass over several strips in a row (for dogtooth or pixel patterns). Clicking a crossing swaps it, and the page then checks the weave the way the previous version of this page did: put an arrow from the strip on top to the strip below at every crossing; the heart holds exactly when every strip can reach every other along the arrows (a strongly connected graph), otherwise a strip or a block of strips lifts off. As a check, this rule accepts 22.730 of the 65.536 possible 4 × 4 patterns, the same exact count as before.</p>
+      <p><b>Caveats.</b> Mogensen's six rules are sufficient, not necessary: they describe hearts where every single-sheet cut is a colour change. Weaves where a strip goes over two strips in a row fall outside them, so the page checks those with the weave rule instead. A staircase edge becomes many short slits, which are fiddly at small sizes: the "Shortest cut" tile shows how short they get. Heavy paper and cuts under about 5 mm make braiding hard. The previous version of this page counted woven patterns combinatorially; it was replaced because real julehjerter are not designed that way.</p>
     </section>
     <footer class="foot">Part of <a href="../../">Infinite Data Science</a>, data science toys by Cédric.</footer>
   </main>
@@ -175,34 +216,44 @@
 
   <script>
   (() => {
-    const J = window.Julehjerte, N = J.N0, $ = (id) => document.getElementById(id);
+    const J = window.Julehjerte, S = window.JulehjerteStrips, N = J.N0, $ = (id) => document.getElementById(id);
     const NS = "http://www.w3.org/2000/svg";
     const PAPERS = [["Red", "#c8102e"], ["White", "#fbf8f1"], ["Green", "#1c6b3c"], ["Gold", "#d4a62a"], ["Blue", "#1f4f8f"], ["Black", "#1d1b1a"], ["Pink", "#ee8fb0"]];
-    let G = J.clone(J.PRESETS.heart.grid), current = "heart", brush = "auto", undo = [], last = null;
+    let mode = "pic";
+    let G = J.clone(J.PRESETS.heart.grid), current = "heart", brush = "auto", undo = [];
+    let SD = JSON.parse(JSON.stringify(S.STRIP_PRESETS.classic.d)), currentS = "classic", sel = null, sundo = [];
     let colL = "#fbf8f1", colR = "#c8102e";
+    let res = null, D = null;
     const fmt = (x, d = 0) => Number(x).toLocaleString("da-DK", { maximumFractionDigits: d, minimumFractionDigits: d });
+    const sizeCm = () => +$("size").value;
 
     // ---------- heart drawing ----------
     // Grid units: square 0..N with y down; the tip is the bottom-left corner (0,N).
     // rotate(-45) after moving the tip to the origin puts the tip at the bottom and the top corner straight up.
     // Bounding box of the rotated heart: the lobes' centres sit at (-N/(2√2), -3N/(2√2)) and its mirror.
     const R2 = Math.SQRT2, HX = N / (2 * R2) + N / 2 + 0.4, HTOP = -(3 * N / (2 * R2) + N / 2 + 0.4);
+    const poly = (pts) => "M" + pts.map(p => `${(p[0] * N).toFixed(3)},${(p[1] * N).toFixed(3)}`).join("L");
     function heartSVG(grid, opt = {}) {
       const { cuts = null, bad = null, cellClass = "", sw = 0.06 } = opt;
       let s = `<svg xmlns="${NS}" viewBox="${-HX} ${HTOP} ${2 * HX} ${-HTOP + 0.6}" role="img" aria-label="${opt.label || "Heart design"}">`;
-      s += `<g transform="rotate(-45) translate(0,${-N})">`;
+      s += `<g id="${opt.gid || ""}" transform="rotate(-45) translate(0,${-N})">`;
       s += `<path d="M0,0 A${N / 2},${N / 2} 0 0 1 ${N},0 Z" fill="${colL}" stroke="#5a2a2a" stroke-width="${sw * 1.5}"/>`;
       s += `<path d="M${N},0 A${N / 2},${N / 2} 0 0 1 ${N},${N} Z" fill="${colR}" stroke="#5a2a2a" stroke-width="${sw * 1.5}"/>`;
-      for (let r = 0; r < N; r++) for (let x = 0; x < N; x++)
+      if (grid) for (let r = 0; r < N; r++) for (let x = 0; x < N; x++)
         s += `<rect class="${cellClass}" data-r="${r}" data-x="${x}" x="${x}" y="${r}" width="1.02" height="1.02" fill="${grid[r][x] ? colR : colL}"/>`;
+      if (opt.img) s += `<image href="${opt.img}" x="0" y="0" width="${N}" height="${N}" preserveAspectRatio="none"/>`;
       if (opt.gridlines) {
         let d = ""; for (let k = 1; k < N; k++) d += `M${k},0V${N}M0,${k}H${N}`;
         s += `<path d="${d}" stroke="rgba(0,0,0,.13)" stroke-width="0.03" fill="none" pointer-events="none"/>`;
       }
-      if (cuts) {
-        const col = { b: "var(--cut-b)", g: "var(--cut-g)", r: "var(--cut-r)" };
-        for (const l of cuts) s += `<line x1="${l.a[0]}" y1="${l.a[1]}" x2="${l.b[0]}" y2="${l.b[1]}" stroke="${col[l.t]}" stroke-width="0.2" stroke-linecap="round" pointer-events="none"/>`;
+      const col = { b: "var(--cut-b)", g: "var(--cut-g)", r: "var(--cut-r)" };
+      if (cuts) for (const l of cuts) s += `<line x1="${l.a[0]}" y1="${l.a[1]}" x2="${l.b[0]}" y2="${l.b[1]}" stroke="${col[l.t]}" stroke-width="0.2" stroke-linecap="round" pointer-events="none"/>`;
+      if (opt.paths) for (const q of opt.paths) {
+        if (q.sel) s += `<path d="${poly(q.pts)}" stroke="var(--text-primary)" stroke-opacity=".55" stroke-width=".55" fill="none" pointer-events="none"/>`;
+        s += `<path d="${poly(q.pts)}" stroke="${q.bad ? "var(--bad)" : col[q.t]}" stroke-width="${opt.thin ? .35 : .2}" ${q.bad ? 'stroke-dasharray=".3 .2"' : ""} fill="none" stroke-linecap="round" pointer-events="none"/>`;
       }
+      if (opt.handles) for (const h of opt.handles)
+        s += `<circle class="h" data-t="${h.t}" data-k="${h.k}" data-e="${h.e}" cx="${h.x * N}" cy="${h.y * N}" r="${h.e === "m" ? .42 : .55}" fill="${h.e === "m" ? "var(--surface-1)" : col[h.t]}" stroke="${col[h.t]}" stroke-width=".18"/>`;
       if (bad) {
         for (const p of bad.pts) s += `<circle cx="${p[0]}" cy="${p[1]}" r="0.55" fill="none" stroke="var(--bad)" stroke-width="0.16" stroke-dasharray="0.25 0.18" pointer-events="none"/>`;
         for (const [r, x] of bad.cells) s += `<rect x="${x + .15}" y="${r + .15}" width=".7" height=".7" fill="none" stroke="var(--bad)" stroke-width="0.12" pointer-events="none"/>`;
@@ -210,20 +261,48 @@
       s += `<rect x="0" y="0" width="${N}" height="${N}" fill="none" stroke="#5a2a2a" stroke-width="${sw * 1.5}" pointer-events="none"/>`;
       return s + `</g></svg>`;
     }
+    // Strip designs: paint the colours into a small canvas (which sheet is outermost at each pixel).
+    const hexRGB = (h) => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
+    function stripImage(Dx, px = 240) {
+      const cv = document.createElement("canvas"); cv.width = cv.height = px;
+      const ctx = cv.getContext("2d"), im = ctx.createImageData(px, px), cL = hexRGB(colL), cR = hexRGB(colR);
+      const fb = Dx.blue.map(c => Float32Array.from({ length: px }, (_, r) => S.fB(c, (r + .5) / px)));
+      const fg = Dx.green.map(c => Float32Array.from({ length: px }, (_, x) => S.fG(c, (x + .5) / px)));
+      for (let r = 0; r < px; r++) for (let x = 0; x < px; x++) {
+        const X = (x + .5) / px, Y = (r + .5) / px; let i = 0, j = 0;
+        for (const f of fb) if (f[r] < X) i++;
+        for (const g of fg) if (g[x] < Y) j++;
+        const c = S.over(Dx, i, j) ? cR : cL, o = 4 * (r * px + x);
+        im.data[o] = c[0]; im.data[o + 1] = c[1]; im.data[o + 2] = c[2]; im.data[o + 3] = 255;
+      }
+      ctx.putImageData(im, 0, 0); return cv.toDataURL();
+    }
+    const stripPaths = (Dx) => [...Dx.blue.map(c => ({ c, t: "b", pts: S.path(c, "b") })), ...Dx.green.map(c => ({ c, t: "g", pts: S.path(c, "g") }))];
 
     // ---------- presets ----------
     const PRE = ["heart", "tree", "star", "snowflake", "gift", "classic", "blank"];
+    const PRES = Object.keys(S.STRIP_PRESETS);
     function renderPresets() {
-      $("presets").innerHTML = PRE.map(k => `<button class="preset" data-k="${k}" aria-pressed="${k === current}">${heartSVG(J.PRESETS[k].grid, { sw: 0.12, label: J.PRESETS[k].name })}<span>${J.PRESETS[k].name}</span></button>`).join("");
+      $("presets").innerHTML = mode === "pic"
+        ? PRE.map(k => `<button class="preset" data-k="${k}" aria-pressed="${k === current}">${heartSVG(J.PRESETS[k].grid, { sw: 0.12, label: J.PRESETS[k].name })}<span>${J.PRESETS[k].name}</span></button>`).join("")
+        : PRES.map(k => { const Dx = S.design(S.STRIP_PRESETS[k].d); return `<button class="preset" data-k="${k}" aria-pressed="${k === currentS}">${heartSVG(null, { sw: 0.12, img: stripImage(Dx, 96), label: S.STRIP_PRESETS[k].name })}<span>${S.STRIP_PRESETS[k].name}</span></button>`; }).join("");
     }
     $("presets").addEventListener("click", (e) => {
       const b = e.target.closest(".preset"); if (!b) return;
-      push(); current = b.dataset.k; G = J.clone(J.PRESETS[current].grid); update();
+      if (mode === "pic") { push(); current = b.dataset.k; G = J.clone(J.PRESETS[current].grid); }
+      else { spush(); currentS = b.dataset.k; SD = JSON.parse(JSON.stringify(S.STRIP_PRESETS[currentS].d)); sel = null; syncStripControls(); }
+      update();
     });
+    for (const b of document.querySelectorAll(".modes button")) b.onclick = () => {
+      mode = b.dataset.m;
+      for (const o of document.querySelectorAll(".modes button")) o.setAttribute("aria-pressed", o === b);
+      $("pic-tools").hidden = mode !== "pic"; $("strip-tools").hidden = mode !== "strip";
+      renderPresets(); syncStripControls(); update();
+    };
 
-    // ---------- editor ----------
-    let res = null;
+    // ---------- picture editor ----------
     function renderEditor() {
+      if (mode === "strip") return renderStripEditor();
       const bad = { pts: [], cells: [] };
       for (const r of res.rules) if (!r.ok) {
         for (const p of r.bad) if (Array.isArray(p)) bad.pts.push(p); else { bad.pts.push(p.a, p.b); }
@@ -231,8 +310,9 @@
       }
       $("editor").innerHTML = heartSVG(G, { cuts: $("showcuts").checked ? res.lines : null, bad, cellClass: "cell", gridlines: true, label: "Heart editor: click or drag on squares to paint" });
       $("cut-legend").style.visibility = $("showcuts").checked ? "visible" : "hidden";
+      $("sel-legend").hidden = true;
     }
-    let painting = null;
+    let painting = null, dragging = null;
     function cellAt(e) {
       const el = document.elementFromPoint(e.clientX, e.clientY);
       return el && el.classList && el.classList.contains("cell") ? [+el.dataset.r, +el.dataset.x] : null;
@@ -243,7 +323,14 @@
       set(r, x); if ($("mirror").checked) set(...J.mirrorCell(N, r, x));
       return ch;
     }
+    // Screen point -> unit square coordinates (x right, y down).
+    function unitAt(e) {
+      const g = document.getElementById("hg"); if (!g) return null;
+      const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(g.getScreenCTM().inverse());
+      return [p.x / N, p.y / N];
+    }
     $("editor").addEventListener("pointerdown", (e) => {
+      if (mode === "strip") return stripDown(e);
       const c = cellAt(e); if (!c) return;
       e.preventDefault();
       push(); current = null;
@@ -252,44 +339,157 @@
       paint(c[0], c[1], v); update();
     });
     window.addEventListener("pointermove", (e) => {
+      if (dragging && e.pointerId === dragging.id) return stripMove(e);
       if (!painting || e.pointerId !== painting.id) return;
       const c = cellAt(e); if (c && paint(c[0], c[1], painting.v)) update();
     });
-    const stopPaint = () => { painting = null; };
+    const stopPaint = () => { painting = null; if (dragging) { dragging = null; update(); } };
     window.addEventListener("pointerup", stopPaint); window.addEventListener("pointercancel", stopPaint);
 
     function push() { undo.push(J.clone(G)); if (undo.length > 80) undo.shift(); }
     $("b-undo").onclick = () => { if (undo.length) { G = undo.pop(); current = null; update(); } };
-    window.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "z") { e.preventDefault(); $("b-undo").click(); } });
+    window.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "z") { e.preventDefault(); (mode === "pic" ? $("b-undo") : $("s-undo")).click(); } });
     $("b-clear").onclick = () => { push(); G = J.blank(N); current = "blank"; update(); };
     $("b-invert").onclick = () => { push(); G = G.map(r => r.map(v => 1 - v)); current = null; update(); };
     $("b-fix").onclick = () => { push(); G = J.fixRing(G); current = null; update(); };
     for (const k of ["auto", "1", "0"]) $("br-" + k).onclick = () => { brush = k; for (const j of ["auto", "1", "0"]) $("br-" + j).setAttribute("aria-pressed", j === k); };
     $("showcuts").onchange = () => renderEditor();
 
+    // ---------- strip editor ----------
+    function spush() { sundo.push(JSON.stringify({ SD, currentS })); if (sundo.length > 80) sundo.shift(); }
+    $("s-undo").onclick = () => { if (sundo.length) { const o = JSON.parse(sundo.pop()); SD = o.SD; currentS = o.currentS; sel = null; syncStripControls(); update(); } };
+    const clamp = (v, lo = 0.03, hi = 0.97) => Math.min(hi, Math.max(lo, v));
+    function ensureGreen() { if (!SD.symmetric && !(SD.green && SD.green.length)) SD.green = S.design({ ...SD, symmetric: true }).green; }
+    // Keep cuts sorted so strip numbers match the crossings; the picked cut is tracked by reference.
+    function sortCuts() { const k = (c) => c.a + c.b; SD.blue.sort((p, q) => k(p) - k(q)); if (!SD.symmetric) SD.green.sort((p, q) => k(p) - k(q)); }
+    function renderStripEditor() {
+      const paths = stripPaths(D), bad = new Set();
+      for (const r of res.rules) if (!r.ok) for (const x of r.bad) if (Array.isArray(x) && (x[0] === "b" || x[0] === "g")) for (const k of x.slice(1)) bad.add(x[0] + k);
+      const rawB = SD.blue, rawG = SD.symmetric ? [] : SD.green;
+      const handles = [];
+      rawB.forEach((c, k) => { handles.push({ t: "b", k, e: "a", x: S.fB(c, 0), y: 0 }, { t: "b", k, e: "b", x: S.fB(c, 1), y: 1 }, { t: "b", k, e: "m", x: S.fB(c, .5), y: .5 }); });
+      rawG.forEach((c, k) => { handles.push({ t: "g", k, e: "a", x: 1, y: S.fG(c, 1) }, { t: "g", k, e: "b", x: 0, y: S.fG(c, 0) }, { t: "g", k, e: "m", x: .5, y: S.fG(c, .5) }); });
+      const show = paths.map((q, idx) => ({ ...q, bad: bad.has(q.t + (q.t === "b" ? idx : idx - D.blue.length)), sel: false }));
+      // mark the picked cut (design() works on copies, so compare by geometry)
+      if (sel) for (const q of show) if (q.t === sel.t && q.c.a === sel.c.a && q.c.b === sel.c.b && q.c.shape === sel.c.shape) q.sel = true;
+      $("editor").innerHTML = heartSVG(null, { gid: "hg", img: stripImage(D), paths: $("showcuts").checked ? show : show.filter(q => q.bad || q.sel), handles, label: "Strip editor: drag handles to move cuts, click a crossing to swap over and under" });
+      $("cut-legend").style.visibility = "visible";
+      $("sel-legend").hidden = !sel;
+    }
+    function stripDown(e) {
+      const h = e.target.closest && e.target.closest(".h");
+      const u = unitAt(e); if (!u) return;
+      e.preventDefault();
+      if (h) {
+        spush(); currentS = null;
+        const t = h.dataset.t, c = (t === "b" ? SD.blue : SD.green)[+h.dataset.k];
+        sel = { t, c }; dragging = { id: e.pointerId, t, c, e: h.dataset.e, u0: u, a0: c.a, b0: c.b, moved: false };
+        syncStripControls(); update();
+        return;
+      }
+      const [x, y] = u; if (x < 0 || x > 1 || y < 0 || y > 1) { if (sel) { sel = null; syncStripControls(); update(); } return; }
+      // click on a crossing: swap over and under (and the mirrored crossing when mirroring)
+      spush(); currentS = null;
+      const nb = D.blue.length + 1, ng = D.green.length + 1;
+      SD.flips = D.flips.map(r => r.slice());
+      const [i, j] = S.stripAt(D, x, y); SD.flips[i][j] ^= 1;
+      if (SD.symmetric) { const [i2, j2] = S.stripAt(D, 1 - y, 1 - x); if (i2 !== i || j2 !== j) SD.flips[i2][j2] ^= 1; }
+      if (SD.flips.length !== nb || SD.flips[0].length !== ng) SD.flips = null;
+      update();
+    }
+    function stripMove(e) {
+      const u = unitAt(e); if (!u) return;
+      const d = dragging, c = d.c;
+      // blue cuts move along x; green cuts move along y
+      const pos = d.t === "b" ? u[0] : u[1], pos0 = d.t === "b" ? d.u0[0] : d.u0[1];
+      if (d.e === "a") c.a = clamp(pos); else if (d.e === "b") c.b = clamp(pos);
+      else { const dv = pos - pos0; c.a = clamp(d.a0 + dv); c.b = clamp(d.b0 + dv); }
+      sortCuts(); update();
+    }
+    function respace(n, list) {
+      const proto = list && list[0] ? { ...list[0] } : { shape: "straight", amp: 0, n: 2, dir: 1 };
+      return Array.from({ length: n - 1 }, (_, k) => ({ ...proto, a: (k + 1) / n, b: (k + 1) / n }));
+    }
+    $("nL").onchange = () => { spush(); currentS = null; SD.blue = respace(clampN($("nL").value), SD.blue); SD.flips = null; sel = null; syncStripControls(); update(); };
+    $("nR").onchange = () => { spush(); currentS = null; ensureGreen(); SD.green = respace(clampN($("nR").value), SD.green); SD.flips = null; sel = null; syncStripControls(); update(); };
+    const clampN = (v) => Math.max(2, Math.min(9, +v || 2));
+    $("sym").onchange = () => {
+      spush(); currentS = null;
+      if ($("sym").checked) { SD.symmetric = true; SD.green = []; SD.flips = null; }
+      else { SD.green = S.design({ ...SD, symmetric: true }).green.map(c => ({ ...c })); SD.symmetric = false; }
+      sel = null; syncStripControls(); update();
+    };
+    $("b-even").onclick = () => { spush(); SD.blue = respace(SD.blue.length + 1, SD.blue).map((c, k) => ({ ...SD.blue[k], a: c.a, b: c.b })); if (!SD.symmetric) SD.green = respace(SD.green.length + 1, SD.green).map((c, k) => ({ ...SD.green[k], a: c.a, b: c.b })); update(); };
+    $("b-unflip").onclick = () => { spush(); SD.flips = null; update(); };
+    $("b-all").onclick = () => { sel = null; syncStripControls(); update(); };
+    // amp slider: share of the max size for this shape
+    const AMPMAX = { straight: 0, wave: 0.12, zigzag: 0.12, scallops: 1.5, bulge: 1.5 };
+    const targets = () => sel ? [sel.c] : [...SD.blue, ...(SD.symmetric ? [] : SD.green)];
+    function applyShape(f) { spush(); currentS = null; for (const c of targets()) f(c); update(); }
+    $("shape").onchange = () => applyShape(c => { c.shape = $("shape").value; if (!c.amp || c.shape === "straight") c.amp = AMPMAX[c.shape] * (c.shape === "scallops" || c.shape === "bulge" ? 2 / 3 : 0.4); c.n = +$("cnt").value || 2; syncStripControls(); });
+    $("amp").oninput = () => { for (const c of targets()) c.amp = AMPMAX[c.shape] * $("amp").value / 100; currentS = null; update(); };
+    $("amp").onpointerdown = () => spush();
+    $("cnt").onchange = () => applyShape(c => { c.n = Math.max(1, Math.min(8, +$("cnt").value || 1)); });
+    $("b-dir").onclick = () => applyShape(c => { c.dir = -(c.dir || 1); });
+    function syncStripControls() {
+      if (!SD.blue) return;
+      const c = sel ? sel.c : SD.blue[0] || { shape: "straight", amp: 0, n: 2 };
+      $("shape").value = c.shape; $("cnt").value = c.n || 1;
+      $("amp").value = AMPMAX[c.shape] ? Math.round(100 * c.amp / AMPMAX[c.shape]) : 0;
+      $("amp").disabled = c.shape === "straight"; $("cnt").disabled = c.shape === "straight" || c.shape === "bulge";
+      $("sel-label").textContent = sel ? `Picked cut (${sel.t === "b" ? "left" : "right"} sheet):` : "All cuts:";
+      $("b-all").hidden = !sel;
+      $("sym").checked = !!SD.symmetric;
+      $("nL").value = SD.blue.length + 1; $("nR").value = (SD.symmetric ? SD.blue.length : SD.green.length) + 1; $("nR").disabled = !!SD.symmetric;
+    }
+
     // ---------- verdict ----------
     function renderVerdict() {
-      const ok = res.ok, st = res.stats;
+      const ok = res.ok, cm = sizeCm() / N;
       $("v-val").textContent = ok ? "Yes ✓" : "Not yet ✗";
       const failing = res.rules.filter(r => !r.ok);
-      $("v-note").textContent = ok ? "Every rule holds. The templates below braid into this picture." : `${failing.length === 1 ? "One rule is" : failing.length + " rules are"} broken: see the dotted marks on the heart.`;
-      $("rules").innerHTML = res.rules.map(r => `<li class="${r.ok ? "ok" : "bad"}"><span class="m">${r.ok ? "✓" : "✗"}</span><span><span class="n">${r.id <= 6 ? "RULE " + r.id : "EXTRA"}</span>${r.title}</span><span class="d">${r.detail}</span></li>`).join("");
-      const fixed = J.fixRing(G), changed = G.flat().reduce((s, v, i) => s + (v !== fixed.flat()[i]), 0);
-      $("fixbar").classList.toggle("show", !ok);
-      $("fix-note").textContent = ok ? "" : `Repaints ${changed} square${changed === 1 ? "" : "s"} on the outer ring.`;
-      const cm = +$("size").value / N;
-      $("s-cl").textContent = st.cutsL; $("s-cln").textContent = `${fmt(st.lenL * cm, 1)} cm of cutting`;
-      $("s-cr").textContent = st.cutsR; $("s-crn").textContent = `${fmt(st.lenR * cm, 1)} cm of cutting`;
-      $("s-short").textContent = st.shortest ? fmt(st.shortest * cm * 10) + " mm" : "–";
-      $("s-shortn").textContent = !st.shortest ? "nothing to cut" : st.shortest * cm * 10 < 7 ? "fiddly: try a bigger heart" : "comfortable to braid";
-      const sL = st.strips.L, sR = st.strips.R;
-      $("s-strips").textContent = sL && sR ? `${sL} + ${sR}` : "–";
-      $("s-stripsn").textContent = sL && sR ? (sL === 1 && sR === 1 ? "no strips: a picture held by slits" : "cuts that run edge to edge") : "edge cuts don't pair up";
+      $("v-note").textContent = ok ? `Every rule holds. The templates below braid into this ${mode === "pic" ? "picture" : "heart"}.` : `${failing.length === 1 ? "One rule is" : failing.length + " rules are"} broken: see the dotted marks on the heart.`;
+      const tag = (id) => typeof id === "number" ? (id <= 6 ? "RULE " + id : "EXTRA") : (id === "weave" ? "WEAVE" : "RULES " + id);
+      $("rules").innerHTML = res.rules.map(r => `<li class="${r.ok ? "ok" : "bad"}"><span class="m">${r.ok ? "✓" : "✗"}</span><span><span class="n">${tag(r.id)}</span>${r.title}</span><span class="d">${r.detail}</span></li>`).join("");
+      $("warns").innerHTML = (res.warn || []).map(w => `<div>⚠ ${w}</div>`).join("");
+      if (mode === "pic") {
+        const st = res.stats, fixed = J.fixRing(G), changed = G.flat().reduce((s, v, i) => s + (v !== fixed.flat()[i]), 0);
+        $("fixbar").classList.toggle("show", !ok);
+        $("fix-note").textContent = ok ? "" : `Repaints ${changed} square${changed === 1 ? "" : "s"} on the outer ring.`;
+        $("s-cl").textContent = st.cutsL; $("s-cln").textContent = `${fmt(st.lenL * cm, 1)} cm of cutting`;
+        $("s-cr").textContent = st.cutsR; $("s-crn").textContent = `${fmt(st.lenR * cm, 1)} cm of cutting`;
+        $("s-short-l").textContent = "Shortest cut";
+        $("s-short").textContent = st.shortest ? fmt(st.shortest * cm * 10) + " mm" : "–";
+        $("s-shortn").textContent = !st.shortest ? "nothing to cut" : st.shortest * cm * 10 < 7 ? "fiddly: try a bigger heart" : "comfortable to braid";
+        const sL = st.strips.L, sR = st.strips.R;
+        $("s-strips").textContent = sL && sR ? `${sL} + ${sR}` : "–";
+        $("s-stripsn").textContent = sL && sR ? (sL === 1 && sR === 1 ? "no strips: a picture held by slits" : "cuts that run edge to edge") : "edge cuts don't pair up";
+      } else {
+        $("fixbar").classList.remove("show");
+        const len = (pts) => pts.reduce((s, p, k) => k ? s + Math.hypot(p[0] - pts[k - 1][0], p[1] - pts[k - 1][1]) : 0, 0) * sizeCm();
+        const lb = D.blue.reduce((s, c) => s + len(S.path(c, "b")), 0), lg = D.green.reduce((s, c) => s + len(S.path(c, "g")), 0);
+        $("s-cl").textContent = D.blue.length; $("s-cln").textContent = `${fmt(lb, 1)} cm of cutting`;
+        $("s-cr").textContent = D.green.length; $("s-crn").textContent = `${fmt(lg, 1)} cm of cutting`;
+        $("s-short-l").textContent = "Narrowest strip";
+        $("s-short").textContent = fmt(Math.max(0, res.minWidthMm)) + " mm";
+        $("s-shortn").textContent = res.minWidthMm < 4 ? "too narrow to braid" : res.minWidthMm < 7 ? "fiddly: try a bigger heart" : "comfortable to braid";
+        $("s-strips").textContent = `${res.strips.L} + ${res.strips.R}`;
+        const fl = D.flips.flat().filter(Boolean).length;
+        $("s-stripsn").textContent = fl ? `${fl} crossing${fl === 1 ? "" : "s"} swapped from plain over-under` : "plain over-under braiding";
+      }
     }
 
     // ---------- templates ----------
     // Each template: the half sheet with the lobe on top and the fold at the bottom; cuts run from the fold towards the lobe.
-    // Left sheet: the grid as drawn. Right sheet: the grid turned 90° counter-clockwise, (x,y) -> (y, N-x).
+    // Left sheet: the square as drawn. Right sheet: the square turned 90° counter-clockwise, (x,y) -> (y, N-x).
+    function sheetCuts(which) {
+      const col = { b: "#1d5fd1", g: "#0a8a3a", r: "#d0142c" };
+      if (mode === "pic") {
+        const want = which === "L" ? "b" : "g";
+        return res.lines.filter(l => l.t === want || l.t === "r").map(l => ({ pts: [l.a, l.b], col: col[l.t] }));
+      }
+      return (which === "L" ? D.blue.map(c => S.path(c, "b")) : D.green.map(c => S.path(c, "g"))).map(pts => ({ pts: pts.map(p => [p[0] * N, p[1] * N]), col: col[which === "L" ? "b" : "g"] }));
+    }
     function sheetSVG(which, opts = {}) {
       const m = 1.2, w = N + 2 * m, top = -N / 2 - m, h = N + N / 2 + 2 * m + 1.4;
       const paper = which === "L" ? colL : colR;
@@ -298,15 +498,10 @@
       const sizeAttr = opts.cm ? `width="${(w * opts.cm / N).toFixed(2)}cm" height="${(h * opts.cm / N).toFixed(2)}cm"` : "";
       let s = `<svg xmlns="${NS}" ${sizeAttr} viewBox="${-m} ${top} ${w} ${h}" font-family="Arial,Helvetica,sans-serif">`;
       s += `<path d="M0,${N} V0 A${N / 2},${N / 2} 0 0 1 ${N},0 V${N} Z" fill="${paper}" fill-opacity=".22" stroke="#222" stroke-width=".09"/>`;
-      let d = ""; for (let k = 1; k < N; k++) d += `M${k},0V${N}M0,${k}H${N}`;
-      s += `<path d="${d}" stroke="#000" stroke-opacity=".08" stroke-width=".03" fill="none"/>`;
+      if (mode === "pic") { let d = ""; for (let k = 1; k < N; k++) d += `M${k},0V${N}M0,${k}H${N}`; s += `<path d="${d}" stroke="#000" stroke-opacity=".08" stroke-width=".03" fill="none"/>`; }
       s += `<line x1="0" y1="0" x2="${N}" y2="0" stroke="#000" stroke-opacity=".25" stroke-width=".04" stroke-dasharray=".2 .2"/>`;
       s += `<line x1="-.4" y1="${N}" x2="${N + .4}" y2="${N}" stroke="#222" stroke-width=".09" stroke-dasharray=".45 .3"/>`;
-      const want = which === "L" ? "b" : "g", col = { b: "#1d5fd1", g: "#0a8a3a", r: "#d0142c" };
-      for (const l of res.lines) if (l.t === want || l.t === "r") {
-        const a = T(l.a), b = T(l.b);
-        s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${col[l.t]}" stroke-width=".14" stroke-linecap="butt"/>`;
-      }
+      for (const q of sheetCuts(which)) s += `<path d="M${q.pts.map(p => T(p).map(v => v.toFixed(3)).join(",")).join("L")}" stroke="${q.col}" stroke-width=".14" fill="none" stroke-linejoin="round"/>`;
       s += `<circle cx="${tip[0] + (which === "L" ? .7 : -.7)}" cy="${tip[1] - .7}" r=".35" fill="#222"/>`;
       s += `<text x="${N / 2}" y="${N + .95}" font-size=".62" text-anchor="middle" fill="#444">FOLD · ${which === "L" ? "left" : "right"} sheet</text>`;
       if (opts.ruler) s += `<rect x="0" y="${N + 1.5}" width="${N / opts.cm}" height=".25" fill="#222"/><text x="${N / opts.cm + .3}" y="${N + 1.75}" font-size=".55" fill="#444">1 cm</text>`;
@@ -315,8 +510,9 @@
     function paperName(hex) { return (PAPERS.find(p => p[1] === hex) || ["Coloured"])[0].toLowerCase(); }
     function renderTemplates() {
       $("tplL").innerHTML = sheetSVG("L"); $("tplR").innerHTML = sheetSVG("R");
-      $("capL").textContent = `Left sheet: ${paperName(colL)} paper, ${res.stats.cutsL} cut${res.stats.cutsL === 1 ? "" : "s"}`;
-      $("capR").textContent = `Right sheet: ${paperName(colR)} paper, ${res.stats.cutsR} cut${res.stats.cutsR === 1 ? "" : "s"}`;
+      const nl = sheetCuts("L").length, nr = sheetCuts("R").length;
+      $("capL").textContent = `Left sheet: ${paperName(colL)} paper, ${nl} cut${nl === 1 ? "" : "s"}`;
+      $("capR").textContent = `Right sheet: ${paperName(colR)} paper, ${nr} cut${nr === 1 ? "" : "s"}`;
       $("size-val").textContent = `${$("size").value} cm`;
     }
     for (const id of ["colL", "colR"]) {
@@ -324,23 +520,23 @@
       $(id).onchange = () => { colL = $("colL").value; colR = $("colR").value; renderPresets(); update(); };
     }
     $("colL").value = colL; $("colR").value = colR;
-    $("size").oninput = () => { renderTemplates(); renderVerdict(); };
+    $("size").oninput = () => update();
     function printHTML() {
-      const cm = +$("size").value;
-      return `<div class="pa-sheet"><p><b>Flettet julehjerte</b> · ${cm} cm square · ${res.ok ? "passes all of Mogensen's design rules" : "WARNING: this design breaks a design rule"} · Print at 100 %. Fold each sheet, dashed line on the fold, cut through both layers along the solid lines. The dots meet at the tip.</p>` +
+      const cm = sizeCm();
+      const weave = mode === "strip" && D.flips.flat().some(Boolean) ? " Some crossings are not plain over-under: braid by the picture on the page." : "";
+      return `<div class="pa-sheet"><p><b>Flettet julehjerte</b> · ${cm} cm square · ${res.ok ? "passes all of Mogensen's design rules" : "WARNING: this design breaks a design rule"} · Print at 100 %. Fold each sheet, dashed line on the fold, cut through both layers along the solid lines. The dots meet at the tip.${weave}</p>` +
         `${sheetSVG("L", { cm, ruler: true })}<p>Left sheet (${paperName(colL)})</p></div>` +
         `<div class="pa-sheet">${sheetSVG("R", { cm, ruler: true })}<p>Right sheet (${paperName(colR)})</p></div>`;
     }
     $("b-print").onclick = () => { $("print-area").innerHTML = printHTML(); window.print(); };
     $("b-svg").onclick = () => {
-      const cm = +$("size").value, m = 1.2, w = (N + 2 * m) * cm / N, h = (N * 1.5 + 2 * m + 1.4) * cm / N;
+      const cm = sizeCm(), m = 1.2, w = (N + 2 * m) * cm / N, h = (N * 1.5 + 2 * m + 1.4) * cm / N;
       const strip = (s) => s.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
-      const vb = (x) => `${-m + x} ${-N / 2 - m}`;
       const svg = `<svg xmlns="${NS}" width="${(2 * w + 1).toFixed(2)}cm" height="${h.toFixed(2)}cm" viewBox="${-m} ${-N / 2 - m} ${2 * (N + 2 * m) + N / cm} ${N * 1.5 + 2 * m + 1.4}">` +
         `<g>${strip(sheetSVG("L", { cm, ruler: true }))}</g><g transform="translate(${N + 2 * m + N / cm},0)">${strip(sheetSVG("R", { cm, ruler: true }))}</g></svg>`;
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-      a.download = `julehjerte-${current || "design"}-${cm}cm.svg`; a.click();
+      a.download = `julehjerte-${(mode === "pic" ? current : currentS) || "design"}-${cm}cm.svg`; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     };
 
@@ -363,16 +559,17 @@
       const s = scribbleStats();
       $("lede-n").textContent = `${fmt(100 * s.pass / s.trials)} % of random drawings pass`;
       $("ans-p1").innerHTML = `I drew ${fmt(s.trials)} random designs of one to four rectangles. <b>${fmt(s.pass)}</b> passed every rule as drawn. Of the ${fmt(s.fail)} that failed, <b>${fmt(s.edge)}</b> touched the edge of the square, where a cut has to run all the way across its sheet and pair up with a cut on the opposite edge (rules 5 and 6). After "Make it braidable" repaints the outer ring, all of them pass.`;
-      $("ans-p2").textContent = "Inside the edge, anything goes: with pixel drawings, the cuts in each sheet are parallel slits, which never touch each other and can't cut a piece loose. The cost is braiding effort, not correctness. A diagonal edge on the heart is a staircase of short slits, so bold shapes along the heart's 45° lines, like the five designs above, braid much more easily.";
+      $("ans-p2").textContent = "Inside the edge, anything goes: with pixel drawings, the cuts in each sheet are parallel slits, which never touch each other and can't cut a piece loose. The cost is braiding effort, not correctness. A diagonal edge on the heart is a staircase of short slits, so bold shapes along the heart's 45° lines, like the five designs above, braid much more easily. Strips are freer still: any widths, slants, waves or semicircles braid, as long as two cuts in the same sheet never meet and the strips stay wide enough to pull through.";
     }
 
     function update() {
-      res = J.check(G);
-      for (const b of document.querySelectorAll(".preset")) b.setAttribute("aria-pressed", b.dataset.k === current);
+      if (mode === "pic") { res = J.check(G); D = null; }
+      else { if (!SD.symmetric) ensureGreen(); D = S.design(SD); res = S.check(D, { sizeCm: sizeCm() }); }
+      for (const b of document.querySelectorAll(".preset")) b.setAttribute("aria-pressed", b.dataset.k === (mode === "pic" ? current : currentS));
       $("sw-1").style.background = colR; $("sw-0").style.background = colL;
       renderEditor(); renderVerdict(); renderTemplates();
     }
-    renderPresets(); update(); renderAnswer();
+    renderPresets(); syncStripControls(); update(); renderAnswer();
   })();
   </script>
 </body>

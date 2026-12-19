@@ -1,7 +1,8 @@
 // Checks the julehjerte designer's rule checker (../heart.js).
 // Run: node projects/julehjerter/analysis/verify.mjs
 import { createRequire } from "module";
-const J = createRequire(import.meta.url)("../heart.js");
+const req = createRequire(import.meta.url);
+const J = req("../heart.js"), S = req("../strips.js");
 const N = J.N0;
 let fails = 0;
 const assert = (c, msg) => { if (!c) { fails++; console.log("FAIL", msg); } };
@@ -42,5 +43,25 @@ assert(interiorFail === 0, "a design with a one-colour outer ring always passes"
 { const G = J.blank(N); for (let r = 0; r < N; r++) { G[r][7] = 1; G[r][8] = 1; } for (let x = 0; x < N; x++) { G[7][x] = 1; G[8][x] = 1; }
   const c = J.check(G); assert(!c.ok && !c.rules[4].ok, "full-width ribbon cross fails rule 5"); }
 { const G = J.blank(N); for (let r = 0; r < N; r++) { G[r][7] = 1; G[r][8] = 1; } assert(J.check(G).ok, "one full-height band passes"); }
+// 5. Strip designer: every strip preset passes; mirroring is exact; checks catch touching cuts and lift-off.
+for (const [k, p] of Object.entries(S.STRIP_PRESETS)) {
+  const c = S.check(S.design(p.d)); console.log(`strips ${k.padEnd(9)} ${c.ok ? "ok " : "BAD"} narrowest ${c.minWidthMm.toFixed(1)} mm${c.warn.length ? " (" + c.warn.length + " warning)" : ""}`);
+  assert(c.ok, `strip preset ${k}`);
+}
+{ const D = S.design(S.STRIP_PRESETS.wave.d); let bad = 0;
+  for (let t = 0; t < 5000; t++) { const x = rand(), y = rand(), [i, j] = S.stripAt(D, x, y), [i2, j2] = S.stripAt(D, 1 - y, 1 - x); if (i !== D.green.length - j2 || j !== D.blue.length - i2) bad++; }
+  assert(bad === 0, "mirrored green cuts are the exact mirror image of the blue cuts"); }
+{ const d = JSON.parse(JSON.stringify(S.STRIP_PRESETS.classic.d)); d.blue[0].shape = "scallops"; d.blue[0].amp = 1.5; d.blue[0].n = 1;
+  assert(!S.check(S.design(d)).rules[1].ok, "a semicircle that runs into the next cut breaks rule 3"); }
+{ const d = JSON.parse(JSON.stringify(S.STRIP_PRESETS.classic.d)); d.blue[0].a = -0.1;
+  assert(!S.check(S.design(d)).rules[0].ok, "a cut leaving through a side edge breaks rules 1-2"); }
+{ const d = JSON.parse(JSON.stringify(S.STRIP_PRESETS.classic.d));
+  d.flips = Array.from({ length: 4 }, (_, i) => Array.from({ length: 4 }, (_, j) => i === 0 ? (i + j + 1) & 1 : 0));   // left strip 0 outermost at every crossing
+  { const c = S.check(S.design(d)); assert(c.rules.slice(0, 3).every(r => r.ok), "cuts unchanged"); }
+  assert(!S.check(S.design(d)).rules[3].ok, "a strip that never goes over makes the weave fall apart"); }
+// Random strip designs: the old counting result (22,730 of 65,536 four-strip weaves hold) as a cross-check.
+{ let hold = 0; const d = JSON.parse(JSON.stringify(S.STRIP_PRESETS.classic.d));
+  for (let m = 0; m < 65536; m++) { d.flips = Array.from({ length: 4 }, (_, i) => Array.from({ length: 4 }, (_, j) => (m >> (4 * i + j)) & 1)); if (S.check(S.design(d)).rules[3].ok) hold++; }
+  console.log(`4 x 4 over/under patterns that lock: ${hold} of 65536`); assert(hold === 22730, "matches the exact count 22,730"); }
 console.log(fails ? `${fails} check(s) failed` : "all checks passed");
 process.exit(fails ? 1 : 0);
