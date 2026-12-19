@@ -14,6 +14,10 @@ https://alumni.ku.dk/medlemsfordele/jul/filer/christmashearts.pdf). No data, no 
   zigzag, semicircles) with any position, so strips can have any width. Checks rules 1-3 numerically, reports
   the narrowest strip and Mogensen's taper advice, and checks swapped crossings (over two, under two) with the
   strongly-connected over/under graph rule.
+- `../freehand.js` – freehand mode. The drawing is rasterised (128 x 128), blurred, traced with marching squares,
+  and each outline is split by direction into left-sheet and right-sheet cuts (hysteresis at 45°, short stretches
+  merged). Outlines that run edge to opposite edge become one cut. Rules 1-6 are checked on the traced curves,
+  plus near-touching cuts and very short cuts. No machine learning: geometry only.
 - `verify.mjs` – `node projects/julehjerter/analysis/verify.mjs`: every preset passes, n x n checkerboards
   give n strips, 20,000 random drawings never break rules 1-4 or cut a piece loose, every failure has a
   mixed-colour outer ring, the ring fix always works, known bad designs are caught, all strip presets pass, mirroring is exact, and the weave rule accepts exactly

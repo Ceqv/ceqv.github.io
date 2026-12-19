@@ -2,7 +2,7 @@
 // Run: node projects/julehjerter/analysis/verify.mjs
 import { createRequire } from "module";
 const req = createRequire(import.meta.url);
-const J = req("../heart.js"), S = req("../strips.js");
+const J = req("../heart.js"), S = req("../strips.js"), FH = req("../freehand.js");
 const N = J.N0;
 let fails = 0;
 const assert = (c, msg) => { if (!c) { fails++; console.log("FAIL", msg); } };
@@ -63,5 +63,20 @@ for (const [k, p] of Object.entries(S.STRIP_PRESETS)) {
 { let hold = 0; const d = JSON.parse(JSON.stringify(S.STRIP_PRESETS.classic.d));
   for (let m = 0; m < 65536; m++) { d.flips = Array.from({ length: 4 }, (_, i) => Array.from({ length: 4 }, (_, j) => (m >> (4 * i + j)) & 1)); if (S.check(S.design(d)).rules[3].ok) hold++; }
   console.log(`4 x 4 over/under patterns that lock: ${hold} of 65536`); assert(hold === 22730, "matches the exact count 22,730"); }
+// 6. Freehand: traced outlines of smooth shapes pass; shapes touching one edge fail; the edge fix always works.
+{ const M = 128, field = (f) => { const A = new Float32Array(M * M); for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) A[y * M + x] = f((x + .5) / M, (y + .5) / M) ? 1 : 0; return A; };
+  const ok = { circle: (x, y) => (x - .5) ** 2 + (y - .5) ** 2 < .09, ring: (x, y) => { const r = (x - .5) ** 2 + (y - .5) ** 2; return r < .1 && r > .04; },
+    band: (x, y) => Math.abs(x - .5 - .1 * Math.sin(6 * y)) < .1, hband: (x, y) => Math.abs(y - .5) < .1 };
+  for (const [k, f] of Object.entries(ok)) { const r = FH.analyse(field(f), M); console.log(`freehand ${k.padEnd(7)} ${r.ok ? "ok " : "BAD"} cuts ${r.stats.cutsL}/${r.stats.cutsR}`); assert(r.ok, `freehand ${k}`); }
+  assert(!FH.analyse(field((x, y) => (x - .5) ** 2 + y ** 2 < .05), M).ok, "blob touching one edge fails");
+  let rp = 0, rt = 400;
+  for (let t = 0; t < rt; t++) {           // random blobs after the edge fix
+    const cs = Array.from({ length: 1 + (rand() * 4 | 0) }, () => [rand(), rand(), 0.05 + rand() * 0.25]);
+    const F0 = field((x, y) => cs.some(([cx, cy, r]) => (x - cx) ** 2 + (y - cy) ** 2 < r * r));
+    if (FH.analyse(FH.ringFix(F0, M, 3), M).ok) rp++;
+  }
+  console.log(`freehand random blobs braidable after the edge fix: ${rp}/${rt} (the rest have two cuts in one sheet under 0.6 mm apart, or a sliver too thin to cut)`);
+  assert(rp / rt > 0.97, "edge fix makes nearly all random blobs braidable");
+}
 console.log(fails ? `${fails} check(s) failed` : "all checks passed");
 process.exit(fails ? 1 : 0);
