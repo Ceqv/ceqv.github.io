@@ -379,7 +379,7 @@
   "slug": "julehjerter",
   "title": "Can you braid any picture into a julehjerte?",
   "category": "Danish Christmas",
-  "tagline": "Draw a picture or design the strips (any widths, slanted, wavy, semicircles), and get two cutting templates that braid into exactly that heart, checked against the design rules of DIKU's Torben Mogensen.",
+  "tagline": "Draw freehand, paint squares or design the strips, and get two cutting templates that braid into exactly that heart, checked against the design rules of DIKU's Torben Mogensen.",
   "tags": [
    "geometry",
    "design rules",
@@ -409,7 +409,7 @@
   ],
   "data": "computed",
   "order": 12,
-  "oneliner": "Draw a picture on a paper heart and get cutting templates that really braid, following a DIKU professor's design rules.",
+  "oneliner": "Draw anything on a paper heart and get cutting templates that really braid, following a DIKU professor's design rules.",
   "new": true,
   "featured": 3,
   "added": "2026-12-17T03:58:59Z",
