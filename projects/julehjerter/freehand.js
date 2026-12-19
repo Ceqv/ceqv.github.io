@@ -650,6 +650,318 @@
       stats: { cutsL: sb.n, cutsR: sg.n, stripsL: sb.n + 1, stripsR: sg.n + 1, lenL: plen0(best.lines, "b"), lenR: plen0(best.lines, "g"), shortest, closest, through: 0, reds, hidden: best.hidden }, shapes: shapes() };
   }
 
+  // ---------- General solver: any two-colour picture -> cuts ----------
+  // Input: the colours you want to see (D, one value per pixel: 1 = right sheet outermost). Every colour
+  // change is a cut. Where four squares meet in a checkerboard (a crossing), one sheet's line runs
+  // straight through and the other sheet's line crosses it. Each stretch of colour change between
+  // crossings and edges is cut in one sheet; where it must change sheet halfway, a red line (cut in both,
+  // no colour change) starts there and runs to another such point through one of the areas next to it.
+  // The solver picks which stretches change sheet (parity constraints from the crossings and the edges),
+  // pairs up the red line ends, keeps choices where every cut in each sheet runs edge to opposite edge
+  // (rules 5-6, union-find), routes the red lines by breadth-first search, and checks rules 1-6.
+  function traceGraph(V, M) {
+    const P = (x) => (x + 0.5) / M, pt = new Map(), adj = new Map(), saddles = new Map();
+    const node = (id, p) => { if (!pt.has(id)) { pt.set(id, p); adj.set(id, []); } return id; };
+    const val = (x, y) => V[y * M + x];
+    const cross = (kind, x, y) => {
+      if (kind === "h") { const a = val(x, y), b = val(x + 1, y), t = (0.5 - a) / (b - a); return node(`h${x},${y}`, [P(x + t), P(y)]); }
+      const a = val(x, y), b = val(x, y + 1), t = (0.5 - a) / (b - a); return node(`v${x},${y}`, [P(x), P(y + t)]);
+    };
+    const link = (a, b) => { adj.get(a).push(b); adj.get(b).push(a); };
+    for (let y = 0; y + 1 < M; y++) for (let x = 0; x + 1 < M; x++) {
+      const a = val(x, y) > 0.5, b = val(x + 1, y) > 0.5, c = val(x + 1, y + 1) > 0.5, d = val(x, y + 1) > 0.5;
+      const code = (a ? 8 : 0) | (b ? 4 : 0) | (c ? 2 : 0) | (d ? 1 : 0);
+      if (code === 0 || code === 15) continue;
+      const T = () => cross("h", x, y), R = () => cross("v", x + 1, y), B = () => cross("h", x, y + 1), L = () => cross("v", x, y);
+      switch (code) {
+        case 1: case 14: link(L(), B()); break;
+        case 2: case 13: link(B(), R()); break;
+        case 3: case 12: link(L(), R()); break;
+        case 4: case 11: link(T(), R()); break;
+        case 6: case 9: link(T(), B()); break;
+        case 7: case 8: link(L(), T()); break;
+        case 5: case 10: { const s = node(`s${x},${y}`, [(x + 1) / M, (y + 1) / M]); const o = [T(), R(), B(), L()]; o.forEach(q => link(s, q)); saddles.set(s, o); break; }
+      }
+    }
+    // walk the graph into pieces between crossings (saddles) and the border
+    const used = new Set(), ek = (a, b) => a < b ? a + "|" + b : b + "|" + a, pieces = [];
+    const stop = (id) => saddles.has(id) || adj.get(id).length !== 2;
+    const walk = (start, first) => {
+      const ids = [start, first]; used.add(ek(start, first)); let prev = start, cur = first;
+      while (!stop(cur)) { const nx = adj.get(cur).find(n => n !== prev && !used.has(ek(cur, n))); if (!nx) break; used.add(ek(cur, nx)); ids.push(nx); prev = cur; cur = nx; }
+      return ids;
+    };
+    for (const [id, nb] of adj) if (stop(id)) for (const n of nb) if (!used.has(ek(id, n))) pieces.push({ ids: walk(id, n), loop: false });
+    for (const [id, nb] of adj) for (const n of nb) if (!used.has(ek(id, n))) { const ids = walk(id, n); pieces.push({ ids: ids[ids.length - 1] === id ? ids.slice(0, -1) : ids, loop: true }); }
+    const lo = 0.5 / M + 1e-6, hi = 1 - 0.5 / M - 1e-6;
+    return pieces.map(pc => {
+      const pts = pc.ids.map(i => pt.get(i).slice());
+      const ends = pc.loop ? null : [pc.ids[0], pc.ids[pc.ids.length - 1]].map((id, j) => {
+        if (saddles.has(id)) { const o = saddles.get(id), nb = pc.ids[j ? pc.ids.length - 2 : 1]; return { kind: "s", id, k: o.indexOf(nb) }; }
+        const p = pts[j ? pts.length - 1 : 0];
+        if (p[0] <= lo) p[0] = 0; else if (p[0] >= hi) p[0] = 1; else if (p[1] <= lo) p[1] = 0; else if (p[1] >= hi) p[1] = 1;
+        const e = edgeOf(p); return { kind: "e", et: e === "top" || e === "bottom" ? 0 : 1, edge: e };
+      });
+      return { pts: simplify(pts, 0.35 / M, pc.loop), loop: pc.loop, ends };
+    }).filter(p => p.pts.length >= 2 && (!p.loop || p.pts.length >= 3));
+  }
+
+  function solveDesign(D, M, opt = {}) {
+    const sizeMm = (opt.sizeCm || 10) * 10, px = 1 / M, DD = 1.5 * px;
+    const pieces = traceGraph(D, M);
+    // areas of one colour (4-connected): red lines run inside one of them
+    const face = new Int32Array(M * M).fill(-1); let nf = 0;
+    for (let k = 0; k < M * M; k++) if (face[k] < 0) { const c = D[k] > 0.5, st = [k]; face[k] = nf; while (st.length) { const q = st.pop(), x = q % M, y = (q - x) / M; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy, j = yy * M + xx; if (xx >= 0 && yy >= 0 && xx < M && yy < M && face[j] < 0 && (D[j] > 0.5) === c) { face[j] = nf; st.push(j); } } } nf++; }
+    const faceAt = (p) => face[Math.min(M - 1, Math.max(0, Math.floor(p[1] * M))) * M + Math.min(M - 1, Math.max(0, Math.floor(p[0] * M)))];
+    const gridAt = (p) => (opt.xs || []).some(x => Math.abs(p[0] - x) < 0.7 * px) || (opt.ys || []).some(y => Math.abs(p[1] - y) < 0.7 * px);
+    const geo = pieces.map(pc => {
+      const P = pc.pts, n = pc.loop ? P.length : P.length - 1, cum = [0];
+      for (let k = 0; k < n; k++) cum.push(cum[k] + segLen(P[k], P[(k + 1) % P.length]));
+      const L = cum[n];
+      const at = (s) => { let k = 0; while (k < n - 1 && cum[k + 1] < s) k++; const a = P[k], b = P[(k + 1) % P.length], t = (s - cum[k]) / ((cum[k + 1] - cum[k]) || 1e-12); return { p: [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])], d: [b[0] - a[0], b[1] - a[1]] }; };
+      // the two areas on either side, and which stretches are not strip edges (red lines may start there)
+      const sides = new Set(), free = [];
+      for (let k = 0; k < n; k++) {
+        const a = P[k], b = P[(k + 1) % P.length], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], l = segLen(a, b) || 1, nn = [-(b[1] - a[1]) / l * 1.3 * px, (b[0] - a[0]) / l * 1.3 * px];
+        if (l > 0.8 * px) { sides.add(faceAt([m[0] + nn[0], m[1] + nn[1]])); sides.add(faceAt([m[0] - nn[0], m[1] - nn[1]])); }
+        free.push(!(gridAt(a) && gridAt(b) && gridAt(m)));
+      }
+      const freeLen = cum.reduce((s, c, k) => k < n && free[k] ? s + (cum[k + 1] - c) : s, 0);
+      // how many times this stretch naturally changes sheet: where it leaves a strip edge, runs along the
+      // picture and joins a strip edge of the other sheet (1), or turns back along the same kind of edge (2)
+      let nat = 0;
+      if (!pc.loop && freeLen > 0) {
+        const runs = []; for (let k = 0; k < n; k++) if (!free[k] && segLen(P[k], P[k + 1]) > 1e-9) { const d = [P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1]]; runs.push(d); }
+        if (runs.length >= 2) { const a = runs[0], b = runs[runs.length - 1], va = Math.abs(a[1]) > Math.abs(a[0]), vb = Math.abs(b[1]) > Math.abs(b[0]);
+          nat = va !== vb ? 1 : (a[0] * b[0] + a[1] * b[1] < 0 ? 2 : 0); }
+      }
+      let inside = null;
+      if (pc.loop) { const { p, d } = at(L / 2), l = Math.hypot(d[0], d[1]) || 1, q = [p[0] - d[1] / l * 1.3 * px, p[1] + d[0] / l * 1.3 * px]; const fin = inPoly(q, P) ? faceAt(q) : faceAt([p[0] + d[1] / l * 1.3 * px, p[1] - d[0] / l * 1.3 * px]); inside = fin; }
+      return { ...pc, cum, L, n, at, sides: [...sides].filter(f => f >= 0), free, freeLen, inside, nat };
+    });
+    // loops that have other loops inside need four red line ends (in, out, and two to thread what's inside)
+    geo.forEach((g, i) => { if (g.loop) g.kids = geo.some((h, j) => j !== i && h.loop && inPoly(h.pts[0], g.pts)) || geo.some((h, j) => j !== i && !h.loop && h.sides.includes(g.inside)); });
+    const loops = geo.map((g, i) => g.loop ? i : -1).filter(i => i >= 0);
+    const cands = geo.map((g, i) => !g.loop && g.freeLen > 6 * px ? i : -1).filter(i => i >= 0);
+    // parity: each crossing has a bit (which of its two lines is the left sheet's); each stretch's end types follow
+    const sIdx = new Map(); geo.forEach(g => g.ends && g.ends.forEach(e => { if (e.kind === "s" && !sIdx.has(e.id)) sIdx.set(e.id, sIdx.size + 1); }));
+    const nodeOf = (e) => e.kind === "s" ? [sIdx.get(e.id), e.k & 1] : [0, e.et];
+    function parity(sw) {
+      const par = new Int32Array(sIdx.size + 1).map((_, i) => i), rel = new Uint8Array(sIdx.size + 1);
+      const find = (x) => { let r = 0; while (par[x] !== x) { r ^= rel[x]; x = par[x]; } return [x, r]; };
+      for (let i = 0; i < geo.length; i++) {
+        const g = geo[i]; if (g.loop) continue;
+        const [n0, c0] = nodeOf(g.ends[0]), [n1, c1] = nodeOf(g.ends[1]), want = ((sw.get(i) || 0) & 1) ^ c0 ^ c1;
+        const [r0, p0] = find(n0), [r1, p1] = find(n1);
+        if (r0 === r1) { if ((p0 ^ p1) !== want) return null; continue; }
+        if (r0 === 0) { par[r1] = r0; rel[r1] = p0 ^ p1 ^ want; } else { par[r0] = r1; rel[r0] = p0 ^ p1 ^ want; }
+      }
+      const roots = []; for (let i = 1; i <= sIdx.size; i++) if (find(i)[0] === i) roots.push(i);
+      const sols = [];
+      for (let m = 0; m < (1 << Math.min(roots.length, 5)); m++) {
+        const bit = new Uint8Array(sIdx.size + 1); roots.forEach((r, j) => { bit[r] = (m >> j) & 1; });
+        const val = (x) => { const [r, p] = find(x); return (r === 0 ? 0 : bit[r]) ^ p; };
+        sols.push((e) => { const [nn, c] = nodeOf(e); return (nn === 0 ? 0 : val(nn)) ^ c; });
+      }
+      return sols;
+    }
+    // topology check of rules 5-6 for one choice
+    const pathsOK = (segs) => {
+      for (const t of [0, 1]) {
+        const L = segs.filter(s => s.t === t || s.t === 2);
+        const par = new Map(), deg = new Map(), find = (x) => { while (par.get(x) !== x) { par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
+        for (const s of L) for (const k of [s.a, s.b]) { if (!par.has(k)) par.set(k, k); deg.set(k, (deg.get(k) || 0) + 1); if (deg.get(k) > 2) return false; }
+        for (const s of L) par.set(find(s.a), find(s.b));
+        const ax = t === 0 ? 1 : 0, lo = [], hi = [], cnt = new Map();
+        for (const s of L) for (const [k, p] of [[s.a, s.pa], [s.b, s.pb]]) if (p && (p[ax] === 0 || p[ax] === 1)) { (p[ax] === 0 ? lo : hi).push([k, p]); cnt.set(find(k), (cnt.get(find(k)) || 0) + 1); }
+        for (const s of L) if ((cnt.get(find(s.a)) || 0) !== 2) return false;
+        if (lo.length !== hi.length) return false;
+        lo.sort((u, v) => u[1][1 - ax] - v[1][1 - ax]); hi.sort((u, v) => u[1][1 - ax] - v[1][1 - ax]);
+        for (let k = 0; k < lo.length; k++) if (find(lo[k][0]) !== find(hi[k][0])) return false;
+      }
+      return true;
+    };
+    const endKey = (i, j) => { const e = geo[i].ends[j]; return e.kind === "s" ? e.id : `e${i}.${j}`; };
+    const endPt = (i, j) => geo[i].ends[j].kind === "e" ? geo[i].pts[j ? geo[i].pts.length - 1 : 0] : null;
+    const matchings = (pts) => {           // pair red line ends that share an area
+      const out = [];
+      const rec = (left, acc) => { if (out.length > 400) return; if (!left.length) { out.push(acc); return; } const [a, ...rest] = left; rest.forEach((b, k) => { const f = pts[a].faces.filter(x => pts[b].faces.includes(x)); if (f.length) rec(rest.filter((_, j) => j !== k), acc.concat([[a, b, f]])); }); };
+      rec(pts.map((_, i) => i), []); return out;
+    };
+    const good = []; let evals = 0;
+    const subsets = function* (arr, k, start = 0, acc = []) { if (acc.length === k) { yield acc; return; } for (let i = start; i < arr.length; i++) yield* subsets(arr, k, i + 1, acc.concat([arr[i]])); };
+    // start from the natural number of sheet changes on every stretch, then try small changes to it
+    const natural = new Map(cands.map(i => [i, geo[i].nat]));
+    const moves = cands.flatMap(i => [-1, 1].filter(d => geo[i].nat + d >= 0 && geo[i].nat + d <= 2).map(d => [i, d]));
+    outer: for (let K = 0; K <= 4; K++) {
+      for (const sub of subsets(moves, K)) {
+        if (evals > (opt.maxEvals || 30000) || good.length >= 6) break outer;
+        if (new Set(sub.map(m => m[0])).size < sub.length) continue;
+        const sw = new Map(natural); for (const [i, d] of sub) sw.set(i, sw.get(i) + d);
+        for (const [i, c] of [...sw]) if (!c) sw.delete(i);
+        const sols = parity(sw); if (!sols) continue;
+        for (const type of sols) {
+          // red line ends: one or two on each stretch that changes sheet, two or four on each loop
+          const pts = [];
+          for (const [i, c] of sw) for (let sl = 0; sl < c; sl++) pts.push({ i, slot: sl, faces: geo[i].sides });
+          for (const i of loops) { const g = geo[i], outF = g.sides.filter(f => f !== g.inside); if (g.kids) { for (const sl of [0, 2]) pts.push({ i, slot: sl, faces: outF }); for (const sl of [1, 3]) pts.push({ i, slot: sl, faces: [g.inside] }); } else for (const sl of [0, 1]) pts.push({ i, slot: sl, faces: outF }); }
+          if (pts.length % 2 || pts.length > 14) continue;
+          for (const X of [0, 1]) {
+            const segs = [], wk = (q) => `w${q.i}.${q.slot}`;
+            geo.forEach((g, i) => {
+              if (g.loop) return;
+              const t0 = type(g.ends[0]), t1 = type(g.ends[1]), a = endKey(i, 0), b = endKey(i, 1), pa = endPt(i, 0), pb = endPt(i, 1), c = sw.get(i) || 0;
+              if (c === 1) { segs.push({ t: t0, a, b: `w${i}.0`, pa }); segs.push({ t: t1, a: `w${i}.0`, b, pb }); }
+              else if (c === 2) { segs.push({ t: t0, a, b: `w${i}.0`, pa }); segs.push({ t: 1 - t0, a: `w${i}.0`, b: `w${i}.1` }); segs.push({ t: t1, a: `w${i}.1`, b, pb }); }
+              else segs.push({ t: t0, a, b, pa, pb });
+            });
+            for (const i of loops) { const g = geo[i]; if (g.kids) [0, 1, 2, 3].forEach(sl => segs.push({ t: (sl % 2) ^ X, a: `w${i}.${sl}`, b: `w${i}.${(sl + 1) % 4}` })); else { segs.push({ t: 0, a: `w${i}.0`, b: `w${i}.1` }); segs.push({ t: 1, a: `w${i}.0`, b: `w${i}.1` }); } }
+            for (const m of matchings(pts)) {
+              if (++evals > (opt.maxEvals || 30000)) break;
+              const all = segs.concat(m.map(([a, b]) => ({ t: 2, a: wk(pts[a]), b: wk(pts[b]) })));
+              if (pathsOK(all)) { good.push({ sw, type, X, pts, m }); break; }
+            }
+            if (!loops.some(i => geo[i].kids)) break;
+          }
+          if (good.length >= 6) break;
+        }
+      }
+    }
+    if (!good.length) return null;
+    // geometry: place the red line ends and route the red lines
+    const K = kit(M, face);
+    const base = new Uint8Array(M * M);
+    for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) if (x < 2 || y < 2 || x >= M - 2 || y >= M - 2) base[y * M + x] = 1;
+    for (const g of geo) K.stamp(base, g.pts, DD, g.loop);
+    const nearCache = new Map(), near = (i) => { if (!nearCache.has(i)) { const m = new Uint8Array(M * M); K.stamp(m, geo[i].pts, 3.2 * px, geo[i].loop); nearCache.set(i, m); } return nearCache.get(i); };
+    const project = (i, p) => { const g = geo[i]; let best = [Infinity]; for (let k = 0; k < g.n; k++) { const a = g.pts[k], b = g.pts[(k + 1) % g.pts.length], [d, t] = K.ptSeg(p, a, b); if (d < best[0]) best = [d, k, t]; } const [, k, t] = best, a = g.pts[k], b = g.pts[(k + 1) % g.pts.length]; return { p: [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])], s: g.cum[k] + t * (g.cum[k + 1] - g.cum[k]), k }; };
+    const cyc = (i, a, b) => { const L = geo[i].L; return ((b - a) % L + L) % L; };
+    for (const cand of good) {
+      const blk = base.slice(), placed = new Map(), reds = []; let ok = true;
+      const key = (q) => `${q.i}.${q.slot}`;
+      const allowed = (q, s) => {            // may this red line end sit at position s of its stretch?
+        const g = geo[q.i], m = Math.max(5 * px, 0.08 * g.L);
+        if (!g.loop) {
+          if (s < m || s > g.L - m) return false; const k = project(q.i, g.at(s).p).k; if (!g.free[k]) return false;
+          const o = placed.get(`${q.i}.${1 - q.slot}`);
+          return !o || (q.slot === 0 ? s < o.s - m : s > o.s + m) || (cand.sw.get(q.i) || 0) < 2;
+        }
+        const P = (sl) => placed.get(`${q.i}.${sl}`);
+        if (g.kids) {
+          if (q.slot === 0) return true;
+          if (q.slot === 2) return P(0) ? cyc(q.i, P(0).s, s) > 0.25 * g.L && cyc(q.i, s, P(0).s) > 0.25 * g.L : true;
+          const a = P(0), c = P(2); if (!a || !c) return false;
+          const [from, to] = q.slot === 1 ? [a.s, c.s] : [c.s, a.s], span = cyc(q.i, from, to), d = cyc(q.i, from, s);
+          return d > 0.15 * span && d < 0.85 * span;
+        }
+        const o = P(1 - q.slot); return !o || (cyc(q.i, o.s, s) > 0.2 * g.L && cyc(q.i, s, o.s) > 0.2 * g.L);
+      };
+      const cellsFor = (q, F) => { const nr = near(q.i), out = []; for (let k = 0; k < M * M; k++) if (nr[k] && face[k] === F && !blk[k]) { const pr = project(q.i, K.cell(k)); if (allowed(q, pr.s)) out.push(k); } return out; };
+      const ready = (q) => { const g = geo[q.i]; if (!g.loop || !g.kids) return true; if (q.slot === 1 || q.slot === 3) return placed.has(`${q.i}.0`) && placed.has(`${q.i}.2`); return true; };
+      let todo = cand.m.slice();
+      while (todo.length && ok) {
+        const idx = todo.findIndex(([a, b]) => ready(cand.pts[a]) && ready(cand.pts[b]) && !(cand.pts[a].i === cand.pts[b].i));
+        const pick = idx >= 0 ? idx : todo.findIndex(([a, b]) => ready(cand.pts[a]) && ready(cand.pts[b]));
+        if (pick < 0) { ok = false; break; }
+        const [a, b, fs] = todo.splice(pick, 1)[0], qa = cand.pts[a], qb = cand.pts[b];
+        let done = false;
+        for (const F of fs) {
+          const src = cellsFor(qa, F); if (!src.length) continue;
+          const tgt = new Set(cellsFor(qb, F)); if (!tgt.size) continue;
+          const path = K.route(blk, F, src, k => tgt.has(k)); if (!path) continue;
+          const ea = project(qa.i, K.cell(path[0])), eb = project(qb.i, K.cell(path[path.length - 1]));
+          if (qa.i === qb.i && !allowed(qb, eb.s)) continue;
+          placed.set(key(qa), ea); placed.set(key(qb), eb);
+          const pts = [ea.p, ...K.pull(blk, F, path.map(K.cell)), eb.p];
+          reds.push({ t: "r", pts, kind: "red", len: plen(pts) }); K.stamp(blk, pts.slice(1, -1), DD, false); done = true; break;
+        }
+        if (!done) ok = false;
+      }
+      if (!ok) continue;
+      // cut every stretch at its red line ends and give the parts to the sheets
+      const T = ["b", "g"], lines = [], outline = [];
+      const sub = (i, s0, s1) => { const g = geo[i], e = g.loop ? cyc(i, s0, s1) : s1 - s0, mid = []; for (let k = 0; k < g.pts.length; k++) { const d = g.loop ? cyc(i, s0, g.cum[k]) : g.cum[k] - s0; if (d > 1e-12 && d < e - 1e-12) mid.push([d, g.pts[k]]); } return [g.at(s0).p, ...mid.sort((u, v) => u[0] - v[0]).map(u => u[1]), g.at(g.loop ? s1 : s1).p]; };
+      geo.forEach((g, i) => {
+        if (g.loop) {
+          const slots = g.kids ? [0, 1, 2, 3] : [0, 1], W = slots.map(s => placed.get(`${i}.${s}`));
+          W.forEach((w, k) => { const w2 = W[(k + 1) % W.length], q = sub(i, w.s, w2.s); q[0] = w.p; q[q.length - 1] = w2.p; outline.push({ t: T[g.kids ? (k % 2) ^ cand.X : k % 2], pts: q, kind: "outline", len: plen(q) }); });
+          return;
+        }
+        const t0 = cand.type(g.ends[0]), t1 = cand.type(g.ends[1]);
+        const c = cand.sw.get(i) || 0;
+        if (c) {
+          const W = c === 1 ? [placed.get(`${i}.0`)] : [placed.get(`${i}.0`), placed.get(`${i}.1`)], cuts = [{ s: 0, p: g.pts[0] }, ...W, { s: g.L, p: g.pts[g.pts.length - 1] }];
+          const tt = c === 1 ? [t0, t1] : [t0, 1 - t0, t1];
+          for (let k = 0; k + 1 < cuts.length; k++) { const q = sub(i, cuts[k].s, cuts[k + 1].s); q[0] = cuts[k].p; q[q.length - 1] = cuts[k + 1].p; outline.push({ t: T[tt[k]], pts: q, kind: "outline", len: plen(q) }); }
+        }
+        else outline.push({ t: T[t0], pts: g.pts, kind: "outline", len: g.L });
+      });
+      lines.push(...outline, ...reds);
+      const chk = checkLines(lines, outline, []);
+      if (!chk.rules.every(r => r.ok)) continue;
+      const { rules, warn, sb, sg, closest } = chk;
+      if (isFinite(closest) && closest * sizeMm < 4) warn.push(`Two cuts in the same sheet come within ${(closest * sizeMm).toFixed(1)} mm of each other: a strip that narrow is hard to braid.`);
+      const shortest = outline.length ? Math.min(...outline.map(p => p.len)) : 0;
+      if (outline.length && shortest * sizeMm < 5) warn.push(`The shortest cut is ${(shortest * sizeMm).toFixed(1)} mm: fiddly.`);
+      return { ok: true, rules, warn, pieces: lines, arcs: outline, conns: [], chains: [], field: D,
+        stats: { cutsL: sb.n, cutsR: sg.n, stripsL: sb.n + 1, stripsR: sg.n + 1, lenL: plen0(lines, "b"), lenR: plen0(lines, "g"), shortest, closest, through: 0, reds: reds.length } };
+    }
+    return null;
+  }
+
+  // The picture you see: your drawing (any colours) on top of a woven or plain background.
+  function compose(F, A, M, bg) {
+    const B = blur(F, M, 1), BA = blur(A, M, 1), D = new Float32Array(M * M);
+    for (let k = 0; k < M * M; k++) { const x = k % M, y = (k - x) / M, b = bg((x + .5) / M, (y + .5) / M), m = BA[k]; D[k] = m > 0.02 ? m * (B[k] / Math.max(BA[k], 1e-6)) + (1 - m) * b : b; }
+    return D;
+  }
+  const checker = (XS, YS, phase) => (x, y) => (XS.reduce((c, v) => c + (x >= v), 0) + YS.reduce((c, v) => c + (y >= v), 0) + phase) & 1;
+  function shapesOf(A, M) {
+    const comp = new Int32Array(M * M).fill(-1), out = [];
+    for (let k = 0; k < M * M; k++) if (A[k] > 0.5 && comp[k] < 0) { const st = [k], o = { area: 0, sx: 0, sy: 0, box: [1, 1, 0, 0] }; comp[k] = out.length; while (st.length) { const q = st.pop(), x = q % M, y = (q - x) / M, u = (x + .5) / M, v = (y + .5) / M; o.area++; o.sx += u; o.sy += v; o.box = [Math.min(o.box[0], u), Math.min(o.box[1], v), Math.max(o.box[2], u), Math.max(o.box[3], v)]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy, j = yy * M + xx; if (xx >= 0 && yy >= 0 && xx < M && yy < M && A[j] > 0.5 && comp[j] < 0) { comp[j] = out.length; st.push(j); } } } out.push({ area: o.area, c: [o.sx / o.area, o.sy / o.area], box: o.box }); }
+    return out;
+  }
+  const failRes = (msg, D) => ({ ok: false, rules: [{ id: "solve", ok: false, bad: [], title: "The cuts join up into strips", detail: msg }], warn: [], pieces: [], arcs: [], conns: [], chains: [], field: D, stats: { cutsL: 0, cutsR: 0, stripsL: 0, stripsR: 0, lenL: 0, lenR: 0, shortest: 0, closest: Infinity, through: 0, reds: 0 } });
+  // Woven background: a classic n x n heart, your drawing on top exactly as drawn.
+  function analyseWoven2(F, M, opt = {}) {
+    const A = opt.mask || F.map(v => v > 0.5 ? 1 : 0), n = opt.n || 4;
+    const uni = Array.from({ length: n - 1 }, (_, i) => (i + 1) / n), shapes = shapesOf(A, M);
+    const layouts = [[uni, uni, false]];
+    const lx = shapes.length ? layoutAxis(shapes, 0, n) : null, ly = shapes.length ? layoutAxis(shapes, 1, n) : null;
+    if (lx && ly) layouts.push([lx.map(v => Math.round(v * M) / M), ly.map(v => Math.round(v * M) / M), true]);
+    let firstD = null;
+    for (const [XS, YS, wide] of layouts) {
+      const tries = [0, 1].map(ph => { const D = compose(F, A, M, checker(XS, YS, ph)); return { D, ph, vis: visible(D, A, M) }; }).sort((a, b) => b.vis - a.vis);
+      for (const { D } of tries) {
+        firstD = firstD || D;
+        const r = solveDesign(D, M, { ...opt, xs: XS, ys: YS });
+        if (r) { if (wide) r.warn.unshift("Some strips are wider than others to make room for your picture, as the guide suggests."); r.xs = XS; r.ys = YS; return r; }
+      }
+    }
+    // a drawing in one colour: fall back to the outline-based woven solver, which searches differently
+    let c1 = 0, c0 = 0; for (let k = 0; k < M * M; k++) if (A[k] > 0.5) { if (F[k] > 0.5) c1++; else c0++; }
+    if (c0 < 0.02 * (c0 + c1) && c1) { const r = analyseWoven(A.map(v => v > 0.5 ? 1 : 0), M, opt); if (r.ok) return r; }
+    return failRes("Couldn't join the cuts into strips from edge to edge. Try moving shapes onto a crossing of two strip edges, giving them more room, or changing the number of strips.", firstD);
+  }
+  function visible(D, A, M) {      // how much of the drawing's outline shows against the background
+    let v = 0; for (let y = 0; y < M; y++) for (let x = 0; x + 1 < M; x++) { const k = y * M + x; if ((A[k] > 0.5) !== (A[k + 1] > 0.5) && (D[k] > 0.5) !== (D[k + 1] > 0.5)) v++; } return v;
+  }
+  // Plain background: your drawing as drawn; if nothing reaches the edge, two small corner squares
+  // are added and the shapes are threaded between them with red lines (the guide's Pac-Man, page 10).
+  function analysePlain(F, M, opt = {}) {
+    const A = opt.mask || F.map(v => v > 0.5 ? 1 : 0);
+    const D0 = compose(F, A, M, () => 0);
+    let r = solveDesign(D0, M, opt); if (r) return r;
+    const d = Math.round((opt.cap || 0.07) * M) / M;
+    for (const pair of [[[0, 0], [1, 1]], [[1, 0], [0, 1]]]) {
+      const capped = (x, y) => pair.some(([cx, cy]) => Math.abs(x - cx) < d && Math.abs(y - cy) < d) ? 1 : 0;
+      const D = compose(F, A, M, capped);
+      r = solveDesign(D, M, opt); if (r) return r;
+    }
+    const k = analyseKeep(F, M, opt); if (k.ok) return k;
+    return failRes("Couldn't join the cuts into strips from edge to edge. Try giving the shapes more room.", D0);
+  }
+
   // Paint the outer ring of the field one colour (the "keep it off the edge" fix).
   function ringFix(F, M, w = 2) {
     let ones = 0, n = 0;
@@ -660,6 +972,6 @@
     return G;
   }
 
-  const API = { blur, trace, simplify, splitChain, analyse, analyseKeep, analyseWoven, checkLines, ringFix, edgeOf, polyDist, flipsAt };
+  const API = { blur, trace, simplify, splitChain, analyse, analyseKeep, analyseWoven, analyseWoven2, analysePlain, solveDesign, traceGraph, compose, checkLines, ringFix, edgeOf, polyDist, flipsAt };
   if (typeof module !== "undefined" && module.exports) module.exports = API; else root.JulehjerteFree = API;
 })(typeof window !== "undefined" ? window : globalThis);
