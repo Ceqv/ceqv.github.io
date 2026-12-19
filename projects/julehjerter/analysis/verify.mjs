@@ -87,5 +87,25 @@ for (const [k, p] of Object.entries(S.STRIP_PRESETS)) {
     assert(rp / rt >= need, `edge fix: at least ${need * 100}% of ${n}-circle drawings braidable`);
   }
 }
+// 7. Keep my colours (the guide's Pac-Man method): red lines from corner square to corner square through every shape.
+{ const M = 128, field = (f) => { const A = new Float32Array(M * M); for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) A[y * M + x] = f((x + .5) / M, (y + .5) / M) ? 1 : 0; return A; };
+  const shapes = { blank: () => 0, circle: (x, y) => (x - .5) ** 2 + (y - .5) ** 2 < .09, ring: (x, y) => { const r = (x - .5) ** 2 + (y - .5) ** 2; return r < .1 && r > .03; },
+    pacman: (x, y) => { const dx = x - .45, dy = y - .5; return (dx * dx + dy * dy < .08 && Math.abs(Math.atan2(dy, dx) + Math.PI / 4) > 0.6) || (x - .75) ** 2 + (y - .25) ** 2 < .003; },
+    nested: (x, y) => { const r = (x - .5) ** 2 + (y - .5) ** 2; return r < .12 && r > .06 || r < .02; } };
+  for (const [k, f] of Object.entries(shapes)) {
+    const r = FH.analyseKeep(field(f), M);
+    console.log(`keep colours ${k.padEnd(7)} ${r.ok ? "ok " : "BAD"} red lines ${r.stats.reds}, strips ${r.stats.stripsL}+${r.stats.stripsR}`);
+    assert(r.ok, `keep colours: ${k}`); assert(r.stats.stripsL === 2 && r.stats.stripsR === 2, `keep colours: ${k} gives one edge-to-edge cut per sheet`);
+    // colours: away from the corner squares, the braided colour is the drawn colour
+    let wrong = 0; for (let t = 0; t < 400; t++) { const x = .1 + .8 * rand(), y = .1 + .8 * rand(); if (FH.flipsAt(r.conns, x, y)) wrong++; }
+    assert(!wrong, `keep colours: ${k} keeps the drawn colour outside the corner squares`);
+  }
+  for (const [n, need] of [[1, 0.95], [2, 0.9], [3, 0.8]]) {
+    let ok = 0; const rt = 100;
+    for (let t = 0; t < rt; t++) { const cs = Array.from({ length: n }, () => [rand(), rand(), 0.05 + rand() * 0.25]);
+      if (FH.analyseKeep(field((x, y) => cs.some(([cx, cy, r]) => (x - cx) ** 2 + (y - cy) ** 2 < r * r)), M).ok) ok++; }
+    console.log(`keep colours, ${n} random circle(s): ${ok}/${rt}`); assert(ok / rt >= need, `keep colours: at least ${need * 100}% of ${n}-circle drawings`);
+  }
+}
 console.log(fails ? `${fails} check(s) failed` : "all checks passed");
 process.exit(fails ? 1 : 0);

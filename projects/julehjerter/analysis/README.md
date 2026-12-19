@@ -21,12 +21,20 @@ https://alumni.ku.dk/medlemsfordele/jul/filer/christmashearts.pdf). No data, no 
   line from one edge of its sheet to the opposite edge and nothing floats in the middle of a sheet. The direction
   that crosses fewest other cuts is kept, and an extension that would hit a same-sheet cut is bent to that cut's
   nearest end. The colour preview is the drawing XOR the parity of extensions crossed (`flipsAt`). Rules 1-6 are
-  checked on the final lines. Red lines (holes) are not placed automatically. No machine learning: geometry only.
+  checked on the final lines. No machine learning: geometry only.
   The square-painting grid of `../heart.js` is no longer offered on the page; its tests stay in `verify.mjs`.
+- `../freehand.js` `analyseKeep` – "Keep my colours", the default: the guide's Pac-Man method (pages 8-10). Two
+  small corner squares (a blue and a green line from a point near the corner to the two edges) sit in opposite
+  corners, and red lines (cut in both sheets, so no colour change) thread every shape from one to the other. They
+  are found by breadth-first search over free pixels (at least 1.5 px from any cut) and pulled tight. Each outline
+  is split where red lines meet it: one side blue, the other green. A shape with holes gets two more meeting
+  points and its holes are threaded inside it, recursively. Each sheet then has one edge-to-edge cut, and the
+  colours are the drawing's everywhere except in the two corner squares. Both corner pairs are tried.
 - `verify.mjs` – `node projects/julehjerter/analysis/verify.mjs`: the pixel model's presets and random drawings,
   all strip presets, mirroring, the weave rule (exactly 22,730 of the 65,536 four-strip over/under patterns, the
   count from the earlier version of this project), and freehand shapes whose cuts must reach the edges.
 
-Findings: with the edge-to-edge extensions, random drawings of one circle braid 98 % of the time after
+Findings: keeping the colours with red lines, random drawings of one circle always pass, two circles 99 % and
+three circles 88 % (verify.mjs). With the woven background and the edge-to-edge extensions, random drawings of one circle braid 98 % of the time after
 "Make it braidable", two circles 91 % and three circles 75 %. The failures are rule 3: an extension from one
 shape runs into the side of another shape in the same sheet.
