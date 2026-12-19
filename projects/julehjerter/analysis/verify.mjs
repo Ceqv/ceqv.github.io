@@ -169,5 +169,17 @@ function cutsMatchColours(r, M) {
     console.log(`${mode} (general solver), ${n} random circle(s): ${ok}/${rt}`); assert(ok / rt >= need, `${mode}: at least ${need * 100}% of ${n}-circle drawings`);
   }
 }
+// 10. Boxes that line up into straight strips: braidable as a weave (some strips over two in a row) when
+//     every strip goes over and under somewhere; a grid where whole strips stay on one side falls apart.
+{ const M = 120, S2 = S;
+  const grid = (cs, cells) => { const D = new Float32Array(M * M); for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) { const u = (x + .5) / M, v = (y + .5) / M; D[y * M + x] = cells.some(([a, b]) => Math.floor(u / cs) === a && Math.floor(v / cs) === b) ? 1 : 0; } return D; };
+  const stair = FH.gridWeave(grid(.25, [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2], [3, 2], [3, 3], [0, 3]]), M);
+  assert(stair && S2.check(S2.design(stair)).ok, "a staircase of boxes braids as a weave");
+  const sep = FH.gridWeave(grid(.2, [[0, 0], [2, 0], [4, 0], [2, 2], [4, 2], [4, 4], [2, 4]]), M), c = sep && S2.check(S2.design(sep));
+  assert(c && !c.ok && c.rules.some(r => r.id === "weave" && /same side/.test(r.detail)), "separate boxes on a 5 x 5 grid: four strips never change side, so the weave doesn't hold");
+  assert(!FH.gridWeave(grid(1, []).map((_, k) => ((k % M) - 60) ** 2 + (Math.floor(k / M) - 60) ** 2 < 900 ? 1 : 0), M), "a circle is not a grid of boxes");
+  const ec = FH.edgeCounts(grid(.2, [[0, 0], [2, 0], [4, 0], [2, 2], [4, 2], [4, 4], [2, 4]]), M);
+  console.log(`grid weave: staircase ok, separate boxes don't lock; their edge colour changes top/bottom/left/right ${ec.join("/")}`);
+}
 console.log(fails ? `${fails} check(s) failed` : "all checks passed");
 process.exit(fails ? 1 : 0);

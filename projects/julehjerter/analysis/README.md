@@ -49,6 +49,13 @@ https://alumni.ku.dk/medlemsfordele/jul/filer/christmashearts.pdf). No data, no 
   red lines by BFS and checks rules 1-6. Woven tries both checkerboard phases, then widened strips, then falls back
   to `analyseWoven` for one-colour pictures. Plain tries the drawing alone, then with corner squares at either pair
   of opposite corners, then `analyseKeep`. `verify.mjs` section 9 checks that every drawn pixel keeps its colour.
+- Plain background balancing: every cut runs edge to opposite edge, so top/bottom (and left/right) need equal numbers
+  of colour changes (`edgeCounts`). `analysePlain` tries the fewest corner squares and edge notches that balance
+  them. The pairing of red line ends is a depth-first search, nearest partner first, pruned by a partial check
+  (no branching, no closed loops, no path back to the same edge, k-th end on one edge joins the k-th on the other).
+- `../freehand.js` `gridWeave` – a drawing of boxes that line up into straight strips becomes a strip design with
+  swapped crossings (strips over two in a row); the page offers it when the cut solver fails. `verify.mjs`
+  section 10: a staircase braids; separate boxes on a 5 x 5 grid don't (four strips never change side).
 - `verify.mjs` – `node projects/julehjerter/analysis/verify.mjs`: the pixel model's presets and random drawings,
   all strip presets, mirroring, the weave rule (exactly 22,730 of the 65,536 four-strip over/under patterns, the
   count from the earlier version of this project), and freehand shapes whose cuts must reach the edges.
