@@ -40,7 +40,7 @@
 
     .video { position: sticky; top: 72px; }
     .frame { aspect-ratio: 9 / 16; width: 100%; border-radius: var(--radius); overflow: hidden; background: #141210; box-shadow: var(--lift); border: 1px solid var(--border); }
-    .frame iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .frame iframe, .frame video { width: 100%; height: 100%; border: 0; display: block; object-fit: contain; background: #000; }
     .soon { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; padding: 24px; color: #f3efe6; }
     .soon .big { font-size: 3rem; }
     .soon small { color: #a39d92; }
@@ -124,7 +124,9 @@
         <ol class="steps">${r.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
         ${r.tip ? `<div class="tip"><strong>Tip:</strong> ${esc(r.tip)}</div>` : ""}`;
       const id = youtubeId(r.youtube);
-      $("frame").innerHTML = id
+      $("frame").innerHTML = r.video
+        ? `<video src="${esc(r.video)}" controls playsinline loop preload="metadata"${r.poster ? ` poster="${esc(r.poster)}"` : ""} aria-label="${esc(r.title)} video"></video>`
+        : id
         ? `<iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1" title="${esc(r.title)} video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>`
         : `<div class="soon"><div class="big">🎬</div><strong>Video coming soon</strong><small>Short not uploaded yet</small></div>`;
       document.title = `${r.title} · Slum cooking`;
