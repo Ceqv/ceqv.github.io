@@ -76,7 +76,7 @@
     "slug": "high-protein-dinner",
     "title": "High protein dinner",
     "tagline": "A ready-made protein shake, chilled.",
-    "video": "videos/high-protein-dinner.mp4#t=0,28",
+    "video": "videos/high-protein-dinner.mp4",
     "poster": "videos/high-protein-dinner.jpg",
     "youtube": "",
     "time": "30 min (chilling)",
@@ -94,46 +94,24 @@
       "Chill for 30 minutes.",
       "Shake well and serve."
     ],
-    "tip": "Shake the bottle before opening.",
     "macros": {
       "kcal": 310,
       "protein": 50,
       "carbs": 23,
       "fat": 0,
       "basis": "per 500 g bottle, from the label: 62 kcal, 10 g protein, 4.7 g carbs and 0 g fat per 100 g"
-    }
-  },
-  {
-    "slug": "high-protein-dinner-fiber",
-    "title": "High protein dinner with oats",
-    "tagline": "The chilled protein shake with oats for extra fiber.",
-    "video": "videos/high-protein-dinner.mp4#t=28",
-    "poster": "videos/high-protein-dinner-fiber.jpg",
-    "youtube": "",
-    "time": "30 min (chilling)",
-    "serves": 1,
-    "tags": [
-      "protein",
-      "fiber",
-      "no cooking"
-    ],
-    "ingredients": [
-      "1 Coop protein shake, Juleskum flavour (500 g)",
-      "40 g rolled oats"
-    ],
-    "steps": [
-      "Chill the protein shake in the fridge for 30 minutes.",
-      "Put the oats in a bowl.",
-      "Pour over the shake, or drink it alongside.",
-      "Eat with a spoon."
-    ],
-    "tip": "Let it stand for a few minutes so the oats soften.",
-    "macros": {
-      "kcal": 460,
-      "protein": 55,
-      "carbs": 47,
-      "fat": 3,
-      "basis": "per portion: 500 g shake (label values) plus 40 g oats"
+    },
+    "bonus": {
+      "title": "Bonus: added fiber edition",
+      "ingredients": [
+        "40 g rolled oats"
+      ],
+      "steps": [
+        "Put the oats in a bowl.",
+        "Pour over the chilled shake, or drink it alongside.",
+        "Eat with a spoon."
+      ],
+      "macros": "Adds about 150 kcal, 5 g protein, 24 g carbs and 3 g fat (460 kcal and 55 g protein in total)."
     }
   },
   {
