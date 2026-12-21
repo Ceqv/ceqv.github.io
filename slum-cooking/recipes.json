@@ -1,0 +1,141 @@
+[
+  {
+    "slug": "spicy-chili-rice",
+    "title": "Spicy chili rice",
+    "tagline": "One pan, one pot, and enough heat to clear your sinuses.",
+    "youtube": "",
+    "time": "25 min",
+    "serves": 2,
+    "tags": ["rice", "spicy", "cheap"],
+    "ingredients": [
+      "200 g rice (jasmine or basmati)",
+      "1 onion, chopped",
+      "2 cloves garlic, chopped",
+      "1–2 fresh red chilies, sliced (keep the seeds for more heat)",
+      "2 tbsp chili oil or chili crisp",
+      "2 tbsp soy sauce",
+      "1 tsp sugar",
+      "2 eggs",
+      "2 spring onions, sliced",
+      "Oil for the pan"
+    ],
+    "steps": [
+      "Cook the rice. Day-old rice from the fridge is even better.",
+      "Fry onion, garlic and chili in a little oil over medium heat for 3–4 minutes until soft.",
+      "Turn the heat up, add the rice and fry it until it starts to crisp at the bottom.",
+      "Stir in soy sauce, sugar and chili oil.",
+      "Push the rice aside, crack in the eggs, scramble them and fold them through.",
+      "Top with spring onion and an extra spoon of chili oil."
+    ],
+    "tip": "Cold rice fries better: the grains stay separate instead of turning to mush."
+  },
+  {
+    "slug": "butter-leek",
+    "title": "Butter leek",
+    "tagline": "The cheapest vegetable in the shop, slowly turned into something silky.",
+    "youtube": "",
+    "time": "30 min",
+    "serves": 2,
+    "tags": ["vegetarian", "side", "cheap"],
+    "ingredients": [
+      "2 large leeks",
+      "50 g butter",
+      "1 clove garlic, chopped",
+      "1 dl cream or a splash of water",
+      "Salt and black pepper",
+      "Grated cheese or a fried egg to serve (optional)",
+      "Bread or rice to serve"
+    ],
+    "steps": [
+      "Cut off the dark green tops, halve the leeks lengthwise and rinse out the dirt.",
+      "Slice them into thin half-moons.",
+      "Melt the butter in a pan over low to medium heat and add the leeks with a pinch of salt.",
+      "Cook slowly for 15–20 minutes, stirring now and then, until soft and sweet. Do not let them brown too much.",
+      "Add the garlic for the last 2 minutes, then the cream, and let it bubble for a minute.",
+      "Season with pepper and eat on bread, with rice, or under a fried egg."
+    ],
+    "tip": "Low heat and patience: the leeks go from squeaky to jammy in about 15 minutes."
+  },
+  {
+    "slug": "high-protein-breakfast",
+    "title": "High protein breakfast",
+    "tagline": "Eggs, skyr and oats: a lot of protein for very little money.",
+    "youtube": "",
+    "time": "10 min",
+    "serves": 1,
+    "tags": ["breakfast", "protein", "quick"],
+    "ingredients": [
+      "3 eggs",
+      "1 slice of ham or turkey, chopped (optional)",
+      "A handful of spinach",
+      "200 g skyr",
+      "40 g oats",
+      "A handful of berries or a banana",
+      "Salt, pepper and a knob of butter"
+    ],
+    "steps": [
+      "Stir the oats into the skyr and top with berries or sliced banana. Leave it while you cook.",
+      "Melt the butter in a pan over medium heat.",
+      "Wilt the spinach and ham in the pan for a minute.",
+      "Whisk the eggs with salt and pepper, pour them in and stir slowly until just set.",
+      "Eat the eggs and the skyr bowl together."
+    ],
+    "tip": "Roughly 45–50 g of protein, depending on your skyr and whether you add the ham."
+  },
+  {
+    "slug": "spiced-minced-meat",
+    "title": "Spiced minced meat",
+    "tagline": "A pack of mince, a handful of spices, and dinner for days.",
+    "youtube": "",
+    "time": "25 min",
+    "serves": 3,
+    "tags": ["meat", "meal prep", "cheap"],
+    "ingredients": [
+      "500 g minced beef or pork",
+      "1 onion, chopped",
+      "3 cloves garlic, chopped",
+      "1 tsp ground cumin",
+      "1 tsp paprika",
+      "1 tsp ground coriander",
+      "½ tsp chili flakes",
+      "½ tsp cinnamon",
+      "2 tbsp tomato paste",
+      "Salt and pepper",
+      "Rice, bread or pita to serve"
+    ],
+    "steps": [
+      "Brown the mince in a hot, dry pan. Leave it alone for a few minutes so it gets a crust, then break it up.",
+      "Add the onion and cook until soft, about 5 minutes.",
+      "Add garlic and all the spices and fry for one minute until it smells good.",
+      "Stir in the tomato paste and a small splash of water, and let it simmer for 5 minutes.",
+      "Season with salt and pepper. Serve with rice, in pita, or in a bowl with yoghurt on top."
+    ],
+    "tip": "Brown the meat before you add anything else; that crust is most of the flavour."
+  },
+  {
+    "slug": "kebab-omelette",
+    "title": "Kebab omelette",
+    "tagline": "Late-night kebab energy, folded into eggs.",
+    "youtube": "",
+    "time": "15 min",
+    "serves": 1,
+    "tags": ["eggs", "leftovers", "quick"],
+    "ingredients": [
+      "3 eggs",
+      "100 g kebab meat or leftover spiced mince",
+      "¼ onion, thinly sliced",
+      "A few slices of tomato and cucumber",
+      "Garlic sauce or yoghurt with garlic",
+      "Chili sauce",
+      "Salt, pepper and butter"
+    ],
+    "steps": [
+      "Warm the kebab meat in a pan until it crisps a little. Take it out.",
+      "Melt the butter in the same pan over medium heat.",
+      "Whisk the eggs with salt and pepper and pour them in. Pull the edges in as they set.",
+      "When the top is almost set, put the meat and onion on one half.",
+      "Fold it over, slide it onto a plate, and top with tomato, cucumber, garlic sauce and chili sauce."
+    ],
+    "tip": "Leftover spiced minced meat from the recipe above works just as well as kebab meat."
+  }
+]

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Slum cooking</title>
+  <link rel="icon" href="../favicon.svg">
+  <link rel="stylesheet" href="../assets/theme.css">
+  <script src="../assets/common.js"></script>
+  <style>
+    body { --cat: #d9480f; }
+    :root[data-theme="dark"] body { --cat: #ff8a4c; }
+    @media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) body { --cat: #ff8a4c; } }
+    .topbar .brand::before { content: "🍳 "; }
+
+    .hero { margin: 18px 0 22px; }
+    .finder { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 22px; }
+    .finder input[type="search"] { flex: 0 1 260px; min-width: 180px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { border-radius: 99px; padding: 6px 14px; font-size: .9rem; background: var(--surface-1); }
+    .chip[aria-current="true"] { background: var(--cat); border-color: var(--cat); color: #fff; }
+    .chip[hidden] { display: none; }
+    .empty { color: var(--text-secondary); font-size: .9rem; }
+
+    .cook { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+    .recipe h2 { font-family: var(--display); font-size: clamp(1.8rem, 3.4vw, 2.5rem); font-weight: 560; letter-spacing: -0.02em; margin: 0 0 .2em; }
+    .recipe .tagline { color: var(--text-secondary); font-size: 1.05rem; margin: 0 0 14px; }
+    .facts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .recipe h3 { font-size: 1rem; text-transform: uppercase; letter-spacing: .08em; font-family: var(--mono); font-weight: 400; color: var(--cat); margin: 22px 0 10px; }
+    .ingredients { list-style: none; padding: 0; margin: 0; columns: 2 220px; column-gap: 24px; }
+    .ingredients li { break-inside: avoid; margin-bottom: 6px; }
+    .ingredients label { display: flex; gap: 9px; align-items: baseline; cursor: pointer; }
+    .ingredients input { accent-color: var(--cat); transform: translateY(1px); }
+    .ingredients input:checked + span { text-decoration: line-through; color: var(--text-secondary); }
+    .steps { padding-left: 1.3em; margin: 0; }
+    .steps li { margin-bottom: 10px; padding-left: 4px; }
+    .steps li::marker { font-family: var(--display); font-weight: 650; color: var(--cat); }
+    .tip { margin-top: 20px; padding: 12px 16px; border-left: 3px solid var(--cat); background: var(--cat-soft); border-radius: 0 10px 10px 0; }
+
+    .video { position: sticky; top: 72px; }
+    .frame { aspect-ratio: 9 / 16; width: 100%; border-radius: var(--radius); overflow: hidden; background: #141210; box-shadow: var(--lift); border: 1px solid var(--border); }
+    .frame iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .soon { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; padding: 24px; color: #f3efe6; }
+    .soon .big { font-size: 3rem; }
+    .soon small { color: #a39d92; }
+    .nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
+    .nav button { flex: 1; justify-content: center; }
+
+    @media (max-width: 820px) {
+      .cook { grid-template-columns: 1fr; }
+      .video { position: static; order: -1; max-width: 340px; width: 100%; margin: 0 auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./">Slum cooking</a>
+    <span class="spacer"></span>
+    <button id="theme-toggle" title="Toggle dark mode">◐</button>
+  </header>
+  <main class="page">
+    <section class="hero">
+      <div class="kicker">Cédric's kitchen</div>
+      <h1>Slum <em>cooking</em></h1>
+      <p class="lede">Cheap food that is actually good. Pick a dish to get the recipe and a short video of it being made.</p>
+    </section>
+
+    <div class="finder">
+      <input type="search" id="q" placeholder="Search dish or ingredient…" aria-label="Search recipes">
+      <div class="chips" id="chips"></div>
+      <span class="empty" id="empty" hidden>Nothing matches that.</span>
+    </div>
+
+    <div class="cook">
+      <article class="card recipe" id="recipe"></article>
+      <aside class="video">
+        <div class="frame" id="frame"></div>
+        <div class="nav">
+          <button id="prev" title="Previous recipe (←)">← Previous</button>
+          <button id="next" title="Next recipe (→)">Next →</button>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+  (async () => {
+    const recipes = await fetch("recipes.json").then((r) => r.json());
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    // Accepts youtube.com/shorts/ID, youtube.com/watch?v=ID, youtu.be/ID, youtube.com/embed/ID or a bare ID
+    const youtubeId = (url) => {
+      if (!url) return null;
+      const m = String(url).match(/(?:shorts\/|watch\?(?:.*&)?v=|youtu\.be\/|embed\/)([\w-]{11})/) || String(url).match(/^([\w-]{11})$/);
+      return m ? m[1] : null;
+    };
+
+    let current = 0;
+    const chips = recipes.map((r, i) => {
+      const b = document.createElement("button");
+      b.className = "chip"; b.textContent = r.title;
+      b.onclick = () => show(i);
+      $("chips").appendChild(b);
+      return b;
+    });
+
+    function show(i, push = true) {
+      current = (i + recipes.length) % recipes.length;
+      const r = recipes[current];
+      chips.forEach((c, j) => c.setAttribute("aria-current", j === current));
+      $("recipe").innerHTML = `
+        <h2>${esc(r.title)}</h2>
+        <p class="tagline">${esc(r.tagline || "")}</p>
+        <div class="facts">
+          ${r.time ? `<span class="badge">⏱ ${esc(r.time)}</span>` : ""}
+          ${r.serves ? `<span class="badge">🍽 serves ${esc(r.serves)}</span>` : ""}
+          ${(r.tags || []).map((t) => `<span class="badge">#${esc(t)}</span>`).join("")}
+        </div>
+        <h3>Ingredients</h3>
+        <ul class="ingredients">${r.ingredients.map((x) => `<li><label><input type="checkbox"><span>${esc(x)}</span></label></li>`).join("")}</ul>
+        <h3>Method</h3>
+        <ol class="steps">${r.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+        ${r.tip ? `<div class="tip"><strong>Tip:</strong> ${esc(r.tip)}</div>` : ""}`;
+      const id = youtubeId(r.youtube);
+      $("frame").innerHTML = id
+        ? `<iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1" title="${esc(r.title)} video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>`
+        : `<div class="soon"><div class="big">🎬</div><strong>Video coming soon</strong><small>Short not uploaded yet</small></div>`;
+      document.title = `${r.title} · Slum cooking`;
+      if (push && location.hash.slice(1) !== r.slug) history.replaceState(null, "", "#" + r.slug);
+    }
+
+    $("prev").onclick = () => show(current - 1);
+    $("next").onclick = () => show(current + 1);
+    document.addEventListener("keydown", (e) => {
+      if (e.target.matches("input, textarea")) return;
+      if (e.key === "ArrowLeft") show(current - 1);
+      if (e.key === "ArrowRight") show(current + 1);
+    });
+
+    $("q").addEventListener("input", (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      const hits = recipes.map((r) => !q || [r.title, r.tagline, ...(r.tags || []), ...r.ingredients].join(" ").toLowerCase().includes(q));
+      chips.forEach((c, i) => (c.hidden = !hits[i]));
+      $("empty").hidden = hits.some(Boolean);
+      const first = hits.indexOf(true);
+      if (first >= 0 && !hits[current]) show(first);
+    });
+
+    const fromHash = () => { const i = recipes.findIndex((r) => r.slug === location.hash.slice(1)); return i < 0 ? 0 : i; };
+    window.addEventListener("hashchange", () => show(fromHash(), false));
+    show(fromHash(), false);
+  })();
+  </script>
+</body>
+</html>
