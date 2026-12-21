@@ -2,45 +2,44 @@
   {
     "slug": "cheesy-chili-rice",
     "title": "Spicy cheesy chili rice",
-    "tagline": "Rice, cheese, chili oil. Three ingredients and a lot of confidence.",
+    "tagline": "Jasmine rice with melted mozzarella and chili oil.",
     "video": "videos/cheesy-chili-rice.mp4",
     "poster": "videos/cheesy-chili-rice.jpg",
     "youtube": "",
     "time": "20 min",
-    "serves": "1 very hungry person",
+    "serves": 1,
     "tags": [
       "rice",
       "spicy",
       "cheese"
     ],
     "ingredients": [
-      "200 g jasmine rice, dry (about ¾ of a Moomin mug)",
+      "200 g jasmine rice (dry weight)",
       "1 tsp salt, for the water",
       "100 g grated mozzarella",
       "1 tbsp chili oil"
     ],
     "steps": [
-      "Cook the jasmine rice.",
-      "Salt the water.",
-      "Cook until tender.",
-      "Pile on the mozzarella.",
-      "Add chili oil.",
-      "Stir until melted.",
-      "Enjoy!"
+      "Bring a pot of water to the boil and add the salt.",
+      "Add the rice and cook until tender, about 12–15 minutes. Drain.",
+      "Put the hot rice in a bowl and add the mozzarella on top.",
+      "Add the chili oil.",
+      "Stir until the cheese has melted.",
+      "Serve right away."
     ],
-    "tip": "There is no such thing as too much mozzarella. There is only not enough rice.",
+    "tip": "Stir the cheese in while the rice is still hot so it melts evenly.",
     "macros": {
       "kcal": 1120,
       "protein": 36,
       "carbs": 162,
       "fat": 35,
-      "basis": "for the whole pot: 200 g dry rice, 100 g mozzarella, 1 tbsp chili oil"
+      "basis": "per portion: 200 g dry rice, 100 g mozzarella, 1 tbsp chili oil"
     }
   },
   {
     "slug": "butter-leeks",
     "title": "Pan-fried butter leeks",
-    "tagline": "One leek, one pan, one knob of butter. Fine dining for one.",
+    "tagline": "Leek seared in butter with salt and pepper.",
     "video": "videos/butter-leeks.mp4",
     "poster": "videos/butter-leeks.jpg",
     "youtube": "",
@@ -57,14 +56,14 @@
       "1 pinch of black pepper"
     ],
     "steps": [
-      "Cut the leek into big chunks.",
-      "Sear the leek in a hot pan.",
-      "Melt the butter in with it.",
-      "Add salt and pepper.",
-      "Give it a stir.",
-      "Enjoy!"
+      "Trim the leek and cut it into 8–10 cm pieces, halved lengthwise.",
+      "Sear the leek in a hot, dry pan for 3–4 minutes until it takes colour.",
+      "Add the butter and let it melt.",
+      "Season with salt and pepper.",
+      "Stir and cook a few more minutes until soft.",
+      "Serve."
     ],
-    "tip": "Let the leek get properly brown before you touch it. Burnt bits are flavour.",
+    "tip": "Let the leek brown properly before stirring; the colour is where the flavour comes from.",
     "macros": {
       "kcal": 235,
       "protein": 2,
@@ -76,11 +75,11 @@
   {
     "slug": "high-protein-dinner",
     "title": "High protein dinner",
-    "tagline": "50 g of protein, zero dishes.",
+    "tagline": "A ready-made protein shake, chilled.",
     "video": "videos/high-protein-dinner.mp4#t=0,28",
     "poster": "videos/high-protein-dinner.jpg",
     "youtube": "",
-    "time": "30 min (mostly waiting)",
+    "time": "30 min (chilling)",
     "serves": 1,
     "tags": [
       "protein",
@@ -91,12 +90,11 @@
       "1 Coop protein shake, Juleskum flavour (500 g)"
     ],
     "steps": [
-      "Find a high-protein shake.",
-      "Put it in the fridge.",
+      "Put the protein shake in the fridge.",
       "Chill for 30 minutes.",
-      "Enjoy!"
+      "Shake well and serve."
     ],
-    "tip": "Craving fiber? See the added fiber edition.",
+    "tip": "Shake the bottle before opening.",
     "macros": {
       "kcal": 310,
       "protein": 50,
@@ -107,12 +105,12 @@
   },
   {
     "slug": "high-protein-dinner-fiber",
-    "title": "High protein dinner: added fiber edition",
-    "tagline": "For the health-conscious. Now with a bowl.",
+    "title": "High protein dinner with oats",
+    "tagline": "The chilled protein shake with oats for extra fiber.",
     "video": "videos/high-protein-dinner.mp4#t=28",
     "poster": "videos/high-protein-dinner-fiber.jpg",
     "youtube": "",
-    "time": "30 min (still mostly waiting)",
+    "time": "30 min (chilling)",
     "serves": 1,
     "tags": [
       "protein",
@@ -121,33 +119,32 @@
     ],
     "ingredients": [
       "1 Coop protein shake, Juleskum flavour (500 g)",
-      "40 g rolled oats",
-      "1 spoon"
+      "40 g rolled oats"
     ],
     "steps": [
-      "Make the high protein dinner.",
-      "Add oats to a bowl.",
-      "Garnish with a spoon.",
-      "Enjoy!"
+      "Chill the protein shake in the fridge for 30 minutes.",
+      "Put the oats in a bowl.",
+      "Pour over the shake, or drink it alongside.",
+      "Eat with a spoon."
     ],
-    "tip": "The spoon is load-bearing. Do not skip the spoon.",
+    "tip": "Let it stand for a few minutes so the oats soften.",
     "macros": {
       "kcal": 460,
       "protein": 55,
       "carbs": 47,
       "fat": 3,
-      "basis": "per bowl: 500 g shake (label values) plus 40 g oats"
+      "basis": "per portion: 500 g shake (label values) plus 40 g oats"
     }
   },
   {
     "slug": "cheesy-chilli-beef",
     "title": "One-pan cheesy chilli beef",
-    "tagline": "The house favourite. A pack of mince, whatever spices are in the cupboard, and a bag of cheese.",
+    "tagline": "Minced beef with tandoori spice, chilli oil and mozzarella, made in one pan.",
     "video": "videos/cheesy-chilli-beef.mp4",
     "poster": "videos/cheesy-chilli-beef.jpg",
     "youtube": "",
     "time": "20 min",
-    "serves": "1 very hungry person",
+    "serves": 1,
     "tags": [
       "beef",
       "one pan",
@@ -163,29 +160,29 @@
       "40 g grated mozzarella"
     ],
     "steps": [
-      "Add 400 g of beef to a hot pan.",
-      "Break it up.",
-      "Add tandoori spice.",
-      "Season to taste with salt, pepper and rosemary.",
-      "Brown the beef.",
-      "Add chilli oil.",
-      "Add mozzarella.",
+      "Put the minced beef in a hot pan.",
+      "Break it up with a spatula.",
+      "Add the tandoori spice.",
+      "Season with salt, pepper and rosemary.",
+      "Cook until the beef is browned, about 8 minutes.",
+      "Stir in the chilli oil.",
+      "Add the mozzarella.",
       "Stir until melted.",
       "Serve hot."
     ],
-    "tip": "Goes on rice, in bread, or straight from the pan. Nobody is watching.",
+    "tip": "Serve with rice or bread.",
     "macros": {
       "kcal": 1050,
       "protein": 89,
       "carbs": 4,
       "fat": 75,
-      "basis": "for the whole pan: 400 g mince (8–12 % fat), 40 g mozzarella, 2 tbsp chilli oil. Split it in two and halve everything"
+      "basis": "per portion: 400 g mince (8–12 % fat), 40 g mozzarella, 2 tbsp chilli oil"
     }
   },
   {
     "slug": "kebab-omelette",
     "title": "Rice paper kebab omelette",
-    "tagline": "Late-night kebab, wrapped in rice paper and egg like a respectable meal.",
+    "tagline": "Kebab meat and egg on a crisp rice paper base, folded like an omelette.",
     "video": "videos/kebab-omelette.mp4",
     "poster": "videos/kebab-omelette.jpg",
     "youtube": "",
