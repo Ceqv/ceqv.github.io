@@ -7,17 +7,17 @@
     "poster": "videos/cheesy-chili-rice.jpg",
     "youtube": "",
     "time": "20 min",
-    "serves": "1 hungry person",
+    "serves": 1,
     "tags": [
       "rice",
       "spicy",
       "cheese"
     ],
     "ingredients": [
-      "Jasmine rice, about 1 cup",
-      "Salt, for the water",
-      "Grated mozzarella, a generous pile",
-      "Chili oil, as much as you dare"
+      "100 g jasmine rice (dry)",
+      "1 tsp salt, for the water",
+      "100 g grated mozzarella",
+      "1 tbsp chili oil"
     ],
     "steps": [
       "Cook the jasmine rice.",
@@ -51,10 +51,10 @@
       "4 ingredients"
     ],
     "ingredients": [
-      "1 leek",
-      "Salt",
-      "Butter",
-      "Pepper"
+      "1 leek (about 150 g trimmed)",
+      "20 g butter",
+      "1 pinch of salt",
+      "1 pinch of black pepper"
     ],
     "steps": [
       "Cut the leek into big chunks.",
@@ -76,8 +76,8 @@
   {
     "slug": "high-protein-dinner",
     "title": "High protein dinner",
-    "tagline": "50 g of protein, zero dishes. Fiber edition available for the health-conscious.",
-    "video": "videos/high-protein-dinner.mp4",
+    "tagline": "50 g of protein, zero dishes.",
+    "video": "videos/high-protein-dinner.mp4#t=0,28",
     "poster": "videos/high-protein-dinner.jpg",
     "youtube": "",
     "time": "30 min (mostly waiting)",
@@ -88,9 +88,7 @@
       "meal prep"
     ],
     "ingredients": [
-      "1 high-protein shake (the Juleskum one has 50 g)",
-      "Oats, for the added fiber edition",
-      "1 spoon, for garnish"
+      "1 Coop protein shake, Juleskum flavour (500 g)"
     ],
     "steps": [
       "Find a high-protein shake.",
@@ -98,35 +96,71 @@
       "Chill for 30 minutes.",
       "Enjoy!"
     ],
-    "tip": "Added fiber edition: pour some oats in a bowl and garnish with a spoon.",
+    "tip": "Craving fiber? See the added fiber edition.",
     "macros": {
       "kcal": 310,
       "protein": 50,
       "carbs": 23,
       "fat": 0,
-      "basis": "per 500 g bottle, from the Coop protein shake label (about 62 kcal, 10 g protein, 4.7 g carbs and 0 g fat per 100 g). Added fiber edition with 40 g oats: about +150 kcal, +5 g protein, +24 g carbs"
+      "basis": "per 500 g bottle, from the label: 62 kcal, 10 g protein, 4.7 g carbs and 0 g fat per 100 g"
+    }
+  },
+  {
+    "slug": "high-protein-dinner-fiber",
+    "title": "High protein dinner: added fiber edition",
+    "tagline": "For the health-conscious. Now with a bowl.",
+    "video": "videos/high-protein-dinner.mp4#t=28",
+    "poster": "videos/high-protein-dinner-fiber.jpg",
+    "youtube": "",
+    "time": "30 min (still mostly waiting)",
+    "serves": 1,
+    "tags": [
+      "protein",
+      "fiber",
+      "no cooking"
+    ],
+    "ingredients": [
+      "1 Coop protein shake, Juleskum flavour (500 g)",
+      "40 g rolled oats",
+      "1 spoon"
+    ],
+    "steps": [
+      "Make the high protein dinner.",
+      "Add oats to a bowl.",
+      "Garnish with a spoon.",
+      "Enjoy!"
+    ],
+    "tip": "The spoon is load-bearing. Do not skip the spoon.",
+    "macros": {
+      "kcal": 460,
+      "protein": 55,
+      "carbs": 47,
+      "fat": 3,
+      "basis": "per bowl: 500 g shake (label values) plus 40 g oats"
     }
   },
   {
     "slug": "cheesy-chilli-beef",
     "title": "One-pan cheesy chilli beef",
-    "tagline": "A pack of mince, whatever spices are in the cupboard, and a bag of cheese.",
+    "tagline": "The house favourite. A pack of mince, whatever spices are in the cupboard, and a bag of cheese.",
     "video": "videos/cheesy-chilli-beef.mp4",
     "poster": "videos/cheesy-chilli-beef.jpg",
     "youtube": "",
     "time": "20 min",
-    "serves": 2,
+    "serves": "1 very hungry person",
     "tags": [
       "beef",
       "one pan",
       "cheese"
     ],
     "ingredients": [
-      "400 g minced beef",
-      "Tandoori spice",
-      "Salt, pepper and rosemary",
-      "Chilli oil",
-      "Grated mozzarella"
+      "400 g minced beef (8–12 % fat)",
+      "2 tsp tandoori spice",
+      "½ tsp salt",
+      "½ tsp black pepper",
+      "½ tsp dried rosemary",
+      "2 tbsp chilli oil",
+      "100 g grated mozzarella"
     ],
     "steps": [
       "Add 400 g of beef to a hot pan.",
@@ -141,11 +175,11 @@
     ],
     "tip": "Goes on rice, in bread, or straight from the pan. Nobody is watching.",
     "macros": {
-      "kcal": 610,
-      "protein": 51,
-      "carbs": 2,
-      "fat": 44,
-      "basis": "per serving (half the pan): 200 g mince, 50 g mozzarella, 1 tbsp chilli oil"
+      "kcal": 1220,
+      "protein": 102,
+      "carbs": 4,
+      "fat": 87,
+      "basis": "for the whole pan: 400 g mince (8–12 % fat), 100 g mozzarella, 2 tbsp chilli oil. Split it in two and halve everything"
     }
   },
   {
@@ -163,13 +197,13 @@
       "crispy"
     ],
     "ingredients": [
-      "A handful of kebab meat",
-      "1 sheet of rice paper",
+      "100 g frozen kebab meat",
+      "1 sheet of rice paper (22 cm)",
       "1 egg",
-      "Sauce of your choice"
+      "2 tbsp sauce of your choice"
     ],
     "steps": [
-      "Brown the kebab in a pan, then set it aside.",
+      "Brown the frozen kebab meat in a pan, then set it aside.",
       "Add a sheet of rice paper to the pan.",
       "Crack an egg on it.",
       "Spread the egg.",
@@ -185,7 +219,7 @@
       "protein": 25,
       "carbs": 15,
       "fat": 32,
-      "basis": "per omelette: 100 g kebab meat, 1 egg, 1 rice paper, a drizzle of garlic sauce"
+      "basis": "per omelette: 100 g kebab meat, 1 egg, 1 rice paper, 2 tbsp garlic sauce"
     }
   }
 ]
