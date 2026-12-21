@@ -7,14 +7,14 @@
     "poster": "videos/cheesy-chili-rice.jpg",
     "youtube": "",
     "time": "20 min",
-    "serves": 1,
+    "serves": "1 very hungry person",
     "tags": [
       "rice",
       "spicy",
       "cheese"
     ],
     "ingredients": [
-      "100 g jasmine rice (dry)",
+      "200 g jasmine rice (dry weight)",
       "1 tsp salt, for the water",
       "100 g grated mozzarella",
       "1 tbsp chili oil"
@@ -30,11 +30,11 @@
     ],
     "tip": "There is no such thing as too much mozzarella. There is only not enough rice.",
     "macros": {
-      "kcal": 780,
-      "protein": 29,
-      "carbs": 82,
-      "fat": 36,
-      "basis": "per bowl: 100 g dry rice, 100 g mozzarella, 1 tbsp chili oil"
+      "kcal": 1120,
+      "protein": 36,
+      "carbs": 162,
+      "fat": 35,
+      "basis": "for the whole pot: 200 g dry rice, 100 g mozzarella, 1 tbsp chili oil"
     }
   },
   {
@@ -160,7 +160,7 @@
       "½ tsp black pepper",
       "½ tsp dried rosemary",
       "2 tbsp chilli oil",
-      "100 g grated mozzarella"
+      "40 g grated mozzarella"
     ],
     "steps": [
       "Add 400 g of beef to a hot pan.",
@@ -175,11 +175,11 @@
     ],
     "tip": "Goes on rice, in bread, or straight from the pan. Nobody is watching.",
     "macros": {
-      "kcal": 1220,
-      "protein": 102,
+      "kcal": 1050,
+      "protein": 89,
       "carbs": 4,
-      "fat": 87,
-      "basis": "for the whole pan: 400 g mince (8–12 % fat), 100 g mozzarella, 2 tbsp chilli oil. Split it in two and halve everything"
+      "fat": 75,
+      "basis": "for the whole pan: 400 g mince (8–12 % fat), 40 g mozzarella, 2 tbsp chilli oil. Split it in two and halve everything"
     }
   },
   {
